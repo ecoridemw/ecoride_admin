@@ -47,6 +47,7 @@ import {
 } from '../../api';
 import { useRidePeriodMetrics } from '../../hooks/use-ride-period-metrics';
 import {
+  type RidePeriodMetrics,
   ridePeriodLabels,
   ridePeriodSeries,
 } from '../../utils/ride-period-metrics';
@@ -249,6 +250,25 @@ function getDashboardChartAxis(
 // return `${(distanceMeters / 1000).toFixed(1)} km`;
 // }
 
+function EarningsBreakdown({ metrics }: { metrics?: RidePeriodMetrics }) {
+  return (
+    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+      <span>
+        Unresolved{' '}
+        <span className="whitespace-nowrap">
+          {formatMK(metrics?.unresolvedSpend)}
+        </span>
+      </span>
+      <span>
+        Cancelled rides loss{' '}
+        <span className="whitespace-nowrap">
+          {formatMK(metrics?.cancelledSpend)}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   // const queryClient = useQueryClient(); // dashboard sections
   const { hash } = useLocation();
@@ -360,7 +380,7 @@ export default function DashboardPage() {
   const rideChartQuery = useRidePeriodMetrics(
     chartBounds,
     'normal',
-    chartMetric === 'rides',
+    chartMetric === 'rides' || chartMetric === 'earnings',
   );
 
   // const formatLiveRideStatus = ( // dashboard sections
@@ -590,10 +610,10 @@ export default function DashboardPage() {
     ridesBounds.error || ridesPeriodQuery.isError
       ? undefined
       : ridesPeriodQuery.data;
-  const cancelledSpend =
+  const earningsMetrics =
     earningsBounds.error || earningsPeriodQuery.isError
       ? undefined
-      : earningsPeriodQuery.data?.cancelledSpend;
+      : earningsPeriodQuery.data;
 
   const earningsSummarySeries =
     earningsBounds.error || earningsQuery.isError
@@ -800,17 +820,17 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div className="flex flex-col gap-1">
                 <p className="admin-text-metric">
                   {ridesInPeriod?.completedCount.toLocaleString() ?? '—'}
                 </p>
-                {ridesInPeriod && (
-                  <span className="text-xs text-muted-foreground">
-                    {ridesInPeriod.requestedCount.toLocaleString()}{' '}
-                    {ridesInPeriod.requestedCount === 1 ? 'ride' : 'rides'}{' '}
-                    requested
-                  </span>
-                )}
+                <span className="text-xs text-muted-foreground">
+                  {ridesInPeriod?.requestedCount.toLocaleString() ?? '—'}{' '}
+                  {ridesInPeriod?.requestedCount === 1 ? 'ride' : 'rides'} requested
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {ridesInPeriod?.unresolvedCount.toLocaleString() ?? '—'} In Progress
+                </span>
               </div>
               {!ridesBounds.error && ridesPeriodQuery.isLoading ? (
                 <p
@@ -869,23 +889,18 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div className="flex flex-col gap-1">
                 <p className="admin-text-metric">
                   {formatMK(earningsInPeriod)}
                 </p>
-                <span className="text-xs text-muted-foreground">
-                  Cancelled rides loss{' '}
-                  <span className="whitespace-nowrap">
-                    {formatMK(cancelledSpend)}
-                  </span>
-                </span>
+                <EarningsBreakdown metrics={earningsMetrics} />
               </div>
               {!earningsBounds.error && earningsPeriodQuery.isError ? (
                 <InlineNotice
                   tone="error"
                   className="mt-1"
                 >
-                  Failed to load cancelled fares.
+                  Failed to load unresolved and cancelled fares.
                 </InlineNotice>
               ) : null}
               {!earningsBounds.error && earningsQuery.isLoading ? (
@@ -1139,13 +1154,13 @@ export default function DashboardPage() {
                     </div>
                   )}
                 </div>
-                <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <p className="admin-text-metric tracking-tight">
-                    {chartTotalLabel}
-                  </p>
-                  {chartMetric === 'rides' && (
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
+                <div className="mt-2 flex flex-col items-start gap-1">
+                  <div className="flex items-baseline gap-3">
+                    <p className="admin-text-metric tracking-tight">
+                      {chartTotalLabel}
+                    </p>
+                    {chartMetric === 'rides' && (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <span
                           aria-hidden="true"
                           className="w-4 border-t-2"
@@ -1153,6 +1168,10 @@ export default function DashboardPage() {
                         />
                         Completed
                       </span>
+                    )}
+                  </div>
+                  {chartMetric === 'rides' && (
+                    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <span
                           aria-hidden="true"
@@ -1162,7 +1181,22 @@ export default function DashboardPage() {
                         {chartRides?.requestedCount.toLocaleString() ?? '—'}{' '}
                         requested
                       </span>
+                      <span>
+                        {chartRides?.unresolvedCount.toLocaleString() ?? '—'} In Progress
+                      </span>
                     </div>
+                  )}
+                  {chartMetric === 'earnings' && (
+                    <>
+                      <EarningsBreakdown
+                        metrics={rideChartQuery.isError ? undefined : rideChartQuery.data}
+                      />
+                      {rideChartQuery.isError && (
+                        <InlineNotice tone="error">
+                          Failed to load unresolved and cancelled fares.
+                        </InlineNotice>
+                      )}
+                    </>
                   )}
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
