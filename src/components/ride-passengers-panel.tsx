@@ -150,7 +150,7 @@ export function RidePassengersPanel({
     null,
   );
   const closeButton = useRef<HTMLButtonElement>(null);
-  const detailTrigger = useRef<HTMLButtonElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.passengers(rideId),
     queryFn: ({ signal }) => getAdminRidePassengers(rideId, signal),
