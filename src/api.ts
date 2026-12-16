@@ -3363,12 +3363,32 @@ export type AdminEstimateDriverProximity = {
   capturedAt: string;
 };
 
+export type AdminRidePassengerSummary = {
+  bookingRiderTravels: boolean;
+  activePassengerCount: number;
+  solePassengerName: string | null;
+};
+
+export type AdminRidePassenger = {
+  key: string;
+  displayName: string;
+  riderId: string | null;
+  profilePictureUrl: string | null;
+  phone: string | null;
+  email: string | null;
+};
+
+export type AdminRidePassengersResponse = {
+  passengers: AdminRidePassenger[];
+};
+
 export type AdminRideActivityItem =
   | {
       activityType: 'ride';
       occurredAt: string;
       ride: AdminLiveRide;
       estimate: null;
+      passengerSummary?: AdminRidePassengerSummary | null;
     }
   | {
       activityType: 'estimate';
@@ -3870,6 +3890,22 @@ export async function getAdminRideLiveLocations(
     { signal },
   );
   return response.data;
+}
+
+export async function getAdminRidePassengers(
+  rideId: string,
+  signal?: AbortSignal,
+): Promise<AdminRidePassengersResponse> {
+  const { data } = await api.get<AdminRidePassengersResponse>(
+    `/admin/rides/${encodeURIComponent(rideId)}/passengers`,
+    { signal },
+  );
+  return {
+    passengers: data.passengers.map((passenger) => ({
+      ...passenger,
+      profilePictureUrl: resolveApiAssetUrl(passenger.profilePictureUrl),
+    })),
+  };
 }
 
 export async function getRideActivity(
