@@ -2580,8 +2580,11 @@ export async function getRiders(
   };
 }
 
-export async function getRider(id: string): Promise<RiderDetails> {
-  const response = await api.get<RiderDetails>(`/admin/riders/${id}`);
+export async function getRider(
+  id: string,
+  options?: { signal?: AbortSignal; adminLoginSessionId?: string },
+): Promise<RiderDetails> {
+  const response = await api.get<RiderDetails>(`/admin/riders/${id}`, options);
   return {
     ...response.data,
     rides: response.data.rides.map((ride) => ({

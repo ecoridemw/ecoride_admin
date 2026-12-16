@@ -1107,6 +1107,35 @@ export interface RiderRideSummary {
   routeSnapshotUrl?: string;
 }
 
+export interface RiderAccountAuditChannel {
+  hasContact: boolean;
+  verifiedAt: string | null;
+  mfaEnabled: boolean;
+  mfaConfirmedAt: string | null;
+}
+
+export interface RiderAccountAudit {
+  phone: RiderAccountAuditChannel;
+  email: RiderAccountAuditChannel;
+  isActive: boolean | null;
+  accountContext: string | null;
+  role: string;
+  kycStatus: string;
+  isCorporate: boolean;
+  deletionState: 'none' | 'requested' | 'anonymised';
+  deletionRequestedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  hasPassword: boolean;
+  linkedProviders: string[];
+  rideHubPassEnabled: boolean;
+  sharePhoneNumberWithDriver: boolean;
+  rideSuggestionsEnabled: boolean;
+  autoApplyRideHubBalance: boolean;
+  settleOverdriveFromWalletWhenEligible: boolean;
+  refundsToRideHubWallet: boolean;
+}
+
 export interface RiderDetails {
   id: string;
   email?: string | null;
@@ -1126,6 +1155,7 @@ export interface RiderDetails {
   appVersion?: string;
   deviceIdentity?: DeviceIdentity | null;
   rides: RiderRideSummary[];
+  accountAudit?: RiderAccountAudit | null;
 }
 
 export interface AdminStats {
