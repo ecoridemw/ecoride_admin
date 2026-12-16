@@ -13,6 +13,12 @@
 > 4. **REUSE EXISTING DATA OBJECTS & ENDPOINTS — NO DUPLICATION OR HALLUCINATED CONTRACTS:**
 >    Always inspect and use existing data objects, queries, and backend endpoints before proposing or introducing new backend contracts or frontend state. If the required domain data (such as wallet balances, audit records, or entity states) already exists in a dedicated API endpoint or query (e.g. `getAdminWalletAudit`), query or consume that existing data source directly. Never hallucinate, duplicate, or append redundant fields onto unrelated DTOs or backend responses when the data is already available elsewhere in the architecture.
 
+## Our project voice
+
+Write in the first person plural. Use “we”, “us” and “our” for our work and decisions. Never refer to us as “the owner” or “the product owner”. Apply this voice in chat, progress updates, plans, issues, commits, pull requests, reviews, comments, documentation and release notes.
+
+Keep direct quotes, code identifiers and technical role names accurate. Only say we approved, completed or verified something when that is true.
+
 ## Purpose and precedence
 
 These instructions apply to every coding agent working in `ecoride_admin`, the privileged Ecoride Vite/React/TypeScript administration portal.
@@ -43,7 +49,7 @@ These rules apply when work runs through issues and pull requests (the issue-and
   - Each merged pull request has its own `.commits/<version>.md` mini note. Write it in the pull request when you can.
   - When bumping a batch, give each merged pull request without a note the next free numbers, in merge order (`mergedAt`).
   - Never renumber, rename or delete an existing note, even if its number doesn't follow merge order.
-- **The bump:** do it in one pull request when asked. Update every version reference in the bump commit: `ADMIN_APP_VERSION` in `src/utils/app-release.ts`, `version` in `package.json`, both root `version` fields in `package-lock.json`, and the README version badge and its link. The note range and, on the owner's request, a tag are the record. A pull request that only bumps the version, adds notes or changes versioning documentation is not itself a build.
+- **The bump:** do it in one pull request when asked. Update every version reference in the bump commit: `ADMIN_APP_VERSION` in `src/utils/app-release.ts`, `version` in `package.json`, both root `version` fields in `package-lock.json`, and the README version badge and its link. The note range and any tag we request form the record. A pull request that only bumps the version, adds notes or changes versioning documentation is not itself a build.
 - **To find the count:** list merge commits with `git log --merges --first-parent <last-version-commit>..origin/main`. Cross-check them against `gh pr list --state merged`, keeping only pull requests whose base is `main`.
 
 ### Commit notes
@@ -140,7 +146,7 @@ Preserve:
 
 ### Core product layout rules — mandatory
 
-These rules come from the product owner and override any generic UI habit. Audit new or changed UI against them before handoff.
+Our rules override any generic UI habit. Audit new or changed UI against them before handoff.
 
 1. **No rounded cards.**
    - Never draw rounded or boxed cards or panels to group content: no `rounded-*` combined with `border`/`bg-*` around sections, list items, step items, notices or metric groups.
@@ -218,11 +224,11 @@ Admin-to-admin Live Chat is served by a Cloudflare Worker in `workers/live-chat/
 
 - **Separate package.** `workers/live-chat/` has its own `package.json`, lockfile, `tsconfig.json` and wrangler config, and is deployed separately. Run its commands from inside that directory. Do not add its dependencies to the root `package.json`, and do not import Worker-only code into `src/`. The admin app may import `workers/live-chat/src/contract.ts`, which has no imports of its own.
 - **Storage is Cloudflare D1.** Nothing about chat is stored in the Ecoride database. Schema changes are new numbered files in `workers/live-chat/migrations/`; never edit an applied migration.
-- **SignalR exception (owner-approved, 25-11-2026).** Live Chat realtime uses a WebSocket to the Worker's `AdminHub` Durable Object. This is the only approved exception to "use the existing SignalR context for real-time updates". It covers Live Chat only: every other realtime feature still uses the SignalR context. The usual rules still apply to the chat socket: keep it behind a hook, and close it and remove its listeners on unmount.
+- **SignalR exception (we approved this on 25-11-2026).** Live Chat realtime uses a WebSocket to the Worker's `AdminHub` Durable Object. This is the only approved exception to "use the existing SignalR context for real-time updates". It covers Live Chat only: every other realtime feature still uses the SignalR context. The usual rules still apply to the chat socket: keep it behind a hook, and close it and remove its listeners on unmount.
 - **Auth.** The API mints a 15-minute chat token signed with its own key (`LiveChat:TokenSigningKey`); the Worker verifies it with `LIVE_CHAT_JWT_SECRET`. Never share `Jwt:Secret` with the Worker, and never send the admin access token to it.
 - **Contract.** `workers/live-chat/src/contract.ts` is the wire contract and a compatibility boundary. Change the types and their parsers together, with tests.
 - **Secrets.** `wrangler.jsonc` holds no secret values. Local values go in the git-ignored `workers/live-chat/.dev.vars`; `.dev.vars.example` lists names only.
-- **No remote Cloudflare commands without owner approval of each step:** `wrangler login`, `d1 create`, anything with `--remote`, `secret put`, `deploy`. Local commands (`wrangler dev`, `d1 migrations apply --local`, tests) need no login.
+- **No remote Cloudflare commands without our explicit approval of each step:** `wrangler login`, `d1 create`, anything with `--remote`, `secret put`, `deploy`. Local commands (`wrangler dev`, `d1 migrations apply --local`, tests) need no login.
 - **Dependencies are pinned to exact versions** published at least 14 days earlier (check `npm view <pkg> time`). `@cloudflare/vitest-plugin` pins its own `wrangler` version: upgrade the two together.
 
 Worker validation, run inside `workers/live-chat/`:
@@ -255,7 +261,7 @@ For a clean unchanged lockfile, `npm ci` may replace `npm install`. `npm run bui
 
 `npm test` runs vitest (`vitest.config.ts`) over `src/**/*.test.ts`:
 
-- It covers pure logic only: formatters, parsers, serializers, access rules and other functions with no rendering. It runs in the `node` environment. There is no browser or DOM environment, so do not add component tests, `jsdom`/`happy-dom`, or tests that need `window`, `document` or browser storage without owner approval.
+- It covers pure logic only: formatters, parsers, serializers, access rules and other functions with no rendering. It runs in the `node` environment. There is no browser or DOM environment, so do not add component tests, `jsdom`/`happy-dom`, or tests that need `window`, `document` or browser storage without our approval.
 - Put a test beside the file it covers, as `<name>.test.ts`. Import `describe`, `it` and `expect` from `vitest`.
 - Run only the files you touched: `npm test -- src/utils/formatters.test.ts`.
 - `tsc` type-checks test files as part of `npm run build`, so they must compile under the same strict settings.
