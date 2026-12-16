@@ -26,11 +26,13 @@ type PeriodRide = Pick<
   | 'fare'
 >;
 
-type RidePeriodMetrics = {
+export type RidePeriodMetrics = {
   requestedCount: number;
   completedCount: number;
   inProgressCount: number;
+  unresolvedCount: number;
   totalSpend: number;
+  unresolvedSpend: number;
   cancelledSpend: number;
   daily: Record<number, RideBucket>;
   hourly: Record<number, RideBucket>;
@@ -41,7 +43,9 @@ export function createRidePeriodMetrics(): RidePeriodMetrics {
     requestedCount: 0,
     completedCount: 0,
     inProgressCount: 0,
+    unresolvedCount: 0,
     totalSpend: 0,
+    unresolvedSpend: 0,
     cancelledSpend: 0,
     daily: {},
     hourly: {},
@@ -53,14 +57,21 @@ export function addPeriodRide(
   ride: PeriodRide,
   bounds: AdminPeriodBounds,
 ): void {
-  const status = ride.status?.toLowerCase();
+  const status = ride.status?.trim().toLowerCase();
+  if (status === 'estimated') return;
   metrics.requestedCount++;
+  // Ride Activity filters by the exact status. The dashboard includes all unresolved rides.
   if (status === 'in_progress') metrics.inProgressCount++;
+  const fare = getRideFare(ride) ?? 0;
   if (status === 'completed') {
     metrics.completedCount++;
-    metrics.totalSpend += getRideFare(ride) ?? 0;
+    metrics.totalSpend += fare;
+  } else if (status === 'cancelled') {
+    metrics.cancelledSpend += fare;
+  } else {
+    metrics.unresolvedCount++;
+    metrics.unresolvedSpend += fare;
   }
-  if (status === 'cancelled') metrics.cancelledSpend += getRideFare(ride) ?? 0;
 
   // Activity also returns bookings scheduled inside the window but requested outside it.
   const start = bounds.fromUtc ? Date.parse(bounds.fromUtc) : -Infinity;
