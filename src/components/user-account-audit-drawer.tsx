@@ -1,8 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import { getRider } from '../api';
-import { adminQueryKeys } from '../utils/admin-query';
+import type { RiderDetails } from '../types';
 import { formatStatus } from '../utils/formatters';
 import {
   formatAuditDate,
@@ -133,32 +131,20 @@ const deletionLabels = {
 } as const;
 
 export function UserAccountAuditDrawer({
-  riderId,
-  riderName,
-  loginSessionId,
+  rider,
+  isLoading,
+  isError,
+  onRetry,
   onClose,
 }: {
-  riderId: string;
-  riderName: string;
-  loginSessionId: string;
+  rider: RiderDetails;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   onClose: () => void;
 }) {
-  const query = useQuery({
-    queryKey: [
-      ...adminQueryKeys.riders.byId(riderId),
-      loginSessionId,
-      'account-audit',
-    ],
-    queryFn: ({ signal }) =>
-      getRider(riderId, { signal, adminLoginSessionId: loginSessionId }),
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-  const rider = query.data?.id === riderId ? query.data : null;
-  const audit = rider?.accountAudit;
-  const channels = rider && audit ? getAuditChannels(rider, audit) : [];
+  const audit = rider.accountAudit;
+  const channels = audit ? getAuditChannels(rider, audit) : [];
 
   return (
     <AdminSidePanel
@@ -174,7 +160,7 @@ export function UserAccountAuditDrawer({
           >
             User account audit
           </h2>
-          <p className="mt-0 text-xs text-muted-foreground">{riderName}</p>
+          <p className="mt-0 text-xs text-muted-foreground">{rider.fullName}</p>
         </div>
         <button
           type="button"
@@ -186,20 +172,20 @@ export function UserAccountAuditDrawer({
         </button>
       </header>
       <div className="flex-1 space-y-5 overflow-y-auto p-5">
-        {query.isPending || query.isFetching ? (
+        {isLoading ? (
           <DataState
             kind="loading"
             label="Loading user account audit…"
           />
-        ) : query.isError || !audit ? (
+        ) : isError || !audit ? (
           <DataState
             kind="error"
             message={
-              query.isError
+              isError
                 ? 'The user account audit could not be loaded.'
                 : 'User account audit is unavailable.'
             }
-            onRetry={() => void query.refetch()}
+            onRetry={onRetry}
           />
         ) : (
           <>

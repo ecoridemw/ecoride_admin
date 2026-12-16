@@ -8,14 +8,16 @@ import AppleIcon from '@mui/icons-material/Apple';
 import {
   getAdminWalletAudit,
   getRideActivity,
-  getRider,
   getStoredAdminLoginSessionId,
   isStoredAdminLogin,
   subscribeAdminLoginChanges,
 } from '../api';
-import type { RiderDetails } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney } from '../utils/formatters';
+import {
+  normalizeRiderId,
+  riderDetailsQueryOptions,
+} from '../utils/rider-details-query';
 import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
@@ -43,12 +45,13 @@ function getInitials(name: string | undefined) {
 }
 
 export function RiderDetailsDialog({
-  riderId,
+  riderId: requestedRiderId,
   onClose,
 }: {
   riderId: string;
   onClose: () => void;
 }) {
+  const riderId = normalizeRiderId(requestedRiderId);
   const { user } = useAuth();
   const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const loginSessionId = useSyncExternalStore(
@@ -73,16 +76,14 @@ export function RiderDetailsDialog({
   const [searchParams, setSearchParams] = useSearchParams();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const riderQuery = useQuery<RiderDetails>({
-    queryKey: [...adminQueryKeys.riders.byId(riderId), loginSessionId],
-    queryFn: ({ signal }) =>
-      getRider(riderId, {
-        signal,
-        adminLoginSessionId: loginSessionId ?? undefined,
-      }),
-    gcTime: 0,
-    staleTime: 30_000,
-  });
+  const riderQuery = useQuery(riderDetailsQueryOptions(riderId, loginSessionId));
+  const refreshRiderAudit = () => {
+    void riderQuery.refetch({ cancelRefetch: true });
+  };
+  const openRiderAudit = () => {
+    setOpenAuditScope(auditScope);
+    refreshRiderAudit();
+  };
   const walletQuery = useQuery({
     queryKey: adminQueryKeys.wallets.audit(riderId, {
       page: 1,
@@ -299,7 +300,7 @@ export function RiderDetailsDialog({
                 kind="loading"
                 label="Loading rider details..."
               />
-            ) : riderQuery.isError ? (
+            ) : riderQuery.isError && !riderQuery.data ? (
               <DataState
                 kind="error"
                 message="Failed to load rider details."
@@ -321,10 +322,10 @@ export function RiderDetailsDialog({
                       </span>
                     </span>
                   </div>
-                  {canAuditAccount && riderQuery.data.id === riderId && (
+                  {canAuditAccount && (
                     <RiderAccountAuditSummary
                       rider={riderQuery.data}
-                      onOpen={() => setOpenAuditScope(auditScope)}
+                      onOpen={openRiderAudit}
                     />
                   )}
                   <MetricsGridFive>
@@ -439,12 +440,13 @@ export function RiderDetailsDialog({
           onClose={() => setProfilePicture(null)}
         />
       </AdminSidePanel>
-      {isAccountAuditOpen && loginSessionId && (
+      {isAccountAuditOpen && riderQuery.data && (
         <UserAccountAuditDrawer
           key={auditScope}
-          riderId={riderId}
-          riderName={riderQuery.data?.fullName ?? 'Rider'}
-          loginSessionId={loginSessionId}
+          rider={riderQuery.data}
+          isLoading={riderQuery.isFetching || riderQuery.isPaused}
+          isError={riderQuery.isError}
+          onRetry={refreshRiderAudit}
           onClose={() => setOpenAuditScope(null)}
         />
       )}
