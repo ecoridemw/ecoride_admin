@@ -45,6 +45,7 @@ import type {
   DisbursementRunPreview,
   DriverFinancialPositionCandidate,
   DriverDisbursementBatchDetail,
+  DriverDisbursementDetail,
   ManualDisbursementImport,
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
@@ -111,7 +112,7 @@ type WorkspaceTab =
 type PositionView = 'owed' | 'owing';
 type ActionDialog =
   | { kind: 'execute' }
-  | { kind: 'resolve'; id: string }
+  | { kind: 'resolve'; id: string; manualOnly: boolean }
   | { kind: 'reverse'; id: string }
   | { kind: 'restart'; id: string }
   | { kind: 'release-hold'; id: string }
@@ -241,6 +242,119 @@ function formatStatus(status: string) {
   return (
     status.replace(/_/g, ' ')[0].toUpperCase() +
     status.replace(/_/g, ' ').slice(1)
+  );
+}
+
+type ProviderAttempt = DriverDisbursementDetail['attempts'][number];
+
+function AttemptDetails({ attempt }: { attempt: ProviderAttempt }) {
+  return (
+    <div className="space-y-1 text-xs [overflow-wrap:anywhere]">
+      <div className="text-muted-foreground">{attempt.providerChargeId}</div>
+      {attempt.status !== 'succeeded' && attempt.errorCode ? (
+        <div className="font-medium text-foreground">
+          {formatStatus(attempt.errorCode)}
+        </div>
+      ) : null}
+      {attempt.status !== 'succeeded' && attempt.sanitizedErrorMessage ? (
+        <div className="text-muted-foreground">
+          {attempt.sanitizedErrorMessage}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ProviderAttemptsTable({
+  attempts,
+  labelledBy,
+}: {
+  attempts: ProviderAttempt[];
+  labelledBy: string;
+}) {
+  if (!attempts.length) {
+    return (
+      <p className="mt-2 text-sm max-sm:text-xs text-muted-foreground">
+        No provider attempts. This may be a manual bank payment.
+      </p>
+    );
+  }
+
+  const statusPill = (status: string) => (
+    <StatusPill status={status} className="max-w-full">
+      <span className="truncate" title={formatStatus(status)}>
+        {formatStatus(status)}
+      </span>
+    </StatusPill>
+  );
+
+  return (
+    <ResponsiveDataSurface
+      className="mt-2 shrink-0"
+      mobile={attempts.map((attempt) => (
+        <div key={attempt.id} className="admin-mobile-data-card space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium">
+              Attempt {attempt.attemptNumber}
+            </span>
+            {statusPill(attempt.status)}
+          </div>
+          <div className="text-xs tabular-nums text-muted-foreground">
+            Started {formatDate(attempt.initiatedAt)}
+          </div>
+          <AttemptDetails attempt={attempt} />
+        </div>
+      ))}
+      desktop={
+        <div role="region" aria-labelledby={labelledBy}>
+          <TableSurface>
+            <StandardTable
+              id="disbursement-provider-attempts"
+              className="min-w-[704px] text-sm"
+            >
+              <caption className="sr-only">Provider Attempts</caption>
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell numeric className="w-[112px]" sortable={false}>
+                    Attempt
+                  </StandardHeadCell>
+                  <StandardHeadCell className="w-[180px] text-left" sortable={false}>
+                    Started
+                  </StandardHeadCell>
+                  <StandardHeadCell className="w-[180px] text-left" sortable={false}>
+                    Status
+                  </StandardHeadCell>
+                  <StandardHeadCell className="text-left" sortable={false}>
+                    Provider details
+                  </StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody className="divide-y divide-border bg-card">
+                {attempts.map((attempt) => (
+                  <tr key={attempt.id}>
+                    <th
+                      scope="row"
+                      className={`px-4 py-2 font-medium ${TABLE_NUMERIC_CELL}`}
+                    >
+                      {attempt.attemptNumber}
+                    </th>
+                    <td className="px-4 py-2 text-xs tabular-nums">
+                      {formatDate(attempt.initiatedAt)}
+                    </td>
+                    <td className="px-4 py-2">
+                      {statusPill(attempt.status)}
+                    </td>
+                    <td className="px-4 py-2">
+                      <AttemptDetails attempt={attempt} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        </div>
+      }
+    />
   );
 }
 
@@ -869,11 +983,13 @@ export function DriverDisbursementOperations({
     clearManualVerification();
   };
 
-  const openResolveDialog = (id: string) => {
+  const openResolveDialog = (detail: DriverDisbursementDetail) => {
     closeActionDialog();
     dialogMutation.reset();
     resolutionMenu.closeMenu();
-    setActionDialog({ kind: 'resolve', id });
+    const manualOnly = detail.attempts.length === 0;
+    setManualReconciliation(manualOnly);
+    setActionDialog({ kind: 'resolve', id: detail.id, manualOnly });
   };
 
   const requestManualVerification = () => {
@@ -984,7 +1100,7 @@ export function DriverDisbursementOperations({
               loadDisbursementMutation.mutate(id, {
                 onSuccess: (detail) => {
                   if (detail.canResolveReview === true)
-                    openResolveDialog(id);
+                    openResolveDialog(detail);
                 },
               });
             },
@@ -2834,7 +2950,7 @@ export function DriverDisbursementOperations({
             <BorderedPageSection
               dividers="bottom"
               padding="none"
-              className="flex items-start justify-between gap-2 pb-4"
+              className="flex items-start justify-between gap-2 pb-4 [--page-gutter:1rem]"
             >
               <div className="min-w-0">
                 <h3
@@ -2979,80 +3095,10 @@ export function DriverDisbursementOperations({
             >
               Provider Attempts
             </h4>
-            {providerAttempts.length === 0 ? (
-              <p className="mt-2 text-sm max-sm:text-xs text-muted-foreground">
-                No provider attempts. This may be a manual bank payment.
-              </p>
-            ) : (
-              <div
-                role="region"
-                aria-labelledby={`${panelTitleId}-provider-attempts`}
-                tabIndex={0}
-                className="mt-2 min-w-0 overflow-x-auto overscroll-x-contain rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <TableSurface className="min-w-[30rem] !rounded-none !border-0">
-                  <StandardTable
-                    className="w-full table-fixed text-sm max-sm:text-xs"
-                    resizable={false}
-                  >
-                    <caption className="sr-only">Provider Attempts</caption>
-                    <StandardTableHead>
-                      <tr>
-                        <StandardHeadCell className="w-20" sortable={false}>
-                          Attempt
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-28" sortable={false}>
-                          Started
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-28" sortable={false}>
-                          Status
-                        </StandardHeadCell>
-                        <StandardHeadCell sortable={false}>
-                          Provider details
-                        </StandardHeadCell>
-                      </tr>
-                    </StandardTableHead>
-                    <tbody className="divide-y divide-border">
-                      {providerAttempts.map((attempt) => (
-                        <tr key={attempt.id}>
-                          <th
-                            scope="row"
-                            className="px-3 py-2 text-left font-medium tabular-nums"
-                          >
-                            {attempt.attemptNumber}
-                          </th>
-                          <td className="px-3 py-2 tabular-nums">
-                            {formatDate(attempt.initiatedAt)}
-                          </td>
-                          <td className="px-3 py-2">
-                            <StatusPill status={attempt.status}>
-                              {formatStatus(attempt.status)}
-                            </StatusPill>
-                          </td>
-                          <td className="px-3 py-2 text-xs">
-                            <div className="break-all text-muted-foreground">
-                              {attempt.providerChargeId}
-                            </div>
-                            {attempt.status !== 'succeeded' &&
-                            attempt.errorCode ? (
-                              <div className="mt-1 font-medium text-foreground">
-                                {formatStatus(attempt.errorCode)}
-                              </div>
-                            ) : null}
-                            {attempt.status !== 'succeeded' &&
-                            attempt.sanitizedErrorMessage ? (
-                              <div className="mt-1 text-muted-foreground">
-                                {attempt.sanitizedErrorMessage}
-                              </div>
-                            ) : null}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </StandardTable>
-                </TableSurface>
-              </div>
-            )}
+            <ProviderAttemptsTable
+              attempts={providerAttempts}
+              labelledBy={`${panelTitleId}-provider-attempts`}
+            />
             {canManage &&
             (selectedDisbursement.failureCode === 'operator_released_hold' ||
               [
@@ -3106,7 +3152,7 @@ export function DriverDisbursementOperations({
                   <button
                     type="button"
                     className="btn-blue"
-                    onClick={() => openResolveDialog(selectedDisbursement.id)}
+                    onClick={() => openResolveDialog(selectedDisbursement)}
                   >
                     Resolve review
                   </button>
@@ -3253,7 +3299,9 @@ export function DriverDisbursementOperations({
                     : actionDialog.kind === 'restart'
                       ? 'Restart payout retry cycle'
                       : actionDialog.kind === 'resolve'
-                        ? 'Resolve provider review'
+                        ? usingManualReconciliation
+                          ? 'Record an already-paid payout'
+                          : 'Resolve provider review'
                         : actionDialog.kind === 'reverse'
                           ? 'Reverse successful payout'
                           : 'Reject manual import'}
@@ -3305,7 +3353,7 @@ export function DriverDisbursementOperations({
                 <CheckboxField
                   label="Record an already-paid payout manually"
                   checked={manualReconciliation}
-                  disabled={manualBusy || dialogPending}
+                  disabled={actionDialog.manualOnly || manualBusy || dialogPending}
                   onChange={(checked) => {
                     setManualReconciliation(checked);
                     resolutionMenu.closeMenu();
@@ -3320,9 +3368,9 @@ export function DriverDisbursementOperations({
                     tone="warning"
                     title="Use only after confirming the driver was paid"
                   >
-                    A pending provider transfer could still pay the driver again.
-                    This records the completed payout as succeeded. No money will
-                    be sent.
+                    Use your receipt even if provider details are missing or
+                    differ. Wait for any active transfer to finish. This records
+                    the payout as succeeded without sending money.
                   </InlineNotice>
                   <div>
                     <span className={`${FORM_LABEL_CLASS} mb-1`}>Resolution</span>
@@ -3414,12 +3462,17 @@ export function DriverDisbursementOperations({
                         className={`${FORM_LABEL_CLASS} mb-1 mt-3`}
                       >
                         {usingManualReconciliation
-                          ? 'Provider or transaction reference'
+                          ? 'Payment receipt reference'
                           : 'Provider reference (optional)'}
                       </label>
                       <InputControl
                         id={actionReferenceId}
                         className="input-corporate"
+                        placeholder={
+                          usingManualReconciliation
+                            ? 'Reference on the payment receipt'
+                            : undefined
+                        }
                         value={actionReference}
                         onChange={(event) =>
                           setActionReference(event.target.value)
@@ -3442,14 +3495,22 @@ export function DriverDisbursementOperations({
                   </label>
                   <InputControl
                     id={paymentMethodId}
+                    aria-describedby={`${paymentMethodId}-hint`}
                     className="input-corporate"
                     value={paymentMethod}
                     onChange={(event) => setPaymentMethod(event.target.value)}
-                    placeholder="e.g. Airtel Money or bank transfer"
+                    placeholder="e.g. PayChangu mobile money or bank transfer"
                     maxLength={100}
                     disabled={manualEvidenceLocked}
                     required
                   />
+                  <p
+                    id={`${paymentMethodId}-hint`}
+                    className="mt-1 text-xs text-muted-foreground"
+                  >
+                    Enter the payment method here. Put the receipt number in the
+                    reference field above.
+                  </p>
                 </div>
               ) : null}
               {manualOtp ? (
