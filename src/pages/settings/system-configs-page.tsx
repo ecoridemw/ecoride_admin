@@ -1,5 +1,6 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
@@ -82,7 +83,13 @@ import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { formatDate, formatMKDecimal } from '../../utils/formatters';
+import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
+import {
+  finishDriverPromotionAttempt,
+  hasDriverPromotionAttempt,
+  rememberDriverPromotionAttempt,
+  type DriverPromotionReview,
+} from '../../utils/driver-promotions';
 import {
   CHAINED_RIDE_ENABLED_DEFAULT,
   CHAINED_RIDE_MIN_PROGRESS_DEFAULT,
@@ -305,6 +312,7 @@ function requiresSuperAdminConfig(
     key.startsWith('SpecialRewards:') ||
     isChampionKey(key) ||
     isDriverPromotionsConfig(key) ||
+    key.startsWith('MostRidesCampaign:') ||
     // Owner decision: penalty money settings, enforced by the API too.
     key.startsWith('CancellationPenalty:') ||
     key.startsWith('DriverAutoRating:') ||
@@ -1440,6 +1448,17 @@ function SystemConfigsForAdmin({
   const [resolutionMessage, setResolutionMessage] = useState('');
   const [resolutionOutcome, setResolutionOutcome] = useState<'committed' | 'closed' | null>(null);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [driverPromotionReview, setDriverPromotionReview] = useState<DriverPromotionReview>();
+  const incomingReview: DriverPromotionReview | undefined = location.state?.driverPromotionReview;
+  useEffect(() => {
+    if (!incomingReview) return;
+    if (isSuperAdmin && incomingReview.loginSessionId === loginSessionId) {
+      setDriverPromotionReview(incomingReview);
+    }
+    void navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [incomingReview, isSuperAdmin, loginSessionId, location.pathname, location.search, navigate]);
   const pricingRideTypeMenu = useDropdownMenu();
   const configKeyMenu = useDropdownMenu();
   const configCategoryMenu = useDropdownMenu();
@@ -1502,6 +1521,14 @@ function SystemConfigsForAdmin({
   const [pendingConfigChanges, setPendingConfigChanges] = useState<
     PendingSystemConfigurationChange[]
   >([]);
+  const driverCampaignChanges = driverPromotionReview?.preview.configChanges;
+  const combinedConfigChanges = useMemo(
+    () => driverCampaignChanges ? [...pendingConfigChanges, ...driverCampaignChanges] : pendingConfigChanges,
+    [driverCampaignChanges, pendingConfigChanges],
+  );
+  const campaignHasConflictingDraft = Boolean(driverCampaignChanges?.some(({ key }) =>
+    pendingConfigChanges.some((change) => change.key === key),
+  ));
   const [pendingPricingChanges, setPendingPricingChanges] = useState<
     LocalPendingPricingChange[]
   >([]);
@@ -1685,11 +1712,11 @@ function SystemConfigsForAdmin({
     () =>
       new Set([
         ...configs.map((config) => config.key),
-        ...pendingConfigChanges
+        ...combinedConfigChanges
           .filter((change) => change.operation === 'create')
           .map((change) => change.key),
       ]),
-    [configs, pendingConfigChanges],
+    [configs, combinedConfigChanges],
   );
 
   const configCatalogueOptions = configCatalogue
@@ -1835,6 +1862,16 @@ function SystemConfigsForAdmin({
     }
   }, [confirmation, rowsRevision, rowsRefresh, refreshConfirmedRows]);
 
+  const finishCampaignSave = (attemptId: string, committed: boolean) => {
+    const token = finishDriverPromotionAttempt(adminId, attemptId, committed);
+    if (committed) {
+      void queryClient.invalidateQueries({ queryKey: ['adminDriverPromotions'] });
+      if (token) {
+        setDriverPromotionReview((review) => review?.recovery.token === token ? undefined : review);
+      }
+    }
+  };
+
   const confirmChangesMutation = useMutation({
     networkMode: 'always',
     mutationFn: ({ post }: {
@@ -1871,6 +1908,7 @@ function SystemConfigsForAdmin({
         setResolutionMessage('The save is still pending. Check the outcome again.');
         return;
       }
+      finishCampaignSave(attemptId, outcome === 'committed');
       const settled = await finishSettingsConfirmation(
         { ...confirmation, attemptId }, true, () => isCurrentSession(signal),
       );
@@ -1897,14 +1935,22 @@ function SystemConfigsForAdmin({
     setRecoveringLegacy(true);
     setLegacyRecoveryMessage('');
     try {
+      const campaignAttempt = hasDriverPromotionAttempt(adminId, reservation.attemptId);
       const verified = await dialog.confirm(
         'Close or reload any older Admin tabs. Confirm only after authoritative server evidence shows that the original request has finished and you have reconciled its outcome. You can use the read-only rows to compare with that evidence.',
-        { title: 'Recover interrupted settings save?', confirmLabel: 'I verified the server outcome' },
+        campaignAttempt
+          ? { title: 'Recover interrupted campaign save?', confirmLabel: 'Verified as saved', secondaryLabel: 'Verified as not applied' }
+          : { title: 'Recover interrupted settings save?', confirmLabel: 'I verified the server outcome' },
       );
-      if (!verified || !isCurrentSession(signal)) return;
-      const recovery = await withLegacySettingsLock(reservation, () =>
-        finishSettingsConfirmation(reservation, true, () => isCurrentSession(signal)),
-      );
+      if (verified === null || !isCurrentSession(signal)) return;
+      const recovery = await withLegacySettingsLock(reservation, async () => {
+        const settled = await finishSettingsConfirmation(reservation, true, () => isCurrentSession(signal));
+        if (settled && campaignAttempt && isCurrentSession(signal)) {
+          finishCampaignSave(reservation.attemptId, verified);
+          setResolutionOutcome(verified ? 'committed' : 'closed');
+        }
+        return settled;
+      });
       if (!isCurrentSession(signal)) return;
       if (recovery.status === 'busy') {
         setLegacyRecoveryMessage('The original browser save is still running. Try again after it finishes.');
@@ -1938,7 +1984,12 @@ function SystemConfigsForAdmin({
   const legacyBatchBlocked = !settingsConfirmationEnabled && hasKeyedChanges;
   const configWriteLocked = (key: string) =>
     draftsLocked ||
-    (!isSuperAdmin && (isChampionKey(key) || isDriverPromotionsConfig(key))) ||
+    Boolean(driverCampaignChanges?.some((change) => change.key === key)) ||
+    (!isSuperAdmin && (
+      isChampionKey(key) ||
+      isDriverPromotionsConfig(key) ||
+      key.startsWith('MostRidesCampaign:')
+    )) ||
     (!settingsConfirmationEnabled && requiresKeyedConfirmation(key));
   const editorOpen =
     isConfigModalOpen ||
@@ -2183,15 +2234,19 @@ function SystemConfigsForAdmin({
       !isCurrentSession(signal) ||
       !canChangeDraft() ||
       legacyBatchBlocked ||
-      championActivationBlocked ||
+      (championActivationBlocked || campaignHasConflictingDraft) ||
       editorOpen ||
-      (pendingConfigChanges.length === 0 && pendingPricingChanges.length === 0)
+      (combinedConfigChanges.length === 0 && pendingPricingChanges.length === 0)
     ) {
       return;
     }
 
     const payload: ConfirmSystemChangesRequest = {
-      configChanges: pendingConfigChanges,
+      configChanges: combinedConfigChanges,
+      ...(driverPromotionReview ? {
+        expectedDriverCampaignRevisionId: driverPromotionReview.expectedRevisionId,
+        driverCampaignKind: driverPromotionReview.draft.kind,
+      } : {}),
       pricingRuleChanges: pendingPricingChanges.map((change) => {
         const { localKey, ...rest } = change;
         void localKey;
@@ -2231,6 +2286,12 @@ function SystemConfigsForAdmin({
         }
 
         if (isCurrentSession(signal)) setConfirmation(claimed);
+        if (driverPromotionReview && !rememberDriverPromotionAttempt(adminId, attemptId, driverPromotionReview.recovery)) {
+          await finishSettingsConfirmation(claimed, false);
+          void syncConfirmation(signal);
+          throw new SettingsConfirmationUnavailableError();
+        }
+
         let response;
         try {
           response = await confirmSystemChanges(
@@ -2242,10 +2303,12 @@ function SystemConfigsForAdmin({
             (response?.status === 409 && response.data?.code !== 'confirmation_attempt_finalized' &&
               Array.isArray(response.data?.conflicts) && response.data.conflicts.length > 0);
           if (rejected) {
+            finishCampaignSave(attemptId, false);
             await finishSettingsConfirmation(claimed, false);
           } else if (isCurrentSession(signal)) {
             // Ambiguous outcomes leave the reservation parked. A fresh draft
             // must never be built by replaying the submitted changes.
+            setDriverPromotionReview(undefined);
             setPendingConfigChanges([]);
             setPendingPricingChanges([]);
             setSendEmailNotification(false);
@@ -2254,6 +2317,7 @@ function SystemConfigsForAdmin({
           throw error;
         }
 
+        if (driverPromotionReview && isCurrentSession(signal)) finishCampaignSave(attemptId, true);
         const settled = await finishSettingsConfirmation(claimed, true);
         void syncConfirmation(signal);
         if (!settled) throw new SettingsConfirmationUnavailableError();
@@ -2275,7 +2339,7 @@ function SystemConfigsForAdmin({
 
   // Function which is const (i.e. can;t be runtime changed in signature) uses useMemo from react
   // Use memo 'memoises' a value for a changed dependency
-  const visibleConfigDrafts = confirmation?.legacy ? EMPTY_CONFIG_DRAFTS : pendingConfigChanges;
+  const visibleConfigDrafts = confirmation?.legacy ? EMPTY_CONFIG_DRAFTS : combinedConfigChanges;
   const visiblePricingDrafts = confirmation?.legacy ? EMPTY_PRICING_DRAFTS : pendingPricingChanges;
   const displayConfigs = useMemo(() => {
     // Declare by key to store a mapped object
@@ -2381,7 +2445,8 @@ function SystemConfigsForAdmin({
 
   const discardChampionDrafts = async () => {
     const signal = sessionSignal.current;
-    if (!signal || !canChangeDraft() || !isCurrentSession(signal) || !isSuperAdmin) return;
+    if (driverPromotionReview?.draft.kind === 'shortRidesChampion' ||
+      !signal || !canChangeDraft() || !isCurrentSession(signal) || !isSuperAdmin) return;
     const confirmed = await dialog.confirm('Discard all staged Short Rides Champion changes?', {
       title: 'Discard campaign changes?',
       confirmLabel: 'Discard changes',
@@ -2798,7 +2863,7 @@ function SystemConfigsForAdmin({
     )?.id;
 
   const pendingTotal =
-    pendingConfigChanges.length + pendingPricingChanges.length;
+    combinedConfigChanges.length + pendingPricingChanges.length;
   const changelogEntries =
     changelogTarget?.type === 'config' ? configChangelog : pricingChangelog;
   const changelogLoading =
@@ -3033,6 +3098,47 @@ function SystemConfigsForAdmin({
         </InlineNotice>
       ) : null}
 
+      {driverPromotionReview && !confirmation?.attemptId ? (
+        <BorderedPageSection
+          title={`Review Driver Promotion · ${driverPromotionReview.draft.title}`}
+          padding="y"
+          contentClassName="space-y-2"
+          right={
+            <button type="button" className="btn-secondary" disabled={draftsLocked}
+              onClick={() => {
+                setDriverPromotionReview(undefined);
+                confirmChangesMutation.reset();
+              }}>
+              Remove from review
+            </button>
+          }
+        >
+          <p className="text-xs text-foreground">
+            Admission {driverPromotionReview.draft.enabled ? 'enabled' : 'disabled'} · Settlement {driverPromotionReview.draft.pauseSettlement ? 'paused' : 'scheduled'}
+          </p>
+          {driverPromotionReview.preview.maximumLiabilityMwk != null && (
+            <p className="text-xs text-muted-foreground">
+              Maximum campaign spend {formatMoney(driverPromotionReview.preview.maximumLiabilityMwk)}
+            </p>
+          )}
+          {driverPromotionReview.preview.firstSettlementLocal && (
+            <p className="text-xs text-muted-foreground">
+              Settlement (CAT) {driverPromotionReview.preview.firstSettlementLocal}
+              {driverPromotionReview.preview.lastSettlementLocal !== driverPromotionReview.preview.firstSettlementLocal
+                ? ` to ${driverPromotionReview.preview.lastSettlementLocal}`
+                : ''}
+            </p>
+          )}
+          {campaignHasConflictingDraft ? (
+            <InlineNotice tone="error">
+              Other staged settings overlap these campaign changes. Remove the campaign from review or clear the conflicting staged settings.
+            </InlineNotice>
+          ) : (
+            <p className="text-xs text-muted-foreground">Review the staged settings below, then select Confirm Changes.</p>
+          )}
+        </BorderedPageSection>
+      ) : null}
+
       {activeTab === 'maps_limits' && <GoogleMapsLimitsSettings />}
 
       {activeTab === 'corporate_billing' && <CorporateBillingSettings />}
@@ -3071,7 +3177,7 @@ function SystemConfigsForAdmin({
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || championActivationBlocked || editorOpen}
+                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || championActivationBlocked || campaignHasConflictingDraft || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
                 {savingChanges ? 'Saving...' : 'Confirm Changes'}
@@ -3086,7 +3192,7 @@ function SystemConfigsForAdmin({
               title={CHAMPION_CATEGORY}
               padding="y"
               contentClassName="space-y-3"
-              right={championHasDrafts && isSuperAdmin ? (
+              right={championHasDrafts && isSuperAdmin && driverPromotionReview?.draft.kind !== 'shortRidesChampion' ? (
                 <button
                   type="button"
                   className="btn-secondary"
@@ -3945,7 +4051,7 @@ function SystemConfigsForAdmin({
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || championActivationBlocked || editorOpen}
+                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || championActivationBlocked || campaignHasConflictingDraft || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
                 {savingChanges ? 'Saving...' : 'Confirm Changes'}
