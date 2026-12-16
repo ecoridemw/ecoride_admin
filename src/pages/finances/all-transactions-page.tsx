@@ -233,7 +233,7 @@ export default function AllTransactionsPage() {
     return (
       <button
         type="button"
-        className={`admin-touch-target max-sm:inline-flex max-sm:items-center text-left ${LINK_STYLE_1}`}
+        className={`admin-touch-target max-sm:block max-sm:max-w-full text-left ${LINK_STYLE_1}`}
         onClick={(event) => {
           event.stopPropagation();
           setSelectedWallet({
@@ -513,7 +513,7 @@ export default function AllTransactionsPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="break-words text-xs font-medium text-foreground">
+                      <p className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
                         {customerName(item)}
                       </p>
                       <p className="text-xs font-mono text-muted-foreground">

@@ -21,6 +21,8 @@ const temporary = await fs.mkdtemp(path.join(tmpdir(), 'ecoride-all-transactions
 const userId = 'db6df924-b62e-4e79-881d-c67884e13df4';
 const paymentId = '73a0916b-ddc9-437d-aec1-ba893cf8bf10';
 const walletAuditUrl = '/admin/wallets/audit/' + userId;
+const longCustomerEmail = 'customer' + 'name'.repeat(13) + '@fixture.example.test';
+const longWalletName = 'WalletUser'.repeat(7);
 const html = `<html><body><div id="root"></div><script type="module">
 import React from 'react'; import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
@@ -31,12 +33,12 @@ import {AuthContext} from '/src/context/auth-context-state.ts';
 import api from '/src/api.ts'; import '/src/index.css';
 const h=React.createElement; window.requests=[]; window.failList=false; window.failDrawer=false;
 const base={sourceType:'payment',direction:'in',intent:'wallet_topup',status:'completed',fulfilmentStatus:'not_applicable',amount:5000,currency:'MWK',userName:'Fixture Customer',maskedPhone:'+265•••••1234',occurredAt:'2026-09-25T06:00:00Z'};
-const wallet={userId:'${userId}',walletHandle:'W-FIXTURE',name:'Fixture Wallet User',email:'fixture@example.test',phone:'+265991001234',rideHubBalance:5000,totalDisplayedBalance:5000,reservedBalance:0,availableBalance:5000,isActive:true,lastTransactionAt:base.occurredAt};
+const wallet={userId:'${userId}',walletHandle:'W-FIXTURE',name:'${longWalletName}',email:'${longCustomerEmail}',phone:'+265991001234',rideHubBalance:5000,totalDisplayedBalance:5000,reservedBalance:0,availableBalance:5000,isActive:true,lastTransactionAt:base.occurredAt};
 const rows=Array.from({length:52},(_,i)=>({...base,id:'payment:'+i,reference:'TOPUP-'+i}));
 rows[0]={...base,id:'payout_batch:batch',sourceType:'payout_batch',direction:'out',intent:'driver_payout',userName:'Driver payout batch',reference:'daily-2026-09-25',payoutGroupId:'batch',payoutGroupKind:'batch',driverPayoutCount:51};
 rows[1]={...rows[0],id:'payout_batch:second',reference:'daily-second',payoutGroupId:'second',driverPayoutCount:1};
 rows[2]={...base,id:'transfer',sourceType:'wallet_transfer',direction:'internal',intent:'wallet_p2p_transfer',counterpartyName:'Fixture Recipient',counterpartyMaskedPhone:'+265•••••4321'};
-rows[3]={...rows[3],userId:wallet.userId,userName:'Fixture Linked Customer',userEmail:wallet.email,paymentId:'${paymentId}'};
+rows[3]={...rows[3],userId:wallet.userId,userName:null,userEmail:wallet.email,paymentId:'${paymentId}'};
 rows[4]={...rows[4],userName:'Fixture Unlinked Customer',userEmail:wallet.email};
 rows[51]={...rows[51],userId:wallet.userId,userName:'Fixture Linked Customer',userEmail:wallet.email};
 api.defaults.adapter=async config=>{
@@ -159,6 +161,24 @@ try {
   const requestCount = url => page.evaluate(url => window.requests.filter(request => request.url === url).length, url);
   const ledger = 'Fixture ledger top-up';
   const closeWallet = 'button[aria-label="Close wallet audit"]';
+  const assertMobileNameWraps = async name => {
+    const geometry = await page.evaluate(name => {
+      const buttons = [...document.querySelectorAll('.admin-mobile-data-card button')];
+      const link = buttons.find(button => button.textContent.trim() === name);
+      const menu = link.closest('.admin-mobile-data-card').querySelector('button[aria-haspopup="menu"]');
+      const actions = menu.closest('.flex');
+      const text = document.createRange();
+      text.selectNodeContents(link);
+      const lines = [...text.getClientRects()];
+      return {
+        lines: lines.length,
+        linkRight: Math.max(link.getBoundingClientRect().right, ...lines.map(line => line.right)),
+        actionsLeft: actions.getBoundingClientRect().left,
+      };
+    }, name);
+    assert.ok(geometry.lines > 1, 'Long wallet link should wrap');
+    assert.ok(geometry.linkRight <= geometry.actionsLeft, 'Wallet link should stay clear of status and actions');
+  };
   const keyboardWallet = async (name, key) => {
     const trigger = await page.waitForFunction(name => [...document.querySelectorAll('button')].find(button => button.textContent.trim() === name), {}, name);
     assert.equal(await trigger.evaluate(button => button.classList.contains('underline') && button.classList.contains('text-blue-600')), true);
@@ -177,16 +197,17 @@ try {
     await waitText('Fixture Unlinked Customer');
     assert.equal(await page.$$eval('button', buttons => buttons.some(button => button.textContent.trim() === 'Fixture Unlinked Customer')), false);
     assert.equal(await requestCount(walletAuditUrl), 0);
+    if (width === 390) await assertMobileNameWraps(longCustomerEmail);
 
     await openBatch();
     await waitText('Fixture Driver 0');
-    await keyboardWallet('Fixture Linked Customer', 'Enter');
+    await keyboardWallet(longCustomerEmail, 'Enter');
     assert.equal(await requestCount(walletAuditUrl), 1);
     assert.equal(await page.$$('tr[aria-expanded=true], .admin-mobile-data-card[aria-expanded=true]').then(rows => rows.length), 1);
     const auditParams = await page.evaluate(url => window.requests.find(request => request.url === url).params, walletAuditUrl);
     assert.deepEqual(auditParams, { page: 1, pageSize: 25 });
 
-    await page.evaluate(() => [...document.querySelectorAll('button[aria-haspopup=menu]')].find(button => button.closest('tr, .admin-mobile-data-card')?.textContent.includes('Fixture Linked Customer')).click());
+    await page.evaluate(name => [...document.querySelectorAll('button[aria-haspopup=menu]')].find(button => button.closest('tr, .admin-mobile-data-card')?.textContent.includes(name)).click(), longCustomerEmail);
     await click('Investigate payment');
     await waitText('Payment evidence could not be loaded.');
     assert.equal(await requestCount('/payments/' + paymentId), 1);
@@ -207,8 +228,9 @@ try {
     assert.equal(await page.evaluate(() => window.requests.filter(request => request.url === '/admin/finances/transactions').at(-1).params.page), 2);
 
     await page.goto(base + '__transactions?wallet');
-    await waitText('Fixture Wallet User');
-    await keyboardWallet('Fixture Wallet User', 'Space');
+    await waitText(longWalletName);
+    if (width === 390) await assertMobileNameWraps(longWalletName);
+    await keyboardWallet(longWalletName, 'Space');
     assert.equal(await requestCount(walletAuditUrl), 1);
     if (width < 640) {
       await click('W-FIXTURE');
@@ -225,8 +247,8 @@ try {
     await waitText(ledger);
   }
   await page.goto(base + '__transactions?role=fleet_manager');
-  await waitText('Fixture Linked Customer');
-  assert.equal(await page.$$eval('button', buttons => buttons.some(button => button.textContent.trim() === 'Fixture Linked Customer')), false);
+  await waitText(longCustomerEmail);
+  assert.equal(await page.$$eval('button', (buttons, name) => buttons.some(button => button.textContent.trim() === name), longCustomerEmail), false);
   assert.equal(await requestCount(walletAuditUrl), 0);
   await openBatch();
   await waitText('Fixture Driver 0');
@@ -242,5 +264,6 @@ try {
   assert.deepEqual(errors,[]);
   console.log('PASS: period bounds, summary scope, paging, P2P, inline payout drawers, keyboard actions and safe retries (1440px/768px).');
   console.log('PASS: Wallet Audit and Transactions wallet links, focus restoration, permissions and independent payout and investigation actions (1440px/390px).');
+  console.log('PASS: long customer email and wallet name wrap without overlapping statuses or menus (390px).');
   console.log('Screenshots: '+temporary);
 } finally { await browser?.close(); await server.close(); }

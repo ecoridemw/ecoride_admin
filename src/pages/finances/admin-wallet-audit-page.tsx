@@ -124,7 +124,7 @@ export default function AdminWalletAuditPage() {
   const walletNameLink = (wallet: AdminWalletSearchItem) => (
     <button
       type="button"
-      className={`admin-touch-target block max-w-full text-left max-sm:break-words sm:truncate ${LINK_STYLE_1}`}
+      className={`admin-touch-target block max-w-full text-left max-sm:[overflow-wrap:anywhere] sm:truncate ${LINK_STYLE_1}`}
       onClick={(event) => {
         event.stopPropagation();
         setSelectedWallet(wallet);
