@@ -4243,11 +4243,27 @@ export type AdminCompleteRideResponse = {
   overdrivenKilometres?: number | null;
 };
 
-/** Booked fare charged by admin completion, plus the live system estimate for audit only. */
+export type AdminCompletionBlocker =
+  | 'additional_fare_applied'
+  | 'additional_payment_processing'
+  | 'fare_evidence_unavailable'
+  | 'ride_not_completable';
+
+export type AdminAdditionalPaymentAttemptStatus =
+  | 'none'
+  | 'pending'
+  | 'processing'
+  | 'verification_timeout'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'refunded';
+
 export type AdminCompletionPreview = {
   rideId: string;
   status: string;
   paymentType: string;
+  /** Completion charge before any manual distance adjustment. */
   bookedFare: number;
   bookedServiceFare?: number | null;
   estimatedDistanceMeters?: number | null;
@@ -4258,6 +4274,31 @@ export type AdminCompletionPreview = {
   overdrivenKilometres?: number | null;
   repricedFare?: number | null;
   overdriveAlreadyPaid: boolean;
+  /** Optional during a mixed deployment. The drawer requires the new evidence to complete. */
+  originalFare?: {
+    bookedTotal: number;
+    walletApplied: number;
+    netPayable: number;
+  } | null;
+  additionalFare?: {
+    assessedAmount: number;
+    walletApplied: number;
+    externalApplied: number;
+    cashApplied: number;
+    balanceDue: number;
+    settlementState: string;
+  } | null;
+  additionalPaymentMethod?: 'cash' | 'mobile_money' | null;
+  additionalPaymentAttemptStatus?: AdminAdditionalPaymentAttemptStatus | null;
+  additionalPaymentAttemptDisposition?:
+    | 'applied'
+    | 'credited'
+    | 'partially_credited'
+    | null;
+  completionEligibility?: {
+    allowed: boolean;
+    blockers: AdminCompletionBlocker[];
+  };
 };
 
 export async function getAdminCompletionPreview(
