@@ -4278,7 +4278,10 @@ export type AdminCompletionPreview = {
   originalFare?: {
     bookedTotal: number;
     walletApplied: number;
+    /** Booking obligation after wallet funding and before cash or provider collections. */
     netPayable: number;
+    /** Remaining booking obligation after recorded collections. */
+    balanceDue: number;
   } | null;
   additionalFare?: {
     assessedAmount: number;

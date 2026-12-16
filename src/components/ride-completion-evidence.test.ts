@@ -15,6 +15,7 @@ const booking = {
   bookedTotal: 32460,
   walletApplied: 32460,
   netPayable: 0,
+  balanceDue: 0,
 };
 const settlement = {
   assessedAmount: 45620,
@@ -54,6 +55,51 @@ describe('ride completion evidence', () => {
     expect(additionalAttemptLabels.none).toBe('No charge created');
     expect(completionQuote(eligible, undefined)).toBe(0);
   });
+
+  it.each([0, 500.25])(
+    'keeps the remaining balance %s separate from the booked post-wallet obligation',
+    (balanceDue) => {
+      const originalFare = {
+        bookedTotal: 2000.25,
+        walletApplied: 1000,
+        netPayable: 1000.25,
+        balanceDue,
+      };
+      const preview = { ...eligible, bookedFare: 1001, originalFare };
+
+      expect(reviewCompletionEvidence(preview, preview.rideId)).toMatchObject({
+        allowed: true,
+        originalFare,
+      });
+    },
+  );
+
+  it.each([1000.25, 1001])(
+    'accepts the booking charge %s at persisted precision or rounded up to whole MWK',
+    (bookedFare) => {
+      const preview = {
+        ...eligible,
+        bookedFare,
+        originalFare: {
+          bookedTotal: 2000.25,
+          walletApplied: 1000,
+          netPayable: 1000.25,
+          balanceDue: 1000.25,
+        },
+      };
+
+      expect(reviewCompletionEvidence(preview, preview.rideId).allowed).toBe(
+        true,
+      );
+      expect(completionQuote(preview, undefined)).toBe(bookedFare);
+      expect(
+        reviewCompletionEvidence(
+          { ...preview, bookedFare: 1000 },
+          preview.rideId,
+        ).allowed,
+      ).toBe(false);
+    },
+  );
 
   it.each(['walletApplied', 'externalApplied', 'cashApplied'] as const)(
     'blocks completion when additional fare has %s',
@@ -133,6 +179,7 @@ describe('ride completion evidence', () => {
         eligible.rideId,
       ).allowed,
     ).toBe(true);
+    expect(additionalAttemptLabels.pending).toBe('Queued · not sent');
   });
 
   it('keeps the selected additional method independent from the booking and provider attempt', () => {
@@ -155,6 +202,9 @@ describe('ride completion evidence', () => {
 
   it.each([
     { originalFare: undefined },
+    { originalFare: { ...booking, balanceDue: NaN } },
+    { originalFare: { ...booking, balanceDue: -1 } },
+    { originalFare: { ...booking, balanceDue: 1 } },
     { additionalFare: null },
     { additionalFare: { ...settlement, balanceDue: NaN } },
     { additionalFare: { ...settlement, settlementState: 'unknown' } },
@@ -268,6 +318,26 @@ describe('ride completion evidence', () => {
       sameCompletionEvidence(eligible, {
         ...cloned,
         additionalPaymentAttemptStatus: 'processing',
+      }),
+    ).toBe(false);
+  });
+
+  it('requires re-review when original fare collection changes', () => {
+    const unpaid = {
+      ...eligible,
+      bookedFare: 1250,
+      originalFare: {
+        bookedTotal: 1250,
+        walletApplied: 0,
+        netPayable: 1250,
+        balanceDue: 1250,
+      },
+    };
+
+    expect(
+      sameCompletionEvidence(unpaid, {
+        ...unpaid,
+        originalFare: { ...unpaid.originalFare, balanceDue: 0 },
       }),
     ).toBe(false);
   });

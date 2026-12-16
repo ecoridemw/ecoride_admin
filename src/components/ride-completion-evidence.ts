@@ -9,7 +9,7 @@ export const additionalAttemptLabels: Record<
   string
 > = {
   none: 'No charge created',
-  pending: 'Pending',
+  pending: 'Queued · not sent',
   processing: 'Processing',
   verification_timeout: 'Verification timed out',
   completed: 'Completed',
@@ -55,9 +55,13 @@ export function reviewCompletionEvidence(
     : undefined;
   const originalFare =
     booking &&
-    [booking.bookedTotal, booking.walletApplied, booking.netPayable].every(
-      isAmount,
-    )
+    [
+      booking.bookedTotal,
+      booking.walletApplied,
+      booking.netPayable,
+      booking.balanceDue,
+    ].every(isAmount) &&
+    booking.balanceDue <= booking.netPayable
       ? booking
       : undefined;
   const additionalFare =
@@ -107,7 +111,9 @@ export function reviewCompletionEvidence(
     typeof data?.status !== 'string' ||
     !data.status.trim() ||
     !isAmount(data.bookedFare) ||
-    data.bookedFare !== originalFare.netPayable ||
+    // The completion charge can use legacy whole-MWK rounding.
+    (data.bookedFare !== originalFare.netPayable &&
+      data.bookedFare !== Math.ceil(originalFare.netPayable)) ||
     !blockers ||
     (additionalPaymentMethod != null &&
       additionalPaymentMethod !== 'cash' &&

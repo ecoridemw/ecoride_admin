@@ -92,8 +92,28 @@ function BookingRows({
       <Detail label="Wallet funding applied to booking">
         {formatFare(fare?.walletApplied)}
       </Detail>
+      <BookingCollectionRows fare={fare} />
       <Detail label="Booked balance due">
-        <strong>{formatFare(fare?.netPayable)}</strong>
+        <strong>{formatFare(fare?.balanceDue)}</strong>
+      </Detail>
+    </>
+  );
+}
+
+function BookingCollectionRows({
+  fare,
+}: {
+  fare: AdminCompletionPreview['originalFare'];
+}) {
+  if (!fare || fare.balanceDue >= fare.netPayable) return null;
+
+  return (
+    <>
+      <Detail label="Booked fare after wallet">
+        {formatFare(fare.netPayable)}
+      </Detail>
+      <Detail label="Booked fare collected outside wallet">
+        {formatFare(fare.netPayable - fare.balanceDue)}
       </Detail>
     </>
   );
@@ -132,7 +152,7 @@ function FareSummary({
       'Booked fare',
       booking?.bookedTotal,
       booking?.walletApplied,
-      booking?.netPayable,
+      booking?.balanceDue,
     ],
     [
       'Additional fare',
@@ -368,7 +388,7 @@ export function RideCompletionDialog({
       >
         {additionalPaymentLabel ?? (paymentLabel || 'Unavailable')}
       </Detail>
-      <Detail label="Provider charge">{attemptLabel}</Detail>
+      <Detail label="Additional payment attempt">{attemptLabel}</Detail>
       {dispositionLabel ? (
         <Detail label="Payment disposition">{dispositionLabel}</Detail>
       ) : null}
@@ -457,14 +477,19 @@ export function RideCompletionDialog({
                   {
                     key: 'booking',
                     title: 'Booked fare',
-                    description: originalFare?.walletApplied
-                      ? originalFare.netPayable === 0
+                    description:
+                      originalFare?.walletApplied &&
+                      originalFare.netPayable === 0
                         ? 'Wallet-funded'
-                        : 'Wallet funding applied'
-                      : 'Review booking',
+                        : originalFare &&
+                            originalFare.balanceDue < originalFare.netPayable
+                          ? 'Payment collected'
+                          : originalFare?.walletApplied
+                            ? 'Wallet funding applied'
+                            : 'Review booking',
                     meta:
                       originalFare &&
-                      `${formatFare(originalFare.netPayable)} due`,
+                      `${formatFare(originalFare.balanceDue)} due`,
                   },
                   {
                     key: 'settlement',
@@ -521,6 +546,7 @@ export function RideCompletionDialog({
                   settlement={additionalFare}
                 />
                 <dl className="mt-2">
+                  <BookingCollectionRows fare={originalFare} />
                   <AdditionalFundingRows fare={additionalFare} />
                   {paymentEvidence}
                 </dl>
