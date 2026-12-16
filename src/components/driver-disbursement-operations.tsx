@@ -281,8 +281,14 @@ function ProviderAttemptsTable({
   }
 
   const statusPill = (status: string) => (
-    <StatusPill status={status} className="max-w-full">
-      <span className="truncate" title={formatStatus(status)}>
+    <StatusPill
+      status={status}
+      className="max-w-full"
+    >
+      <span
+        className="truncate"
+        title={formatStatus(status)}
+      >
         {formatStatus(status)}
       </span>
     </StatusPill>
@@ -292,7 +298,10 @@ function ProviderAttemptsTable({
     <ResponsiveDataSurface
       className="mt-2 shrink-0"
       mobile={attempts.map((attempt) => (
-        <div key={attempt.id} className="admin-mobile-data-card space-y-2">
+        <div
+          key={attempt.id}
+          className="admin-mobile-data-card space-y-2"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium">
               Attempt {attempt.attemptNumber}
@@ -306,53 +315,65 @@ function ProviderAttemptsTable({
         </div>
       ))}
       desktop={
-        <div role="region" aria-labelledby={labelledBy}>
-          <TableSurface>
-            <StandardTable
-              id="disbursement-provider-attempts"
-              className="min-w-[704px] text-sm"
-            >
-              <caption className="sr-only">Provider Attempts</caption>
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell numeric className="w-[112px]" sortable={false}>
-                    Attempt
-                  </StandardHeadCell>
-                  <StandardHeadCell className="w-[180px] text-left" sortable={false}>
-                    Started
-                  </StandardHeadCell>
-                  <StandardHeadCell className="w-[180px] text-left" sortable={false}>
-                    Status
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-left" sortable={false}>
-                    Provider details
-                  </StandardHeadCell>
+        <TableSurface
+          scrollLabelledBy={labelledBy}
+          className="focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          <StandardTable
+            id="disbursement-provider-attempts"
+            className="min-w-[704px] text-sm"
+          >
+            <caption className="sr-only">Provider Attempts</caption>
+            <StandardTableHead>
+              <tr>
+                <StandardHeadCell
+                  numeric
+                  className="w-[112px]"
+                  sortable={false}
+                >
+                  Attempt
+                </StandardHeadCell>
+                <StandardHeadCell
+                  className="w-[180px] text-left"
+                  sortable={false}
+                >
+                  Started
+                </StandardHeadCell>
+                <StandardHeadCell
+                  className="w-[180px] text-left"
+                  sortable={false}
+                >
+                  Status
+                </StandardHeadCell>
+                <StandardHeadCell
+                  className="text-left"
+                  sortable={false}
+                >
+                  Provider details
+                </StandardHeadCell>
+              </tr>
+            </StandardTableHead>
+            <tbody className="divide-y divide-border bg-card">
+              {attempts.map((attempt) => (
+                <tr key={attempt.id}>
+                  <th
+                    scope="row"
+                    className={`px-4 py-2 font-medium ${TABLE_NUMERIC_CELL}`}
+                  >
+                    {attempt.attemptNumber}
+                  </th>
+                  <td className="px-4 py-2 text-xs tabular-nums">
+                    {formatDate(attempt.initiatedAt)}
+                  </td>
+                  <td className="px-4 py-2">{statusPill(attempt.status)}</td>
+                  <td className="px-4 py-2">
+                    <AttemptDetails attempt={attempt} />
+                  </td>
                 </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border bg-card">
-                {attempts.map((attempt) => (
-                  <tr key={attempt.id}>
-                    <th
-                      scope="row"
-                      className={`px-4 py-2 font-medium ${TABLE_NUMERIC_CELL}`}
-                    >
-                      {attempt.attemptNumber}
-                    </th>
-                    <td className="px-4 py-2 text-xs tabular-nums">
-                      {formatDate(attempt.initiatedAt)}
-                    </td>
-                    <td className="px-4 py-2">
-                      {statusPill(attempt.status)}
-                    </td>
-                    <td className="px-4 py-2">
-                      <AttemptDetails attempt={attempt} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
-        </div>
+              ))}
+            </tbody>
+          </StandardTable>
+        </TableSurface>
       }
     />
   );
@@ -440,6 +461,7 @@ export function DriverDisbursementOperations({
   );
   const [actionReason, setActionReason] = useState('');
   const [actionReference, setActionReference] = useState('');
+  const [manualReceipt, setManualReceipt] = useState('');
   const [confirmedNoTransfer, setConfirmedNoTransfer] = useState(false);
   const [manualReconciliation, setManualReconciliation] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('');
@@ -455,7 +477,7 @@ export function DriverDisbursementOperations({
     actionReasonLength < (usingManualReconciliation ? 1 : 3);
   const manualEvidence = {
     reason: actionReason.trim(),
-    providerReference: actionReference.trim(),
+    providerReference: manualReceipt.trim(),
     paymentMethod: paymentMethod.trim(),
   };
   const validManualEvidence =
@@ -976,6 +998,7 @@ export function DriverDisbursementOperations({
     setActionDialog(null);
     setActionReason('');
     setActionReference('');
+    setManualReceipt('');
     setActionStatus('succeeded');
     setConfirmedNoTransfer(false);
     setManualReconciliation(false);
@@ -3473,9 +3496,11 @@ export function DriverDisbursementOperations({
                             ? 'Reference on the payment receipt'
                             : undefined
                         }
-                        value={actionReference}
+                        value={usingManualReconciliation ? manualReceipt : actionReference}
                         onChange={(event) =>
-                          setActionReference(event.target.value)
+                          usingManualReconciliation
+                            ? setManualReceipt(event.target.value)
+                            : setActionReference(event.target.value)
                         }
                         maxLength={usingManualReconciliation ? 100 : undefined}
                         disabled={manualEvidenceLocked}
