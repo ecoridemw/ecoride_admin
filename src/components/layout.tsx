@@ -850,6 +850,16 @@ export default function Layout() {
                       {renderNavIcon(LocalOfferRoundedIcon)}
                       {!isCollapsed && <span>Promotions</span>}
                     </SidebarNavLink>
+                    {isSuperAdmin && (
+                      <SidebarNavLink
+                        to="/driver-promotions"
+                        collapsed={isCollapsed}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        {renderNavIcon(LocalTaxiRoundedIcon)}
+                        {!isCollapsed && <span>Driver Promotions</span>}
+                      </SidebarNavLink>
+                    )}
                     <SidebarNavLink
                       to="/rewards"
                       collapsed={isCollapsed}
