@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getAdminRideLiveLocations, type AdminRideLiveLocation } from '../api';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatDistanceNoUnit } from '../utils/formatters';
+import { getRideStatusPresentation } from '../utils/ride-status';
+import { StatusPill } from './status-pill';
 
 /** Accepted family and in progress: the only statuses that show live speed. */
 export const RIDE_LIVE_STATUSES = new Set([
@@ -68,18 +70,18 @@ function useRideLiveLocation(
 export function RideLiveStatusCell({
   rideId,
   status,
-  label,
-  pillClassName,
+  label: labelOverride,
   liveRideIds,
   enabled,
 }: {
   rideId: string;
   status: string;
-  label: string;
-  pillClassName: string;
+  label?: string;
   liveRideIds: readonly string[];
   enabled: boolean;
 }) {
+  const { label: statusLabel, tone } = getRideStatusPresentation(status);
+  const label = labelOverride ?? statusLabel;
   const isLiveStatus = RIDE_LIVE_STATUSES.has(status.toLowerCase());
   const live = useRideLiveLocation(
     rideId,
@@ -95,15 +97,18 @@ export function RideLiveStatusCell({
     !(live.kmh > RIDE_LIVE_SPEED_THRESHOLD_KMH)
   ) {
     return progress ? (
-      <span
-        className={`${pillClassName} whitespace-nowrap`}
+      <StatusPill
+        tone={tone}
+        className="whitespace-nowrap"
         title={`${label} · ${progress} of route`}
         aria-label={`${label} · ${progress} of route`}
       >
         {label} · {progress}
-      </span>
+      </StatusPill>
     ) : (
-      <span className={pillClassName}>{label}</span>
+      <StatusPill tone={tone} className="sm:whitespace-nowrap">
+        {label}
+      </StatusPill>
     );
   }
 
@@ -113,15 +118,16 @@ export function RideLiveStatusCell({
     heading ? ` · heading ${heading}` : ''
   }${progress ? ` · ${progress} of route` : ''}`;
   return (
-    <span
-      className={`${pillClassName} whitespace-nowrap tabular-nums`}
+    <StatusPill
+      tone={tone}
+      className="whitespace-nowrap tabular-nums"
       title={description}
       aria-label={description}
     >
       {speed}
       {heading ? ` · ${heading}` : ''}
       {progress ? ` · ${progress}` : ''}
-    </span>
+    </StatusPill>
   );
 }
 

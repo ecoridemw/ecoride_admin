@@ -121,6 +121,11 @@ import {
   type DispatchLifecycleEvent,
   type DispatchOfferLifecycle,
 } from '../../utils/dispatch-queue-lifecycle';
+import {
+  getRideStatusPresentation,
+  rideStatusFilterOptions,
+  type RideStatusFilter,
+} from '../../utils/ride-status';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
   ClickableSelectorTab,
@@ -145,7 +150,6 @@ import {
   StatusPill,
   TABLE_NUMERIC_CELL,
   TableSurface,
-  getStatusPillTone,
 } from '../../components';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -197,19 +201,6 @@ import {
 } from '../../components/ride-cancellation-rating-dialog';
 import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 import { describeRideRestore } from '../../utils/ride-restore';
-
-type RideStatusFilter =
-  | 'all'
-  | 'estimated'
-  | 'requested'
-  | 'scheduled'
-  | 'matching'
-  | 'accepted'
-  | 'driver_arriving'
-  | 'driver_arrived'
-  | 'in_progress'
-  | 'completed'
-  | 'cancelled';
 
 type PaymentMethodFilter = NonNullable<GetRideActivityQuery['paymentMethod']>;
 type CityAddressFilter = NonNullable<GetRideActivityQuery['cityAddress']>;
@@ -317,23 +308,6 @@ const cityOptions = [
   ),
 ];
 
-const statusOptions: Array<{
-  value: RideStatusFilter;
-  label: string;
-}> = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'estimated', label: 'Estimated' },
-  { value: 'requested', label: 'Requested' },
-  { value: 'scheduled', label: 'Scheduled' },
-  { value: 'matching', label: 'Matching' },
-  { value: 'accepted', label: 'Accepted' },
-  { value: 'driver_arriving', label: 'Driver En Route' },
-  { value: 'driver_arrived', label: 'Driver Arrived' },
-  { value: 'in_progress', label: 'In Progress' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
-
 function formatStatus(value: string | null | undefined): string {
   if (!value) return '—';
   return value
@@ -352,14 +326,6 @@ function getCompletionOutcome(ride: AdminLiveRide): string | null {
     return outcome;
   }
   return null;
-}
-
-/**
- * Class set of a status pill for `RideLiveStatusCell`, which takes a class string. The tone is the
- * shared `StatusPill` tone for the status; everywhere else use `<StatusPill status=...>`.
- */
-function statusPillClass(status: string | null | undefined) {
-  return `status-pill status-pill-${getStatusPillTone(status)}`;
 }
 
 /** Live telemetry older than this is stale (7Nov26 live telemetry contract §1). */
@@ -1067,26 +1033,35 @@ function DispatchLifecycleEvents({
 }) {
   return (
     <ul className="min-w-0 space-y-0.5">
-      {events.map((event) => (
-        <li
-          key={event.key}
-          className="text-[11px] text-muted-foreground"
-        >
-          <span className="font-medium text-foreground">
-            {event.label}
-            {event.automatic ? ' (automatic)' : ''}
-          </span>{' '}
-          <span className="font-mono">
-            {formatDispatchLifecycleEventTime(event.at)}
-          </span>{' '}
-          <span className="font-mono">
-            <CoordinateLink
-              latitude={event.latitude}
-              longitude={event.longitude}
-            />
-          </span>
-        </li>
-      ))}
+      {events.map((event) => {
+        const stage = event.rideStatus
+          ? getRideStatusPresentation(event.rideStatus)
+          : null;
+        return (
+          <li key={event.key} className="text-[11px] text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {stage ? (
+                <StatusPill tone={stage.tone}>
+                  {stage.label}
+                  {event.key === 'pickup' ? (
+                    <span className="sr-only"> · {event.label}</span>
+                  ) : null}
+                </StatusPill>
+              ) : event.label}
+              {event.automatic ? ' (automatic)' : ''}
+            </span>{' '}
+            <span className="font-mono">
+              {formatDispatchLifecycleEventTime(event.at)}
+            </span>{' '}
+            <span className="font-mono">
+              <CoordinateLink
+                latitude={event.latitude}
+                longitude={event.longitude}
+              />
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -1111,6 +1086,7 @@ function DispatchOfferOutcome({
 }
 
 function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
+  const currentStatus = getRideStatusPresentation(ride.status);
   const offerAssignments = matchDispatchOfferAssignments(ride);
   const lifecycles = new Map<string, DispatchOfferLifecycle>();
   for (const [offerId, assignment] of offerAssignments) {
@@ -1126,6 +1102,10 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
         <p className="mt-1 text-xs text-muted-foreground">
           Drivers who received this ride request, in offer order.
         </p>
+        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          Current ride status
+          <StatusPill tone={currentStatus.tone}>{currentStatus.label}</StatusPill>
+        </div>
       </div>
       {ride.dispatchOffers?.length ? (
         <ResponsiveDataSurface
@@ -2864,8 +2844,8 @@ export default function RidesActivityPage() {
   const availableStatusOptions = useMemo(
     () =>
       isCorporateScope
-        ? statusOptions.filter((option) => option.value !== 'estimated')
-        : statusOptions,
+        ? rideStatusFilterOptions.filter((option) => option.value !== 'estimated')
+        : rideStatusFilterOptions,
     [isCorporateScope],
   );
   const effectiveStatus =
@@ -3087,10 +3067,8 @@ export default function RidesActivityPage() {
         'awaiting_additional_payment',
         'driver_arrived',
       ].includes(ride.status.toLowerCase());
-    const displayedStatus =
-      completionOutcome === 'ended_early'
-        ? 'Ended Early'
-        : formatStatus(ride.status);
+    const statusLabelOverride =
+      completionOutcome === 'ended_early' ? 'Ended Early' : undefined;
     const rideTerminatedAt =
       ride.status == 'completed' || completionOutcome == 'ended_early'
         ? ride.dropoffTime
@@ -3115,7 +3093,7 @@ export default function RidesActivityPage() {
       driver,
       completionOutcome,
       canCompleteRide,
-      displayedStatus,
+      statusLabelOverride,
       rideTerminatedAt,
       rideAcceptedAt,
       estimateOnly,
@@ -3782,7 +3760,7 @@ export default function RidesActivityPage() {
                 const passengerDisplay = getRidePassengerDisplay(item.passengerSummary);
                 const {
                   driver,
-                  displayedStatus,
+                  statusLabelOverride,
                   rideTerminatedAt,
                   rideAcceptedAt,
                   estimateOnly,
@@ -3832,8 +3810,7 @@ export default function RidesActivityPage() {
                         <RideLiveStatusCell
                           rideId={ride.id}
                           status={ride.status ?? ''}
-                          label={displayedStatus}
-                          pillClassName={statusPillClass(ride.status)}
+                          label={statusLabelOverride}
                           liveRideIds={liveRideIds}
                           enabled={canCompleteRides}
                         />
@@ -3955,7 +3932,7 @@ export default function RidesActivityPage() {
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="status"
-                          className="w-[104px]"
+                          className="w-[190px]"
                         >
                           Status
                         </StandardHeadCell>
@@ -4111,7 +4088,7 @@ export default function RidesActivityPage() {
                         const passengerDisplay = getRidePassengerDisplay(item.passengerSummary);
                         const {
                           driver,
-                          displayedStatus,
+                          statusLabelOverride,
                           rideTerminatedAt,
                           rideAcceptedAt,
                           estimateOnly,
@@ -4160,8 +4137,7 @@ export default function RidesActivityPage() {
                                 <RideLiveStatusCell
                                   rideId={ride.id}
                                   status={ride.status ?? ''}
-                                  label={displayedStatus}
-                                  pillClassName={statusPillClass(ride.status)}
+                                  label={statusLabelOverride}
                                   liveRideIds={liveRideIds}
                                   enabled={canCompleteRides}
                                 />

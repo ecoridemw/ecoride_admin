@@ -6,6 +6,7 @@ import type {
 import type { StatusPillTone } from '../components/status-pill.tsx';
 import { formatDate } from './formatters.ts';
 import { normalizeDriverAssignments } from './multi-driver-ride-details.ts';
+import type { RideStatus } from './ride-status.ts';
 
 export type DispatchLifecyclePill = {
   key: string;
@@ -14,8 +15,9 @@ export type DispatchLifecyclePill = {
 };
 
 export type DispatchLifecycleEvent = {
-  key: 'accept' | 'pickup' | 'end';
+  key: 'accept' | 'en-route' | 'arrived' | 'pickup' | 'end';
   label: string;
+  rideStatus?: RideStatus;
   at: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -192,10 +194,9 @@ function finiteOrNull(value: number | null | undefined): number | null {
 
 /**
  * The Outcome cell content of an accepted offer: `Accepted` then how the
- * assignment ended (nothing while it is active), and the accept, pickup and
- * end events with their time and place. Pickup appears once there is any
- * pickup evidence or the trip completed; end appears once the assignment
- * ended. Missing C3 fields render as `—`.
+ * assignment ended (nothing while it is active), with the assignment's
+ * recorded milestones. A completed legacy assignment can still show a
+ * pickup row with missing time and place.
  */
 export function buildDispatchOfferLifecycle(
   assignment: AdminRideDriverAssignment,
@@ -218,6 +219,31 @@ export function buildDispatchOfferLifecycle(
     },
   ];
 
+  // Only server-measured travel tied to this assignment evidences an approach.
+  if ((finiteOrNull(assignment.approachDistanceMeters) ?? 0) > 0) {
+    events.push({
+      key: 'en-route',
+      label: 'Driver En Route',
+      rideStatus: 'driver_arriving',
+      at: null,
+      latitude: null,
+      longitude: null,
+      automatic: false,
+    });
+  }
+
+  if (assignment.driverArrivedAt) {
+    events.push({
+      key: 'arrived',
+      label: 'Driver Arrived',
+      rideStatus: 'driver_arrived',
+      at: assignment.driverArrivedAt,
+      latitude: null,
+      longitude: null,
+      automatic: false,
+    });
+  }
+
   const hasPickupEvidence =
     Boolean(assignment.pickupAt) ||
     finiteOrNull(assignment.pickupLatitude) !== null ||
@@ -227,6 +253,7 @@ export function buildDispatchOfferLifecycle(
     events.push({
       key: 'pickup',
       label: 'Picked up',
+      ...(hasPickupEvidence ? { rideStatus: 'in_progress' } : {}),
       at: assignment.pickupAt ?? null,
       latitude: finiteOrNull(assignment.pickupLatitude),
       longitude: finiteOrNull(assignment.pickupLongitude),

@@ -45,6 +45,8 @@
   --status-neutral-fg: #334155;
   --status-brand-bg: #ccfbf1;
   --status-brand-fg: #0f766e;
+  --status-active-ride-bg: #ede9fe;
+  --status-active-ride-fg: #5b21b6;
   --radius: 0.5rem;
   --yellow-card-bg: #eab308;
   --blue-card-bg: #3b82f6;
@@ -138,6 +140,8 @@ html.dark {
   --status-neutral-fg: #cbd5e1;
   --status-brand-bg: rgba(13, 148, 136, 0.24);
   --status-brand-fg: #99f6e4;
+  --status-active-ride-bg: #4c1d95;
+  --status-active-ride-fg: #ddd6fe;
   --admin-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   --admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);
 }
@@ -1293,6 +1297,10 @@ html.dark .input-login:focus {
 .badge-primary {
   background: var(--status-brand-bg);
   color: var(--status-brand-fg);
+}
+.status-pill-active-ride {
+  background: var(--status-active-ride-bg);
+  color: var(--status-active-ride-fg);
 }
 
 /* Deprecated aliases: .badge-green/-yellow/-red/-gray/-blue/-primary share the base rule and the
