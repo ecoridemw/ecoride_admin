@@ -59,6 +59,9 @@ const AccountSettingsPage = lazy(
   () => import('./pages/settings/account-settings-page'),
 );
 const PromotionsPage = lazy(() => import('./pages/services/promotions-page'));
+const DriverPromotionsPage = lazy(
+  () => import('./pages/services/driver-promotions-page'),
+);
 const RewardsPage = lazy(() => import('./pages/services/rewards-page'));
 const ReferralsPage = lazy(() => import('./pages/services/referrals-page'));
 const MarketingShowcasesPage = lazy(
@@ -421,6 +424,14 @@ function AppRoutes() {
             <OperationsPortalRoute>
               <PromotionsPage />
             </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="driver-promotions"
+          element={
+            <SuperAdminRoute>
+              <DriverPromotionsPage />
+            </SuperAdminRoute>
           }
         />
         <Route

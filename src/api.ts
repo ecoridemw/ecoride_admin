@@ -6863,6 +6863,41 @@ export async function getSystemConfigurations(
   return res.data;
 }
 
+export type DriverPromotionKind = 'shortRidesChampion' | 'mostRides';
+export type DriverPromotionStatus = 'draft' | 'scheduled' | 'active' | 'ended' | 'paused';
+
+export interface DriverPromotionCampaign {
+  campaignId: string;
+  kind: DriverPromotionKind;
+  status: DriverPromotionStatus;
+  title: string;
+  description: string;
+  icon: string | null;
+  startsOn: string | null;
+  endsOn: string | null;
+  cutoffLocalTime: string | null;
+  paymentLocalTime: string | null;
+  exclusiveDistanceLimitMeters: number | null;
+  minimumCompletedRides: number | null;
+  rewardAmount: number | null;
+  budgetAmount: number | null;
+  postedAwards: number;
+  creditedAmount: number;
+  periodPostedAwards: number;
+  periodCreditedAmount: number;
+}
+
+export async function getDriverPromotionCampaigns(
+  params: { settledFrom?: string; settledThrough?: string },
+  signal?: AbortSignal,
+): Promise<DriverPromotionCampaign[]> {
+  const response = await api.get<DriverPromotionCampaign[]>('/admin/driver-promotions', {
+    params,
+    signal,
+  });
+  return response.data;
+}
+
 export interface ShortRidesChampionPreview {
   enabled: boolean;
   pauseSettlement: boolean;
