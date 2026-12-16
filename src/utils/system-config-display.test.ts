@@ -6,6 +6,11 @@ import {
   DISPATCH_CHAINED_RIDE_ENABLED_KEY,
   DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
   MAPS_STOP_DOT_UX_STYLE_KEY,
+  DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
+  DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
+  DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS,
+  DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT,
+  validateDriverPromotionsConfig,
   STOP_DOT_UX_STYLE_DEFAULT,
   STOP_DOT_UX_STYLE_OPTIONS,
   formatConfigDisplayValue,
@@ -46,9 +51,9 @@ describe('system-config-display', () => {
     });
 
     it('provides fallback descriptions when server descriptions are blank', () => {
-      expect(getConfigDisplayDescription(MAPS_STOP_DOT_UX_STYLE_KEY, '')).toContain(
-        'PulsingDot',
-      );
+      expect(
+        getConfigDisplayDescription(MAPS_STOP_DOT_UX_STYLE_KEY, ''),
+      ).toContain('PulsingDot');
       expect(
         getConfigDisplayDescription(DISPATCH_CHAINED_RIDE_ENABLED_KEY, null),
       ).toContain('in-progress');
@@ -160,9 +165,72 @@ describe('system-config-display', () => {
           '75',
         ),
       ).toBe('75%');
-      expect(
-        formatConfigDisplayValue('Dispatch:MaxRedispatches', '2'),
-      ).toBe('2');
+      expect(formatConfigDisplayValue('Dispatch:MaxRedispatches', '2')).toBe(
+        '2',
+      );
     });
+  });
+});
+
+describe('Driver Promotions settings', () => {
+  it('shows exact labels and presents all five audience choices', () => {
+    expect(
+      getConfigDisplayLabel(DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY),
+    ).toBe('Show Subscribe to Driver Promotions');
+    expect(getConfigDisplayLabel(DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY)).toBe(
+      'Notification to Drivers of Campaign Winners',
+    );
+    expect(DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS).toEqual([
+      { value: 'all', label: 'All drivers' },
+      { value: 'winner', label: 'Winner only' },
+      { value: 'top5', label: 'Top 5' },
+      { value: 'top10', label: 'Top 10' },
+      { value: 'top20', label: 'Top 20' },
+    ]);
+    expect(DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT).toBe('all');
+    expect(
+      formatConfigDisplayValue(DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY, 'all'),
+    ).toBe('All drivers');
+    expect(
+      formatConfigDisplayValue(DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY, 'top10'),
+    ).toBe('Top 10');
+  });
+
+  it('validates staged values and preserves an unrecognized saved value for diagnosis', () => {
+    for (const { value } of DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS) {
+      expect(
+        validateDriverPromotionsConfig(
+          DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
+          value,
+        ),
+      ).toBeNull();
+    }
+    expect(
+      validateDriverPromotionsConfig(
+        DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
+        'top15',
+      ),
+    ).toBeTruthy();
+    expect(
+      formatConfigDisplayValue(DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY, 'top15'),
+    ).toBe('top15');
+    expect(
+      validateDriverPromotionsConfig(
+        DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
+        'true',
+      ),
+    ).toBeNull();
+    expect(
+      validateDriverPromotionsConfig(
+        DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
+        'false',
+      ),
+    ).toBeNull();
+    expect(
+      validateDriverPromotionsConfig(
+        DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
+        'yes',
+      ),
+    ).toBeTruthy();
   });
 });

@@ -1,3 +1,18 @@
+export const DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY =
+  'DriverPromotions:ShowSubscriptionPreference';
+export const DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY =
+  'DriverPromotions:WinnerNotificationAudience';
+
+export const DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT = 'all';
+
+export const DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS = [
+  { value: DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT, label: 'All drivers' },
+  { value: 'winner', label: 'Winner only' },
+  { value: 'top5', label: 'Top 5' },
+  { value: 'top10', label: 'Top 10' },
+  { value: 'top20', label: 'Top 20' },
+];
+
 export const MAPS_STOP_DOT_UX_STYLE_KEY = 'Maps:StopDotUxStyle';
 export const DISPATCH_CHAINED_RIDE_ENABLED_KEY = 'Dispatch:ChainedRideEnabled';
 export const DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY =
@@ -75,6 +90,57 @@ export const TRACK2_SYSTEM_CONFIG_METADATA: Readonly<
   },
 };
 
+const DRIVER_PROMOTIONS_METADATA: Readonly<
+  Record<string, KnownSystemConfigMetadata>
+> = {
+  [DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY]: {
+    key: DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
+    label: 'Show Subscribe to Driver Promotions',
+    description:
+      'Shows the subscription setting in the Driver app. Hiding it preserves each driver’s saved choice.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
+  [DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY]: {
+    key: DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
+    label: 'Notification to Drivers of Campaign Winners',
+    description:
+      'Sets who receives winner announcements among subscribed drivers. Mark inactive to turn optional winner announcements off.',
+    dataType: 'string',
+    defaultValue: DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT,
+  },
+};
+
+function getKnownMetadata(key: string): KnownSystemConfigMetadata | undefined {
+  return TRACK2_SYSTEM_CONFIG_METADATA[key] ?? DRIVER_PROMOTIONS_METADATA[key];
+}
+
+export function isDriverPromotionsConfig(key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(DRIVER_PROMOTIONS_METADATA, key);
+}
+
+export function validateDriverPromotionsConfig(
+  key: string,
+  value: string,
+): string | null {
+  const trimmed = value.trim();
+  if (
+    key === DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY &&
+    !['true', 'false'].includes(trimmed)
+  ) {
+    return 'Choose true or false.';
+  }
+  if (
+    key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
+    !DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS.some(
+      (option) => option.value === trimmed,
+    )
+  ) {
+    return 'Choose All drivers, Winner only, Top 5, Top 10 or Top 20.';
+  }
+  return null;
+}
+
 export function isTrack2ConfigKey(key: string): boolean {
   return Object.prototype.hasOwnProperty.call(
     TRACK2_SYSTEM_CONFIG_METADATA,
@@ -85,7 +151,7 @@ export function isTrack2ConfigKey(key: string): boolean {
 /** Human-readable label only; never use this in place of a persisted configuration key. */
 export function formatConfigName(name: string): string {
   const trimmed = name.trim();
-  const known = TRACK2_SYSTEM_CONFIG_METADATA[trimmed];
+  const known = getKnownMetadata(trimmed);
   if (known) {
     return known.label;
   }
@@ -102,7 +168,7 @@ export function getConfigDisplayLabel(
   key: string,
   label?: string | null,
 ): string {
-  const known = TRACK2_SYSTEM_CONFIG_METADATA[key.trim()];
+  const known = getKnownMetadata(key.trim());
   if (known) {
     return known.label;
   }
@@ -117,7 +183,7 @@ export function getConfigDisplayDescription(
   if (trimmed) {
     return trimmed;
   }
-  return TRACK2_SYSTEM_CONFIG_METADATA[key.trim()]?.description ?? '';
+  return getKnownMetadata(key.trim())?.description ?? '';
 }
 
 export function normalizeStopDotUxStyle(
@@ -170,6 +236,14 @@ export function validateChainedRideMinProgressPercent(
 export function formatConfigDisplayValue(key: string, value: string): string {
   const trimmedKey = key.trim();
   const trimmedValue = value.trim();
+
+  if (trimmedKey === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY) {
+    return (
+      DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS.find(
+        (option) => option.value === trimmedValue,
+      )?.label ?? value
+    );
+  }
 
   if (trimmedKey === MAPS_STOP_DOT_UX_STYLE_KEY) {
     const matched = STOP_DOT_UX_STYLE_OPTIONS.find(
