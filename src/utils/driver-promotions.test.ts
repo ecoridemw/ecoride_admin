@@ -130,7 +130,9 @@ describe('Driver Promotions editor', () => {
     expect(
       validateDriverPromotion(form).draft?.exclusiveDistanceLimitMeters,
     ).toBe(4003);
+    expect(validateDriverPromotion(form).draft?.icon).toBe('trophy');
     const mostRides = changeDriverPromotionKind(form, 'mostRides');
+    expect(validateDriverPromotion(mostRides).draft?.icon).toBe('route');
     expect(validateDriverPromotion(mostRides).draft).not.toHaveProperty(
       'exclusiveDistanceLimitMeters',
     );

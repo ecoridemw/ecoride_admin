@@ -194,8 +194,7 @@ export function validateDriverPromotion(form: DriverPromotionForm): {
   const description = form.description.trim();
   const iconText = form.icon.trim();
   const icon =
-    ({ '🏆': 'trophy', '🚕': 'route' } as Record<string, string>)[iconText] ??
-    iconText;
+    iconText === '🏆' ? 'trophy' : iconText === '🚕' ? 'route' : iconText;
   const distanceKm = form.distanceKm.trim();
   const [kilometres, fraction = ''] = distanceKm.split('.');
   const distanceMeters = /^\d+(?:\.\d{1,3})?$/.test(distanceKm)
