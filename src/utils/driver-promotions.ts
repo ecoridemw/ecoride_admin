@@ -19,7 +19,9 @@ export const driverPromotionKinds: Record<DriverPromotionKind, string> = {
   mostRides: 'Most rides',
 };
 
-export const DRIVER_PROMOTION_AUDIT_QUERY_KEY = ['driverPromotionAudit'] as const;
+export const DRIVER_PROMOTION_AUDIT_QUERY_KEY = [
+  'driverPromotionAudit',
+] as const;
 
 export function supportsDriverPromotionEditor(
   kind: string,
@@ -518,6 +520,34 @@ export function validateDriverPromotion(
   };
 }
 
+export function driverPromotionPublicationCopy(
+  form: DriverPromotionForm,
+  now = new Date(),
+) {
+  const title = form.title.trim();
+  const prize = Number(form.rewardAmount);
+  const rides = Number(form.minimumCompletedRides);
+  const distance = Number(form.distanceKm);
+  if (
+    !title || !Number.isFinite(prize) || prize <= 0 ||
+    !Number.isInteger(rides) || rides < 1 ||
+    (form.kind === 'shortRidesChampion' &&
+      (!Number.isFinite(distance) || distance <= 0))
+  ) return;
+  const amount = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(prize);
+  const distanceText = form.kind === 'shortRidesChampion' ? ` under ${distance} km` : '';
+  let body = `Compete for MWK ${amount} each day. Complete at least ${rides} ${rides === 1 ? 'ride' : 'rides'}${distanceText} to qualify.`;
+  const start = new Date(`${form.startsOn}T12:00:00Z`);
+  if (form.startsOn > dateInBusinessTimezone(now) && Number.isFinite(start.getTime())) {
+    const date = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+    }).format(start).replace('Sept', 'Sep');
+    const dateText = ` Starts ${date}.`;
+    if (body.length + dateText.length <= 160) body += dateText;
+  }
+  return { title, body };
+}
+
 export interface DriverPromotionReview {
   loginSessionId: string | null;
   draft: Pick<
@@ -595,6 +625,7 @@ export function writeDriverPromotionDraft(
   try {
     if (draft) localStorage.setItem(key, JSON.stringify(draft));
     else localStorage.removeItem(key);
+    notifyDriverPromotionDrafts();
     return true;
   } catch {
     return false;
@@ -671,10 +702,129 @@ export function finishDriverPromotionAttempt(
       readDriverPromotionDraft(attempt.key)?.token === attempt.token
     ) {
       localStorage.removeItem(attempt.key);
+      notifyDriverPromotionDrafts();
     }
     localStorage.removeItem(attemptKey);
     return attempt.token;
   } catch {
     return undefined;
   }
+}
+
+export function driverPromotionRecoveryKey(
+  adminId: string,
+  kind: DriverPromotionKind,
+  campaign?: DriverPromotionCampaign,
+  preselected = false,
+  safetyAction?: DriverPromotionSafetyAction,
+) {
+  const scope = safetyAction
+    ? `safety:${kind}:${safetyAction}`
+    : (campaign?.campaignId ?? (preselected ? `create:${kind}` : 'create'));
+  return `ecoride_driver_promotion_draft:${adminId}:${scope}`;
+}
+
+export function driverPromotionDraftRows(
+  adminId: string | undefined,
+  campaigns: DriverPromotionCampaign[],
+) {
+  type DraftRow = {
+    key: string;
+    title: string;
+    kind: DriverPromotionKind;
+    campaign?: DriverPromotionCampaign;
+    browser: boolean;
+    preselected?: boolean;
+  };
+  const rows: DraftRow[] = [];
+  for (const campaign of campaigns) {
+    const key = driverPromotionRecoveryKey(
+      adminId ?? '',
+      campaign.kind,
+      campaign,
+    );
+    const local =
+      adminId &&
+      restoreDriverPromotionDraft(readDriverPromotionDraft(key), campaign, [
+        campaign.kind,
+      ]);
+    if (campaign.status !== 'draft' && !local) continue;
+    rows.push({
+      key,
+      campaign,
+      kind: campaign.kind,
+      browser: Boolean(local),
+      title: (local && local.form.title.trim()) || campaign.title,
+    });
+  }
+  if (!adminId) return rows;
+  const kinds = Object.keys(driverPromotionKinds).filter(
+    supportsDriverPromotionEditor,
+  );
+  for (const kind of [undefined, ...kinds]) {
+    const key = driverPromotionRecoveryKey(
+      adminId,
+      kind ?? kinds[0],
+      undefined,
+      !!kind,
+    );
+    const local = restoreDriverPromotionDraft(
+      readDriverPromotionDraft(key),
+      undefined,
+      kind ? [kind] : kinds,
+    );
+    if (!local) continue;
+    rows.push({
+      key,
+      kind: local.form.kind,
+      browser: true,
+      preselected: !!kind,
+      title: local.form.title.trim() || driverPromotionKinds[local.form.kind],
+    });
+  }
+  return rows;
+}
+
+export function driverPromotionDefinitionForRow(
+  definitions: DriverPromotionDefinition[],
+  campaign: DriverPromotionCampaign,
+) {
+  return definitions.find(
+    (definition) =>
+      definition.kind === campaign.kind &&
+      definition.currentCampaignId === campaign.campaignId &&
+      definition.currentRevisionId === campaign.revisionId,
+  );
+}
+
+export function driverPromotionSetupRows(
+  definitions: DriverPromotionDefinition[],
+  campaigns: DriverPromotionCampaign[],
+) {
+  return definitions.filter(
+    (definition) =>
+      (definition.setupStatus === 'unconfigured' ||
+        definition.setupStatus === 'invalid') &&
+      !campaigns.some(
+        (campaign) =>
+          campaign.kind === definition.kind &&
+          campaign.campaignId === definition.currentCampaignId,
+      ),
+  );
+}
+
+const draftChangeEvent = 'driver-promotion-drafts-changed';
+
+export function subscribeDriverPromotionDrafts(refresh: () => void) {
+  window.addEventListener(draftChangeEvent, refresh);
+  window.addEventListener('storage', refresh);
+  return () => {
+    window.removeEventListener(draftChangeEvent, refresh);
+    window.removeEventListener('storage', refresh);
+  };
+}
+
+function notifyDriverPromotionDrafts() {
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new Event(draftChangeEvent));
 }

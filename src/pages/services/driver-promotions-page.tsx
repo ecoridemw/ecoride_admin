@@ -10,7 +10,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { EcorideAddIcon } from '@/icons-barrel';
 import {
-  BorderedPageSection,
+  ScrollableTabNav,
   DataCard,
   DataCardHeader,
   DataSelector,
@@ -37,6 +37,8 @@ import {
 } from '../../components/admin-period-selector';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
   PANEL_BOTTOM_STYLE,
   SUBTITLE_STYLE_2,
 } from '../../components/shared-classes-2';
@@ -59,7 +61,12 @@ import DriverPromotionEditor, {
 } from './driver-promotion-editor';
 import {
   canCreateDriverPromotion,
+  canSetUpDriverPromotion,
   driverPromotionDateLabel,
+  driverPromotionDefinitionForRow,
+  driverPromotionSetupRows,
+  driverPromotionDraftRows,
+  subscribeDriverPromotionDrafts,
   driverPromotionIcon,
   driverPromotionKinds,
   driverPromotionListState,
@@ -76,10 +83,12 @@ import {
 
 const statuses = [
   { value: 'all', label: 'All statuses' },
-  ...Object.entries(driverPromotionStatuses).map(([value, label]) => ({
-    value,
-    label,
-  })),
+  ...Object.entries(driverPromotionStatuses)
+    .filter(([value]) => value !== 'draft')
+    .map(([value, label]) => ({
+      value,
+      label,
+    })),
 ];
 
 const managementActions = [
@@ -215,7 +224,32 @@ export default function DriverPromotionsPage() {
     );
   }, [linkedEditor, setParams]);
 
-  const visible = filterDriverPromotions(campaignRows ?? [], {
+  const tab = params.get('tab') === 'drafts' ? 'drafts' : 'active';
+  const [draftVersion, setDraftVersion] = useState(0);
+  useEffect(
+    () =>
+      subscribeDriverPromotionDrafts(() =>
+        setDraftVersion((version) => version + 1),
+      ),
+    [],
+  );
+  const drafts = useMemo(
+    () => driverPromotionDraftRows(user?.id, campaignRows ?? []),
+    [user?.id, campaignRows, draftVersion],
+  );
+  const published = campaignRows?.filter((row) => row.status !== 'draft');
+  const setupRows =
+    status === 'all' && !from && !through
+      ? driverPromotionSetupRows(
+          availableDefinitions ?? [],
+          campaignRows ?? [],
+        ).filter((row) =>
+          row.displayName.toLowerCase().includes(search.trim().toLowerCase()),
+        )
+      : [];
+  const definitionFor = (campaign: DriverPromotionCampaign) =>
+    driverPromotionDefinitionForRow(availableDefinitions ?? [], campaign);
+  const visible = filterDriverPromotions(published ?? [], {
     search,
     status,
     from,
@@ -243,7 +277,8 @@ export default function DriverPromotionsPage() {
     if (canEdit(campaign)) setSelection({ mode: 'edit', campaign });
   };
   const actions = (campaign: DriverPromotionCampaign) => [
-    ...(supportsDriverPromotionEditor(campaign.kind) || availableDefinitions?.some(({ kind }) => kind === campaign.kind)
+    ...(supportsDriverPromotionEditor(campaign.kind) ||
+    availableDefinitions?.some(({ kind }) => kind === campaign.kind)
       ? [
           {
             label: 'Show Audit Log',
@@ -252,9 +287,7 @@ export default function DriverPromotionsPage() {
         ]
       : []),
     { label: 'View details', onSelect: () => view(campaign) },
-    ...(canEdit(campaign)
-      ? [{ label: 'Edit', onSelect: () => edit(campaign) }]
-      : []),
+    ...managementItems(definitionFor(campaign)),
   ];
   const editorKind =
     selection?.mode === 'edit'
@@ -277,6 +310,93 @@ export default function DriverPromotionsPage() {
           currentCampaigns ?? [],
         );
 
+  function managementItems(
+    definition?: DriverPromotionDefinition,
+    safetyOnly = false,
+  ) {
+    if (!definition || !isEditableDriverPromotionDefinition(definition))
+      return [];
+    return managementActions.flatMap(({ action, label }) => {
+      if (safetyOnly && action !== 'stop' && action !== 'hold') return [];
+      const editor = editorForAction(definition.kind, action);
+      if (!editor) return [];
+      return [
+        {
+          label,
+          onSelect: () =>
+            setSelection(
+              editor.mode === 'create'
+                ? { ...editor, preselected: true }
+                : editor,
+            ),
+        },
+      ];
+    });
+  }
+  function setupMenu(definition: DriverPromotionDefinition) {
+    const items = managementItems(definition);
+    return items.length ? (
+      <RowActionsMenu
+        ariaLabel={`Actions for ${definition.displayName}`}
+        items={items}
+      />
+    ) : null;
+  }
+  function draftActions(row: (typeof drafts)[number]) {
+    const { campaign, kind, preselected } = row;
+    const allowed = campaign
+      ? canEdit(campaign)
+      : preselected
+        ? !!editorForAction(kind, 'setup')
+        : creationKinds.includes(kind);
+    const items =
+      campaign && campaign.status === 'draft'
+        ? managementItems(definitionFor(campaign), true)
+        : [];
+    return (
+      <div className="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          className="btn-secondary whitespace-nowrap"
+          disabled={!allowed}
+          onClick={() =>
+            campaign
+              ? edit(campaign)
+              : setSelection({ mode: 'create', kind, preselected })
+          }
+        >
+          Continue draft
+        </button>
+        {items.length > 0 && (
+          <RowActionsMenu
+            ariaLabel={`Actions for ${row.title}`}
+            items={items}
+          />
+        )}
+      </div>
+    );
+  }
+  function draftSource(row: (typeof drafts)[number]) {
+    return (
+      <StatusPill status={row.browser ? 'pending' : 'draft'}>
+        {row.browser ? 'Browser draft' : 'Saved campaign'}
+      </StatusPill>
+    );
+  }
+  function draftTitle(row: (typeof drafts)[number]) {
+    return (
+      <>
+        {row.title}
+        <p className="text-xs text-muted-foreground">
+          {row.campaign?.campaignId ?? 'Saved in this browser'}
+        </p>
+        {row.campaign && (
+          <DefinitionStatus definition={definitionFor(row.campaign)} />
+        )}
+      </>
+    );
+  }
+
   if (review) {
     return (
       <DriverPromotionConfirmation
@@ -292,6 +412,36 @@ export default function DriverPromotionsPage() {
 
   return (
     <div className="space-y-4">
+      <div className={PAGE_TAB_WRAPPER}>
+        <ScrollableTabNav<'active' | 'drafts'>
+          className={PAGE_TAB_NAV}
+          ariaLabel="Driver promotion folders"
+          items={[
+            {
+              value: 'active',
+              label: 'Active',
+              count: listState === 'success' ? published?.length : undefined,
+            },
+            {
+              value: 'drafts',
+              label: 'Drafts',
+              count: listState === 'success' ? drafts.length : undefined,
+            },
+          ]}
+          activeValue={tab}
+          onChange={(value) =>
+            setParams(
+              (current) => {
+                const next = new URLSearchParams(current);
+                next.set('tab', value);
+                return next;
+              },
+              { replace: true },
+            )
+          }
+          showZeroCount
+        />
+      </div>
       <PageHeader
         title="Driver Promotions"
         subtitle="Manage campaigns and rewards for drivers."
@@ -331,138 +481,131 @@ export default function DriverPromotionsPage() {
           </InlineNotice>
         )
       )}
-      {availableDefinitions && availableDefinitions.length > 0 && (
-        <BorderedPageSection
-          title="Campaign management"
-          padding="y"
-          contentClassName="mt-2 grid gap-3 md:grid-cols-2"
-        >
-          {availableDefinitions.map((definition) => (
-            <CampaignManagementCard
-              key={definition.kind}
-              definition={definition}
-              editorForAction={(action) =>
-                editorForAction(definition.kind, action)
-              }
-              onOpen={(editor) =>
-                setSelection(
-                  editor.mode === 'create'
-                    ? { ...editor, preselected: true }
-                    : editor,
-                )
-              }
-            />
-          ))}
-        </BorderedPageSection>
+      {tab === 'active' && (
+        <MetricsGrid>
+          <MetricCard
+            label="Visible campaigns"
+            value={campaignRows ? visible.length : '—'}
+            note={
+              <span className="max-sm:hidden">based on current filters</span>
+            }
+          />
+          <MetricCard
+            label="Active campaigns"
+            value={campaignRows ? metrics.active : '—'}
+            note={
+              <span className="max-sm:hidden">currently accepting trips</span>
+            }
+          />
+          <MetricCard
+            label="Ended campaigns"
+            value={campaignRows ? metrics.ended : '—'}
+            note={<span className="max-sm:hidden">past campaign end date</span>}
+          />
+          <MetricCard
+            label="Scheduled campaigns"
+            value={campaignRows ? metrics.scheduled : '—'}
+          />
+          <MetricCard
+            label="Posted awards"
+            value={
+              campaignRows && !campaigns.isPlaceholderData
+                ? metrics.posted
+                : '—'
+            }
+            note={
+              <span className="max-sm:hidden">
+                within the selected settlement period
+              </span>
+            }
+          />
+          <MetricCard
+            label="Rewards credited"
+            value={
+              campaignRows && !campaigns.isPlaceholderData
+                ? formatMoney(metrics.credited)
+                : '—'
+            }
+            note={
+              <span className="max-sm:hidden">
+                posted driver balance credits
+              </span>
+            }
+          />
+          <MetricCard
+            label="Configured budget"
+            value={campaignRows ? formatMoney(metrics.budget) : '—'}
+          />
+          <MetricCard
+            label="Unspent budget"
+            value={campaignRows ? formatMoney(metrics.unspent) : '—'}
+          />
+        </MetricsGrid>
       )}
-      <MetricsGrid>
-        <MetricCard
-          label="Visible campaigns"
-          value={campaignRows ? visible.length : '—'}
-          note={<span className="max-sm:hidden">based on current filters</span>}
+      {(tab === 'active' || listState === 'invalidPeriod') && (
+        <AdminPeriodSelector
+          label="Settled campaign results"
+          value={period}
+          onChange={setPeriod}
         />
-        <MetricCard
-          label="Active campaigns"
-          value={campaignRows ? metrics.active : '—'}
-          note={
-            <span className="max-sm:hidden">currently accepting trips</span>
-          }
-        />
-        <MetricCard
-          label="Ended campaigns"
-          value={campaignRows ? metrics.ended : '—'}
-          note={<span className="max-sm:hidden">past campaign end date</span>}
-        />
-        <MetricCard
-          label="Scheduled campaigns"
-          value={campaignRows ? metrics.scheduled : '—'}
-        />
-        <MetricCard
-          label="Posted awards"
-          value={
-            campaignRows && !campaigns.isPlaceholderData ? metrics.posted : '—'
-          }
-          note={
-            <span className="max-sm:hidden">
-              within the selected settlement period
-            </span>
-          }
-        />
-        <MetricCard
-          label="Rewards credited"
-          value={
-            campaignRows && !campaigns.isPlaceholderData
-              ? formatMoney(metrics.credited)
-              : '—'
-          }
-          note={
-            <span className="max-sm:hidden">posted driver balance credits</span>
-          }
-        />
-        <MetricCard
-          label="Configured budget"
-          value={campaignRows ? formatMoney(metrics.budget) : '—'}
-        />
-        <MetricCard
-          label="Unspent budget"
-          value={campaignRows ? formatMoney(metrics.unspent) : '—'}
-        />
-      </MetricsGrid>
-      <AdminPeriodSelector
-        label="Settled campaign results"
-        value={period}
-        onChange={setPeriod}
-      />
+      )}
       <DataCard>
-        <DataCardHeader>
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_140px_176px_176px_96px] lg:items-end">
-              <SearchInputControl
-                wrapperClassName="max-sm:col-span-2"
-                placeholder="Search by campaign ID, title, or description…"
-                aria-label="Search driver promotions"
-                value={search}
-                onValueChange={setSearch}
-              />
-              <div className="max-sm:col-span-2">
-                <DataSelector
-                  ariaLabel="Campaign status"
-                  options={statuses}
-                  value={status}
-                  onChange={setStatus}
+        {tab === 'active' && (
+          <DataCardHeader>
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_140px_176px_176px_96px] lg:items-end">
+                <SearchInputControl
+                  wrapperClassName="max-sm:col-span-2"
+                  placeholder="Search by campaign ID, title, or description…"
+                  aria-label="Search driver promotions"
+                  value={search}
+                  onValueChange={setSearch}
                 />
+                <div className="max-sm:col-span-2">
+                  <DataSelector
+                    ariaLabel="Campaign status"
+                    options={statuses}
+                    value={status}
+                    onChange={setStatus}
+                  />
+                </div>
+                <DateInputField
+                  id="campaign-from"
+                  label="Campaign starts from"
+                  value={from}
+                  onChange={setFrom}
+                  inputClassName="input h-10"
+                  containerClassName="w-full"
+                />
+                <DateInputField
+                  id="campaign-through"
+                  label="Campaign starts through"
+                  value={through}
+                  onChange={setThrough}
+                  inputClassName="input h-10"
+                  containerClassName="w-full"
+                />
+                <button
+                  type="button"
+                  className="btn-secondary text-xs max-sm:col-span-2"
+                  onClick={() => {
+                    setSearch('');
+                    setStatus('all');
+                    setFrom('');
+                    setThrough('');
+                  }}
+                >
+                  Clear filters
+                </button>
               </div>
-              <DateInputField
-                id="campaign-from"
-                label="Campaign starts from"
-                value={from}
-                onChange={setFrom}
-                inputClassName="input h-10"
-                containerClassName="w-full"
-              />
-              <DateInputField
-                id="campaign-through"
-                label="Campaign starts through"
-                value={through}
-                onChange={setThrough}
-                inputClassName="input h-10"
-                containerClassName="w-full"
-              />
-              <button
-                type="button"
-                className="btn-secondary text-xs max-sm:col-span-2"
-                onClick={() => {
-                  setSearch('');
-                  setStatus('all');
-                  setFrom('');
-                  setThrough('');
-                }}
-              >
-                Clear filters
-              </button>
             </div>
-          </div>
-        </DataCardHeader>
+          </DataCardHeader>
+        )}
+        {tab === 'drafts' && (
+          <h3 className="px-4 py-3 text-sm font-medium">
+            Driver promotion drafts
+          </h3>
+        )}
         {listState === 'invalidPeriod' ? (
           <DataState
             kind="empty"
@@ -479,99 +622,166 @@ export default function DriverPromotionsPage() {
             message="Unable to load driver promotions."
             onRetry={() => void campaigns.refetch()}
           />
-        ) : visible.length === 0 ? (
+        ) : tab === 'drafts' ? (
+          drafts.length === 0 ? (
+            <DataState
+              kind="empty"
+              title="No driver promotion drafts"
+            />
+          ) : (
+            <ResponsiveDataSurface
+              mobile={drafts.map((row) => (
+                <div
+                  key={row.key}
+                  className="admin-mobile-data-card space-y-2"
+                >
+                  <div className="text-sm font-medium">{draftTitle(row)}</div>
+                  {draftSource(row)}
+                  {draftActions(row)}
+                </div>
+              ))}
+              desktop={
+                <TableSurface>
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell>Draft</StandardHeadCell>
+                        <StandardHeadCell>Source</StandardHeadCell>
+                        <StandardHeadCell className="text-right">
+                          Actions
+                        </StandardHeadCell>
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border">
+                      {drafts.map((row) => (
+                        <tr key={row.key}>
+                          <td className="px-4 py-2 text-sm font-medium">
+                            {draftTitle(row)}
+                          </td>
+                          <td className="px-4 py-2">{draftSource(row)}</td>
+                          <td className="px-4 py-2 text-right">
+                            {draftActions(row)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
+          )
+        ) : visible.length === 0 && setupRows.length === 0 ? (
           <DataState
             kind="empty"
             title={
-              campaignRows?.length
+              published?.length
                 ? 'No matching campaigns'
                 : 'No driver promotions'
             }
           />
         ) : (
           <ResponsiveDataSurface
-            mobile={visible.map((campaign) => (
-              <div
-                key={campaign.campaignId}
-                className="admin-mobile-data-card cursor-pointer"
-                tabIndex={0}
-                role="button"
-                aria-label={`View ${campaign.title}`}
-                onClick={() => view(campaign)}
-                onKeyDown={(event) =>
-                  openWithKeyboard(event, () => view(campaign))
-                }
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-start gap-2">
-                    <span
-                      className="text-2xl"
-                      aria-hidden="true"
-                    >
-                      {driverPromotionIcon(campaign)}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-foreground max-sm:text-xs">
-                        {campaign.title}
+            mobile={
+              <>
+                {setupRows.map((definition) => (
+                  <div
+                    key={definition.kind}
+                    className="admin-mobile-data-card flex items-start justify-between gap-2"
+                  >
+                    <div className="text-sm font-medium">
+                      {definition.displayName}
+                      <DefinitionStatus definition={definition} />
+                    </div>
+                    {setupMenu(definition)}
+                  </div>
+                ))}
+                {visible.map((campaign) => (
+                  <div
+                    key={campaign.campaignId}
+                    className="admin-mobile-data-card cursor-pointer"
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`View ${campaign.title}`}
+                    onClick={() => view(campaign)}
+                    onKeyDown={(event) =>
+                      openWithKeyboard(event, () => view(campaign))
+                    }
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-start gap-2">
+                        <span
+                          className="text-2xl"
+                          aria-hidden="true"
+                        >
+                          {driverPromotionIcon(campaign)}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-foreground max-sm:text-xs">
+                            {campaign.title}
+                          </div>
+                          <div className="mt-1 truncate text-xs text-muted-foreground">
+                            {campaign.description}
+                          </div>
+                          <code className="mt-2 inline-block max-w-full break-all rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                            {campaign.campaignId}
+                          </code>
+                        </div>
                       </div>
-                      <div className="mt-1 truncate text-xs text-muted-foreground">
-                        {campaign.description}
+                      <StatusPill status={campaign.status}>
+                        {driverPromotionStatuses[campaign.status]}
+                      </StatusPill>
+                    </div>
+                    <DefinitionStatus definition={definitionFor(campaign)} />
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div>
+                        <p className="admin-mobile-stat-label">Type</p>
+                        <p className="admin-mobile-stat-value">
+                          {driverPromotionKinds[campaign.kind]}
+                        </p>
                       </div>
-                      <code className="mt-2 inline-block max-w-full break-all rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
-                        {campaign.campaignId}
-                      </code>
+                      <div>
+                        <p className="admin-mobile-stat-label">Ends</p>
+                        <p className="admin-mobile-stat-value font-mono">
+                          {driverPromotionDateLabel(campaign.endsOn)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Distance limit
+                        </p>
+                        <p className="admin-mobile-stat-value">
+                          {distanceLabel(campaign, 'No limit')}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">Daily award</p>
+                        <p className="admin-mobile-stat-value">
+                          {campaign.rewardAmount == null
+                            ? '—'
+                            : formatMoney(campaign.rewardAmount)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">Eligibility</p>
+                        <p className="admin-mobile-stat-value">Nationwide</p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">Awards</p>
+                        <p className="admin-mobile-stat-value">
+                          {campaign.postedAwards}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
+                      <RowActionsMenu
+                        ariaLabel={`Actions for ${campaign.title}`}
+                        items={actions(campaign)}
+                      />
                     </div>
                   </div>
-                  <StatusPill status={campaign.status}>
-                    {driverPromotionStatuses[campaign.status]}
-                  </StatusPill>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="admin-mobile-stat-label">Type</p>
-                    <p className="admin-mobile-stat-value">
-                      {driverPromotionKinds[campaign.kind]}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Ends</p>
-                    <p className="admin-mobile-stat-value font-mono">
-                      {driverPromotionDateLabel(campaign.endsOn)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Distance limit</p>
-                    <p className="admin-mobile-stat-value">
-                      {distanceLabel(campaign, 'No limit')}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Daily award</p>
-                    <p className="admin-mobile-stat-value">
-                      {campaign.rewardAmount == null
-                        ? '—'
-                        : formatMoney(campaign.rewardAmount)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Eligibility</p>
-                    <p className="admin-mobile-stat-value">Nationwide</p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Awards</p>
-                    <p className="admin-mobile-stat-value">
-                      {campaign.postedAwards}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
-                  <RowActionsMenu
-                    ariaLabel={`Actions for ${campaign.title}`}
-                    items={actions(campaign)}
-                  />
-                </div>
-              </div>
-            ))}
+                ))}
+              </>
+            }
             desktop={
               <TableSurface id="table-driver-promotions-list">
                 <StandardTable className="w-full min-w-[1100px] table-fixed text-sm">
@@ -611,6 +821,27 @@ export default function DriverPromotionsPage() {
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
+                    {setupRows.map((definition) => (
+                      <tr key={definition.kind}>
+                        <td className="px-4 py-2 font-medium">
+                          {definition.displayName}
+                        </td>
+                        <td className="px-4 py-2 text-muted-foreground">—</td>
+                        <td className="px-4 py-2">
+                          <DefinitionStatus definition={definition} />
+                        </td>
+                        <td className="px-4 py-2 text-xs">
+                          {definition.displayName}
+                        </td>
+                        <td className="px-4 py-2 text-xs text-muted-foreground">
+                          —
+                        </td>
+                        <td colSpan={3} />
+                        <StandardActionsCell>
+                          {setupMenu(definition)}
+                        </StandardActionsCell>
+                      </tr>
+                    ))}
                     {visible.map((campaign) => (
                       <tr
                         key={campaign.campaignId}
@@ -650,6 +881,9 @@ export default function DriverPromotionsPage() {
                           <StatusPill status={campaign.status}>
                             {driverPromotionStatuses[campaign.status]}
                           </StatusPill>
+                          <DefinitionStatus
+                            definition={definitionFor(campaign)}
+                          />
                         </td>
                         <td className="px-4 py-2 text-xs">
                           {driverPromotionKinds[campaign.kind]}
@@ -697,7 +931,9 @@ export default function DriverPromotionsPage() {
       {user && selection?.mode === 'audit' && (
         <DriverPromotionAudit
           campaign={selection.campaign}
-          definition={availableDefinitions?.find(({ kind }) => kind === selection.campaign.kind)}
+          definition={availableDefinitions?.find(
+            ({ kind }) => kind === selection.campaign.kind,
+          )}
           adminId={user.id}
           loginSessionId={loginSessionId}
           onClose={close}
@@ -718,6 +954,7 @@ export default function DriverPromotionsPage() {
               : undefined
           }
           definitions={definitions}
+          publicationPushAvailable={definitionsQuery.data?.publicationPushAvailable === true}
           creationKinds={creationKinds}
           canEditCampaign={
             selection.mode === 'edit' && canEdit(selection.campaign)
@@ -755,82 +992,39 @@ export default function DriverPromotionsPage() {
   );
 }
 
-function CampaignManagementCard({
+function DefinitionStatus({
   definition,
-  editorForAction,
-  onOpen,
 }: {
-  definition: DriverPromotionDefinition;
-  editorForAction: (action: ManagementAction) => LinkedEditor;
-  onOpen: (editor: NonNullable<LinkedEditor>) => void;
+  definition?: DriverPromotionDefinition;
 }) {
-  const {
-    displayName,
-    currentCampaignTitle,
-    setupStatus,
-    admissionStatus,
-    settlementStatus,
-    managementAvailable,
-    managementUnavailableReason,
-  } = definition;
-  const editorAvailable =
-    managementAvailable && supportsDriverPromotionEditor(definition.kind);
-  const enabled = admissionStatus === 'enabled';
-  const held = settlementStatus === 'held';
-
+  if (!definition) return null;
+  const unavailable =
+    !isEditableDriverPromotionDefinition(definition) ||
+    (definition.setupStatus === 'unconfigured' &&
+      !canSetUpDriverPromotion(definition));
+  const reason =
+    definition.managementUnavailableReason ||
+    (unavailable && definition.setupStatus === 'unconfigured'
+      ? supportsDriverPromotionEditor(definition.kind)
+        ? 'Setup is unavailable with the current campaign settings.'
+        : 'This campaign type does not support setup here.'
+      : null);
   return (
-    <DataCard className="min-w-0 space-y-2 p-3 text-xs">
-      <div>
-        <h4 className="font-medium text-foreground">{displayName}</h4>
-        {currentCampaignTitle && currentCampaignTitle !== displayName && (
-          <p className="break-words text-muted-foreground">
-            {currentCampaignTitle}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {setupStatus === 'unconfigured' ? (
-          <StatusPill status="pending">Setup required</StatusPill>
-        ) : (
-          <StatusPill status={enabled ? 'active' : 'inactive'}>
-            {enabled ? 'Admission enabled' : 'Admission disabled'}
-          </StatusPill>
-        )}
-        {setupStatus === 'invalid' && (
-          <StatusPill status="warning">Invalid settings</StatusPill>
-        )}
-        <StatusPill status={held ? 'pending' : 'active'}>
-          {held ? 'Settlement held' : 'Settlement available'}
-        </StatusPill>
-        {!editorAvailable && (
-          <StatusPill status="pending">Management unavailable</StatusPill>
-        )}
-      </div>
-      {managementUnavailableReason && (
-        <p className="text-muted-foreground">{managementUnavailableReason}</p>
+    <div className="flex flex-wrap gap-1 whitespace-normal text-xs empty:hidden">
+      {definition.setupStatus === 'unconfigured' && (
+        <StatusPill status="pending">Setup required</StatusPill>
       )}
-      {editorAvailable && (
-        <div className="flex flex-wrap gap-1.5 empty:hidden">
-          {managementActions
-            .filter(({ action }) => definition.actions.includes(action))
-            .map(({ action, label }) => {
-              const editor = editorForAction(action);
-              return (
-                <button
-                  key={action}
-                  type="button"
-                  className="btn-secondary text-xs"
-                  aria-label={`${label} ${displayName}`}
-                  disabled={!editor}
-                  onClick={() => editor && onOpen(editor)}
-                >
-                  {label}
-                </button>
-              );
-            })}
-        </div>
+      {definition.setupStatus === 'invalid' && (
+        <StatusPill status="warning">Invalid settings</StatusPill>
       )}
-    </DataCard>
+      {definition.settlementStatus === 'held' && (
+        <StatusPill status="pending">Settlement held</StatusPill>
+      )}
+      {unavailable && (
+        <StatusPill status="pending">Management unavailable</StatusPill>
+      )}
+      {reason && <p className="text-muted-foreground">{reason}</p>}
+    </div>
   );
 }
 

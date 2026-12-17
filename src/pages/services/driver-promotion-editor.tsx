@@ -39,8 +39,10 @@ import {
   driverPromotionForm,
   driverPromotionFormSafetyAction,
   driverPromotionKinds,
+  driverPromotionPublicationCopy,
   isDriverPromotionRevisionStale,
   matchesDriverPromotionDefinition,
+  driverPromotionRecoveryKey,
   readDriverPromotionDraft,
   restoreDriverPromotionDraft,
   supportsDriverPromotionEditor,
@@ -65,6 +67,7 @@ export default function DriverPromotionEditor({
   adminId,
   loginSessionId,
   definitions,
+  publicationPushAvailable,
   creationKinds,
   canEditCampaign,
   onClose,
@@ -79,6 +82,7 @@ export default function DriverPromotionEditor({
   adminId: string;
   loginSessionId: string | null;
   definitions: DriverPromotionDefinition[];
+  publicationPushAvailable: boolean;
   creationKinds: DriverPromotionKind[];
   canEditCampaign: boolean;
   onClose: () => void;
@@ -90,11 +94,9 @@ export default function DriverPromotionEditor({
 }) {
   const titleId = useId();
   const dialog = useAdminDialog();
-  const draftScope = safetyAction
-    ? `safety:${initialKind}:${safetyAction}`
-    : (campaign?.campaignId ??
-      (preselected ? `create:${initialKind}` : 'create'));
-  const recoveryKey = `ecoride_driver_promotion_draft:${adminId}:${draftScope}`;
+  const recoveryKey = driverPromotionRecoveryKey(
+    adminId, initialKind, campaign, preselected, safetyAction,
+  );
   const definitionFor = (kind: DriverPromotionKind) =>
     definitions.find((definition) => definition.kind === kind);
   const [initial] = useState(() =>
@@ -132,6 +134,13 @@ export default function DriverPromotionEditor({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(recovery ? 'Local draft restored' : '');
   const [submitting, setSubmitting] = useState(false);
+  const [sendPushWhenPublished, setSendPushWhenPublished] = useState(false);
+  const canRequestPublicationPush = publicationPushAvailable &&
+    !safetyAction && (!campaign || campaign.status === 'draft');
+  const wantsPublicationPush = canRequestPublicationPush && form.enabled && sendPushWhenPublished;
+  const publicationCopy = wantsPublicationPush
+    ? driverPromotionPublicationCopy(form)
+    : undefined;
   const [refreshing, setRefreshing] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [conflictedKinds, setConflictedKinds] = useState<
@@ -231,6 +240,7 @@ export default function DriverPromotionEditor({
     }
     setForm(initial);
     setSavedForm(initial);
+    setSendPushWhenPublished(false);
     setFieldErrors({});
     setError('');
     setNotice('');
@@ -285,6 +295,7 @@ export default function DriverPromotionEditor({
             expectedRevisionId,
             controller.signal,
             scope,
+            wantsPublicationPush,
           ));
       if (
         !preview ||
@@ -297,6 +308,8 @@ export default function DriverPromotionEditor({
         void onRefresh(form.kind);
       } else if (preview.validationError) {
         setError(preview.validationError);
+      } else if (wantsPublicationPush && !preview.publicationPush) {
+        setError('The server could not preview the launch push. Try again or clear the checkbox.');
       } else if (!preview.configChanges.length) {
         setNotice('No changes to stage');
       } else {
@@ -392,6 +405,7 @@ export default function DriverPromotionEditor({
       setForm(next);
       setApproved(next);
       setSavedForm(next);
+      setSendPushWhenPublished(false);
       setReviewedRevisions((previous) =>
         new Map(previous).set(form.kind, latestDefinition.currentRevisionId),
       );
@@ -409,6 +423,7 @@ export default function DriverPromotionEditor({
 
   const change = (key: keyof DriverPromotionForm, value: string | boolean) => {
     setForm((previous) => ({ ...previous, [key]: value }));
+    if (key === 'enabled' && value === false) setSendPushWhenPublished(false);
     setFieldErrors((previous) => ({ ...previous, [key]: undefined }));
     setNotice('');
   };
@@ -599,6 +614,7 @@ export default function DriverPromotionEditor({
                       setForm((previous) =>
                         changeDriverPromotionKind(previous, kind),
                       );
+                      setSendPushWhenPublished(false);
                       setFieldErrors({});
                     }}
                   />
@@ -733,6 +749,36 @@ export default function DriverPromotionEditor({
                       'number',
                       '1',
                     )}
+                </div>
+              )}
+              {canRequestPublicationPush && (
+                <div className="space-y-1 border-t border-border pt-3 text-xs">
+                  <label className="flex items-center gap-2">
+                    <InputControl
+                      type="checkbox"
+                      checked={wantsPublicationPush}
+                      disabled={!form.enabled}
+                      aria-describedby={`${titleId}-publication-audience`}
+                      onChange={(event) => setSendPushWhenPublished(event.target.checked)}
+                    />
+                    Send push when published
+                  </label>
+                  <p id={`${titleId}-publication-audience`} className="pl-6 text-muted-foreground">
+                    {form.enabled
+                      ? 'Goes to eligible subscribed drivers after publication.'
+                      : 'Enable campaign admission to send a launch push.'}
+                  </p>
+                  {wantsPublicationPush && (
+                    <div className="ml-6 space-y-1 border-l border-border pl-2" aria-live="polite">
+                      <p className="text-muted-foreground">Push preview</p>
+                      {publicationCopy ? (
+                        <>
+                          <p className="font-medium">{publicationCopy.title}</p>
+                          <p>{publicationCopy.body}</p>
+                        </>
+                      ) : <p>Enter a title, daily prize and qualifying ride rules to preview the push.</p>}
+                    </div>
+                  )}
                 </div>
               )}
             </fieldset>

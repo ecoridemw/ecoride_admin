@@ -9,9 +9,14 @@ import {
   changeDriverPromotionKind,
   canCreateDriverPromotion,
   driverPromotionEditorFields,
+  driverPromotionDefinitionForRow,
+  driverPromotionDraftRows,
+  driverPromotionRecoveryKey,
+  driverPromotionSetupRows,
   driverPromotionForm,
   driverPromotionFormSafetyAction,
   driverPromotionIcon,
+  driverPromotionPublicationCopy,
   driverPromotionListState,
   driverPromotionMetrics,
   validateDriverPromotion,
@@ -97,6 +102,27 @@ describe('daily winner count', () => {
     expect(validateDriverPromotion(form, undefined, gated).errors.winnerCount).toBeDefined();
     expect(validateDriverPromotion({ ...form, enabled: false }, undefined, gated).draft?.winnerCount)
       .toBe(3);
+  });
+});
+
+describe('Driver Promotion launch push preview', () => {
+  it('matches the proposed short-trip push copy', () => {
+    const form = { ...driverPromotionForm(scheduled), rewardAmount: '15000' };
+    expect(driverPromotionPublicationCopy(form, new Date('2026-12-16T12:00:00Z')))
+      .toEqual({
+        title: 'Short Rides Champion',
+        body: 'Compete for MWK 15,000 each day. Complete at least 3 rides under 4 km to qualify.',
+      });
+  });
+
+  it('uses Malawi dates and omits the distance for unrestricted rides', () => {
+    const form = {
+      ...driverPromotionForm(scheduled), kind: 'mostRides' as const,
+      startsOn: '2026-12-18', minimumCompletedRides: '1',
+    };
+    expect(driverPromotionPublicationCopy(form, new Date('2026-12-16T22:30:00Z'))?.body)
+      .toBe('Compete for MWK 25,000 each day. Complete at least 1 ride to qualify. Starts 18 Dec 2026.');
+    expect(driverPromotionPublicationCopy({ ...form, rewardAmount: '' })).toBeUndefined();
   });
 });
 
@@ -544,5 +570,65 @@ describe('Driver Promotions confirmation recovery', () => {
       'submitted',
     );
     expect(readDriverPromotionDraft(key)?.token).toBe('newer');
+  });
+});
+
+describe('Driver promotion tabs', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('pairs only the current revision and keeps setup outside campaign totals', () => {
+    const definitions = [shortDefinition, mostDefinition];
+    expect(driverPromotionSetupRows(definitions, [scheduled])).toEqual([
+      mostDefinition,
+    ]);
+    expect(driverPromotionDefinitionForRow(definitions, scheduled)).toBe(
+      shortDefinition,
+    );
+    expect(
+      driverPromotionDefinitionForRow(definitions, {
+        ...scheduled,
+        revisionId: 'past',
+      }),
+    ).toBeUndefined();
+    const invalid = { ...shortDefinition, setupStatus: 'invalid' as const };
+    expect(driverPromotionSetupRows([invalid], [scheduled])).toEqual([]);
+    expect(driverPromotionSetupRows([invalid], [])).toEqual([invalid]);
+  });
+
+  it('merges local edits into a saved campaign and isolates create and setup by administrator', () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    });
+    const campaign = { ...scheduled, status: 'draft' as const };
+    const local = {
+      form: driverPromotionForm(campaign),
+      expectedRevisionId: 'previous',
+    };
+    const key = driverPromotionRecoveryKey('one', campaign.kind, campaign);
+    writeDriverPromotionDraft(key, local);
+    writeDriverPromotionDraft('ecoride_driver_promotion_draft:one:create', {
+      ...local,
+      form: driverPromotionForm(),
+    });
+    writeDriverPromotionDraft(
+      'ecoride_driver_promotion_draft:one:create:mostRides',
+      {
+        ...local,
+        form: { ...driverPromotionForm(), kind: 'mostRides' },
+      },
+    );
+    const rows = driverPromotionDraftRows('one', [campaign]);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatchObject({ campaign, browser: true });
+    expect(rows[2]).toMatchObject({ kind: 'mostRides', preselected: true });
+    expect(driverPromotionDraftRows('two', [campaign])).toMatchObject([
+      { browser: false },
+    ]);
+    expect(driverPromotionDraftRows('one', [scheduled])[0].browser).toBe(true);
+    writeDriverPromotionDraft(key, null);
+    expect(driverPromotionDraftRows('one', [scheduled])).toHaveLength(2);
   });
 });
