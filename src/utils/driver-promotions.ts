@@ -98,7 +98,12 @@ export function resolveDriverPromotionEditorLink(
     (action === 'stop' || action === 'hold') &&
     definition.actions.includes(action)
   ) {
-    return { mode: 'safety', kind: definition.kind, action } as const;
+    return {
+      mode: 'safety',
+      kind: definition.kind,
+      action,
+      expectedRevisionId: definition.currentRevisionId,
+    } as const;
   }
 }
 

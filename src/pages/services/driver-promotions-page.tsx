@@ -7,9 +7,10 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { EcorideAddIcon } from '@/icons-barrel';
 import {
+  BorderedPageSection,
   DataCard,
   DataCardHeader,
   DataSelector,
@@ -46,11 +47,13 @@ import {
   getStoredAdminLoginSessionId,
   subscribeAdminLoginChanges,
   type DriverPromotionCampaign,
+  type DriverPromotionDefinition,
   type DriverPromotionKind,
   type DriverPromotionSafetyAction,
 } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { formatMoney } from '../../utils/formatters';
+import { DriverPromotionConfirmation } from '../settings/system-configs-page';
 import DriverPromotionEditor, {
   DriverPromotionAudit,
 } from './driver-promotion-editor';
@@ -67,6 +70,8 @@ import {
   isEditableDriverPromotionDefinition,
   matchesDriverPromotionDefinition,
   resolveDriverPromotionEditorLink,
+  supportsDriverPromotionEditor,
+  type DriverPromotionReview,
 } from '../../utils/driver-promotions';
 
 const statuses = [
@@ -76,6 +81,16 @@ const statuses = [
     label,
   })),
 ];
+
+const managementActions = [
+  { action: 'setup', label: 'Set up' },
+  { action: 'manage', label: 'Manage' },
+  { action: 'stop', label: 'Stop admission' },
+  { action: 'hold', label: 'Hold settlement' },
+] as const;
+
+type ManagementAction = (typeof managementActions)[number]['action'];
+type LinkedEditor = ReturnType<typeof resolveDriverPromotionEditorLink>;
 
 function openWithKeyboard(event: KeyboardEvent, open: () => void) {
   if (event.currentTarget !== event.target) return;
@@ -96,7 +111,6 @@ function distanceLabel(campaign: DriverPromotionCampaign, noLimit: string) {
 
 export default function DriverPromotionsPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const loginSessionId = useSyncExternalStore(
     subscribeAdminLoginChanges,
@@ -113,9 +127,11 @@ export default function DriverPromotionsPage() {
         mode: 'safety';
         kind: DriverPromotionKind;
         action: DriverPromotionSafetyAction;
+        expectedRevisionId: string | null;
       }
     | { mode: 'view' | 'edit' | 'audit'; campaign: DriverPromotionCampaign }
   >();
+  const [review, setReview] = useState<DriverPromotionReview>();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [from, setFrom] = useState('');
@@ -248,6 +264,31 @@ export default function DriverPromotionsPage() {
         : undefined;
   const linkPending =
     definitionsQuery.isPending || (draftLink && campaigns.isPending);
+  const editorForAction = (
+    kind: string,
+    action: ManagementAction,
+  ): LinkedEditor =>
+    (action === 'setup' || action === 'manage') && !currentCampaigns
+      ? undefined
+      : resolveDriverPromotionEditorLink(
+          kind,
+          action,
+          definitions,
+          currentCampaigns ?? [],
+        );
+
+  if (review) {
+    return (
+      <DriverPromotionConfirmation
+        review={review}
+        onClose={() => {
+          setReview(undefined);
+          void definitionsQuery.refetch();
+          void campaigns.refetch();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -289,6 +330,30 @@ export default function DriverPromotionsPage() {
                 : 'Opening campaign editor…'}
           </InlineNotice>
         )
+      )}
+      {availableDefinitions && availableDefinitions.length > 0 && (
+        <BorderedPageSection
+          title="Campaign management"
+          padding="y"
+          contentClassName="mt-2 grid gap-3 md:grid-cols-2"
+        >
+          {availableDefinitions.map((definition) => (
+            <CampaignManagementCard
+              key={definition.kind}
+              definition={definition}
+              editorForAction={(action) =>
+                editorForAction(definition.kind, action)
+              }
+              onOpen={(editor) =>
+                setSelection(
+                  editor.mode === 'create'
+                    ? { ...editor, preselected: true }
+                    : editor,
+                )
+              }
+            />
+          ))}
+        </BorderedPageSection>
       )}
       <MetricsGrid>
         <MetricCard
@@ -646,6 +711,11 @@ export default function DriverPromotionsPage() {
           safetyAction={
             selection.mode === 'safety' ? selection.action : undefined
           }
+          safetyRevisionId={
+            selection.mode === 'safety'
+              ? selection.expectedRevisionId
+              : undefined
+          }
           definitions={definitions}
           creationKinds={creationKinds}
           canEditCampaign={
@@ -674,12 +744,92 @@ export default function DriverPromotionsPage() {
                 : undefined;
             return { definition, campaign };
           }}
-          onReview={(driverPromotionReview) =>
-            navigate('/system-configs', { state: { driverPromotionReview } })
-          }
+          onReview={(driverPromotionReview) => {
+            close();
+            setReview(driverPromotionReview);
+          }}
         />
       )}
     </div>
+  );
+}
+
+function CampaignManagementCard({
+  definition,
+  editorForAction,
+  onOpen,
+}: {
+  definition: DriverPromotionDefinition;
+  editorForAction: (action: ManagementAction) => LinkedEditor;
+  onOpen: (editor: NonNullable<LinkedEditor>) => void;
+}) {
+  const {
+    displayName,
+    currentCampaignTitle,
+    setupStatus,
+    admissionStatus,
+    settlementStatus,
+    managementAvailable,
+    managementUnavailableReason,
+  } = definition;
+  const editorAvailable =
+    managementAvailable && supportsDriverPromotionEditor(definition.kind);
+  const enabled = admissionStatus === 'enabled';
+  const held = settlementStatus === 'held';
+
+  return (
+    <DataCard className="min-w-0 space-y-2 p-3 text-xs">
+      <div>
+        <h4 className="font-medium text-foreground">{displayName}</h4>
+        {currentCampaignTitle && currentCampaignTitle !== displayName && (
+          <p className="break-words text-muted-foreground">
+            {currentCampaignTitle}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {setupStatus === 'unconfigured' ? (
+          <StatusPill status="pending">Setup required</StatusPill>
+        ) : (
+          <StatusPill status={enabled ? 'active' : 'inactive'}>
+            {enabled ? 'Admission enabled' : 'Admission disabled'}
+          </StatusPill>
+        )}
+        {setupStatus === 'invalid' && (
+          <StatusPill status="warning">Invalid settings</StatusPill>
+        )}
+        <StatusPill status={held ? 'pending' : 'active'}>
+          {held ? 'Settlement held' : 'Settlement available'}
+        </StatusPill>
+        {!editorAvailable && (
+          <StatusPill status="pending">Management unavailable</StatusPill>
+        )}
+      </div>
+      {managementUnavailableReason && (
+        <p className="text-muted-foreground">{managementUnavailableReason}</p>
+      )}
+      {editorAvailable && (
+        <div className="flex flex-wrap gap-1.5 empty:hidden">
+          {managementActions
+            .filter(({ action }) => definition.actions.includes(action))
+            .map(({ action, label }) => {
+              const editor = editorForAction(action);
+              return (
+                <button
+                  key={action}
+                  type="button"
+                  className="btn-secondary text-xs"
+                  aria-label={`${label} ${displayName}`}
+                  disabled={!editor}
+                  onClick={() => editor && onOpen(editor)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+        </div>
+      )}
+    </DataCard>
   );
 }
 

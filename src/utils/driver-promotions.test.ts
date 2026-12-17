@@ -274,10 +274,28 @@ describe('Driver Promotions editor', () => {
     const kind = invalid.kind;
     expect(
       resolveDriverPromotionEditorLink(kind, 'stop', [invalid], []),
-    ).toEqual({ mode: 'safety', kind, action: 'stop' });
+    ).toEqual({
+      mode: 'safety',
+      kind,
+      action: 'stop',
+      expectedRevisionId: null,
+    });
     expect(
       resolveDriverPromotionEditorLink(kind, 'hold', [invalid], []),
-    ).toEqual({ mode: 'safety', kind, action: 'hold' });
+    ).toEqual({
+      mode: 'safety',
+      kind,
+      action: 'hold',
+      expectedRevisionId: null,
+    });
+    expect(
+      resolveDriverPromotionEditorLink(kind, 'hold', [shortDefinition], []),
+    ).toEqual({
+      mode: 'safety',
+      kind,
+      action: 'hold',
+      expectedRevisionId: scheduled.revisionId,
+    });
     expect(
       resolveDriverPromotionEditorLink(kind, 'manage', [invalid], []),
     ).toBeUndefined();

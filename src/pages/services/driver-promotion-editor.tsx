@@ -58,6 +58,7 @@ export default function DriverPromotionEditor({
   initialKind,
   preselected = false,
   safetyAction,
+  safetyRevisionId,
   adminId,
   loginSessionId,
   definitions,
@@ -71,6 +72,7 @@ export default function DriverPromotionEditor({
   initialKind: DriverPromotionKind;
   preselected?: boolean;
   safetyAction?: DriverPromotionSafetyAction;
+  safetyRevisionId?: string | null;
   adminId: string;
   loginSessionId: string | null;
   definitions: DriverPromotionDefinition[];
@@ -115,6 +117,8 @@ export default function DriverPromotionEditor({
     );
     if (recovery)
       revisions.set(recovery.form.kind, recovery.expectedRevisionId);
+    else if (safetyRevisionId !== undefined)
+      revisions.set(initialKind, safetyRevisionId);
     else if (campaign) revisions.set(campaign.kind, campaign.revisionId);
     return revisions;
   });
@@ -334,10 +338,16 @@ export default function DriverPromotionEditor({
     if (request.current) return;
     if (
       !(await dialog.confirm(
-        'Load the latest campaign rules into the editor? You can save your current draft first.',
+        safetyAction
+          ? 'Load the latest revision for this campaign action?'
+          : 'Load the latest campaign rules into the editor? You can save your current draft first.',
         {
-          title: 'Load current campaign rules?',
-          confirmLabel: 'Load current rules',
+          title: safetyAction
+            ? 'Load current campaign revision?'
+            : 'Load current campaign rules?',
+          confirmLabel: safetyAction
+            ? 'Load current revision'
+            : 'Load current rules',
         },
       ))
     )
@@ -502,8 +512,9 @@ export default function DriverPromotionEditor({
           {error && <InlineNotice tone="error">{error}</InlineNotice>}
           {blocked && (
             <InlineNotice tone="warning">
-              This campaign action is unavailable. Any local draft remains
-              available.
+              {safetyAction
+                ? 'This campaign action is unavailable.'
+                : 'This campaign action is unavailable. Any local draft remains available.'}
             </InlineNotice>
           )}
           {stale && (
@@ -513,13 +524,16 @@ export default function DriverPromotionEditor({
                 busy
                   ? undefined
                   : {
-                      label: 'Load current rules',
+                      label: safetyAction
+                        ? 'Load current revision'
+                        : 'Load current rules',
                       onClick: () => void refreshForm(),
                     }
               }
             >
-              This campaign revision changed. Save your draft if needed, then
-              load the current rules before staging.
+              {safetyAction
+                ? 'This campaign revision changed. Load the current revision before staging.'
+                : 'This campaign revision changed. Save your draft if needed, then load the current rules before staging.'}
             </InlineNotice>
           )}
           {safetyAction ? (
