@@ -6919,6 +6919,7 @@ export type DriverPromotionStatus = 'draft' | 'scheduled' | 'active' | 'ended' |
 
 export interface DriverPromotionDefinition {
   kind: string;
+  multipleWinnersEnabled?: boolean;
   displayName: string;
   keyPrefix: string;
   fields: { name: string; key: string; dataType: string }[];
@@ -6992,6 +6993,7 @@ export async function getDriverPromotionDefinitions(
 
 export interface DriverPromotionCampaign {
   campaignId: string;
+  winnerCount?: number;
   kind: DriverPromotionKind;
   status: DriverPromotionStatus;
   title: string;
@@ -7021,6 +7023,7 @@ export interface DriverPromotionCampaign {
 
 export interface DriverPromotionDraft {
   campaignId: string;
+  winnerCount?: number;
   title: string;
   description: string;
   icon: string | null;
