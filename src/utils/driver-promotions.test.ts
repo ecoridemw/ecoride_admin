@@ -177,6 +177,67 @@ const mostDefinition = {
   actions: ['setup'],
 } satisfies DriverPromotionDefinition;
 
+describe('campaign award terms', () => {
+  const definition = {
+    ...shortDefinition,
+    awardCadenceEnabled: true,
+    fields: [
+      { name: 'awardCadence', key: 'AwardCadence', dataType: 'string' },
+      { name: 'awardDay', key: 'AwardDay', dataType: 'int' },
+      { name: 'awardMonth', key: 'AwardMonth', dataType: 'int' },
+    ],
+  };
+  const fields = driverPromotionEditorFields(definition);
+  const weekly = {
+    ...driverPromotionForm(scheduled),
+    awardCadence: 'weekly' as const,
+    awardDay: '5',
+    startsOn: '2026-12-04',
+    endsOn: '2026-12-16',
+    paymentLocalTime: '23:00',
+    winnerCount: '3',
+    budgetAmount: '225000',
+  };
+
+  it.each(['mostRides', 'shortRidesChampion'] as const)('budgets three Friday payouts for %s', (kind) => {
+    const winners = { multipleEnabled: true };
+    const form = { ...weekly, kind };
+    const result = validateDriverPromotion(form, fields, winners);
+    expect(result.draft).toMatchObject({ awardCadence: 'weekly', awardDay: 5, winnerCount: 3 });
+    expect(result.draft).not.toHaveProperty('awardMonth');
+    expect(validateDriverPromotion({ ...form, budgetAmount: '224999' }, fields, winners)
+      .errors.budgetAmount).toContain('225,000');
+  });
+
+  it('requires the gate and a complete catalogue while preserving old daily writes', () => {
+    for (const unavailable of [
+      shortDefinition,
+      { ...definition, awardCadenceEnabled: false },
+      { ...definition, fields: definition.fields.slice(0, 2) },
+    ]) {
+      const legacy = driverPromotionEditorFields(unavailable);
+      expect(validateDriverPromotion(weekly, legacy).errors.awardCadence).toBeTruthy();
+      expect(validateDriverPromotion(driverPromotionForm(scheduled), legacy).draft)
+        .not.toHaveProperty('awardCadence');
+    }
+    const daily = validateDriverPromotion(driverPromotionForm(scheduled), fields).draft;
+    expect(daily?.awardCadence).toBe('daily');
+    expect(daily).not.toHaveProperty('awardDay');
+    expect(daily).not.toHaveProperty('awardMonth');
+  });
+
+  it('round trips yearly terms and keeps a safety action separate', () => {
+    const form = driverPromotionForm({
+      ...scheduled, awardCadence: 'yearly', awardDay: 29, awardMonth: 2, paymentLocalTime: '23:00',
+    });
+    expect(validateDriverPromotion(form, fields).draft).toMatchObject({
+      awardCadence: 'yearly', awardDay: 29, awardMonth: 2,
+    });
+    expect(driverPromotionFormSafetyAction(form, { ...form, pauseSettlement: true })).toBe('hold');
+    expect(validateDriverPromotion({ ...form, awardDay: '30' }, fields).errors.awardDay).toBeTruthy();
+  });
+});
+
 describe('Driver Promotions list', () => {
   it('labels all campaign states using the campaign status', () => {
     expect(driverPromotionStatuses).toEqual({
@@ -513,7 +574,8 @@ describe('Driver Promotions editor', () => {
 
 describe('Driver Promotions confirmation recovery', () => {
   it('recovers older browser edits with one winner and the same revision and token', () => {
-    const { winnerCount, ...oldForm } = driverPromotionForm(scheduled);
+    const { winnerCount, awardCadence, awardDay, awardMonth, ...oldForm } = driverPromotionForm(scheduled);
+    expect([awardCadence, awardDay, awardMonth]).toEqual(['daily', '', '']);
     expect(winnerCount).toBe('1');
     const payload = {
       form: { ...oldForm, title: 'Unsynced campaign title' },
@@ -523,7 +585,7 @@ describe('Driver Promotions confirmation recovery', () => {
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(payload) });
     expect(readDriverPromotionDraft('legacy-draft')).toEqual({
       ...payload,
-      form: { ...payload.form, winnerCount: '1' },
+      form: { ...payload.form, winnerCount: '1', awardCadence: 'daily', awardDay: '', awardMonth: '' },
     });
   });
   afterEach(() => vi.unstubAllGlobals());

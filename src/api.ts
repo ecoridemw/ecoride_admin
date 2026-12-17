@@ -6962,7 +6962,16 @@ export async function getSystemConfigurations(
 export type DriverPromotionKind = 'shortRidesChampion' | 'mostRides';
 export type DriverPromotionStatus = 'draft' | 'scheduled' | 'active' | 'ended' | 'paused';
 
+export type DriverPromotionAwardCadence = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+interface DriverPromotionAwardTerms {
+  awardCadence?: DriverPromotionAwardCadence | null;
+  awardDay?: number | null;
+  awardMonth?: number | null;
+}
+
 export interface DriverPromotionDefinition {
+  awardCadenceEnabled?: boolean;
   kind: string;
   multipleWinnersEnabled?: boolean;
   displayName: string;
@@ -7037,7 +7046,8 @@ export async function getDriverPromotionDefinitions(
   return response.data;
 }
 
-export interface DriverPromotionCampaign {
+export interface DriverPromotionCampaign extends DriverPromotionAwardTerms {
+  awardCount?: number | null;
   campaignId: string;
   winnerCount?: number;
   kind: DriverPromotionKind;
@@ -7067,7 +7077,7 @@ export interface DriverPromotionCampaign {
   reportAcceptanceMinutes?: number | null;
 }
 
-export interface DriverPromotionDraft {
+export interface DriverPromotionDraft extends DriverPromotionAwardTerms {
   campaignId: string;
   winnerCount?: number;
   title: string;
@@ -7093,6 +7103,7 @@ export interface DriverPromotionDraft {
 export type DriverPromotionSafetyAction = 'stop' | 'hold';
 
 export interface DriverPromotionPreview {
+  awardCount?: number | null;
   configChanges: PendingSystemConfigurationChange[];
   validationError: string | null;
   maximumLiabilityMwk: number | null;
