@@ -916,6 +916,9 @@ async function withRolloutDialog(
     | 'config-session-read'
     | 'config-session-post'
     | 'config-session-post-no-lock'
+    | 'config-champion-ready'
+    | 'config-promotions'
+    | 'config-admin-promotions'
     | 'config-dispatch-switch'
     | 'config-legacy'
     | 'config-preflight-failure'
@@ -1089,6 +1092,24 @@ api.defaults.adapter = async (config) => {
       : authResponse('next-login-');
   } else if (scenario === 'config-peer' && config.url.endsWith('/auth/admin/verify-login-otp')) {
     result = authResponse('next-login-');
+  } else if (scenario === 'config-champion-ready' && config.url.endsWith('/short-rides-champion/preview')) {
+    result = { enabled: true, pauseSettlement: false, revisionId: 'test-revision', validationError: null };
+  } else if (scenario === 'config-champion-ready' && config.url.endsWith('/system-configurations')) {
+    const { validRows } = await import('/src/utils/short-rides-champion.fixture.ts');
+    result = validRows.map(row => ({ ...ordinarySetting, ...row, id: row.key }));
+  } else if (scenario.endsWith('-promotions') && config.url.endsWith('/short-rides-champion/preview')) {
+    result = { isUnconfigured: true, enabled: false, pauseSettlement: true, revisionId: null, validationError: null };
+  } else if (scenario.endsWith('-promotions') && config.url.endsWith('/system-configurations')) {
+    result = [
+      ['MostRidesCampaign:Enabled', 'true', 'Enabled'],
+      ['MostRidesCampaign:PauseSettlement', 'false', 'Pause Settlement'],
+      ['ShortRidesChampion:Enabled', 'false', 'Enabled'],
+      ['DriverPromotions:WinnerNotificationAudience', 'all', 'Audience'],
+      ['DriverPromotions:ShowSubscriptionPreference', 'true', 'Show subscription'],
+    ].map(([key, value, label], index) => ({
+      ...ordinarySetting, key, id: key, label, value, dataType: value === 'all' ? 'string' : 'bool',
+      updatedAt: '2026-01-0' + (index + 1) + 'T00:00:00Z',
+    }));
   } else if (configScenario && config.url.endsWith('/system-configurations/catalogue')) {
     result = [
       { key: 'Qa:DummyUserPairs', label: 'Acceptance pairs', description: 'One pair per line.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Acceptance' },
@@ -1422,6 +1443,9 @@ if (scenario === 'config-peer') {
           React.createElement(Routes, null,
             React.createElement(Route, { element: React.createElement(Layout) },
               React.createElement(Route, { index: true, element: page }))))));
+  } else {
+    const { MemoryRouter } = await import('react-router-dom');
+    page = React.createElement(MemoryRouter, null, page);
   }
   if (sessionScenario) {
     client.setQueryData(adminQueryKeys.shell.summary, {});
@@ -1479,6 +1503,65 @@ describe('Acceptance pair configuration', () => {
       expect(requests[0].data.configChanges).toEqual([
         expect.objectContaining({ key: 'Qa:DummyUserPairs', value, dataType: 'string' }),
       ]);
+    });
+  }, 120_000);
+
+  it('sorts System Configs by newest change and stages scoped promotion controls', async () => {
+    await withRolloutDialog(false, 'config-promotions', async (page) => {
+      await waitForText(page, 'Short Rides Champion is not configured yet');
+      expect(await page.evaluate(() => document.body.innerText)).not.toContain('Set active database values');
+      const firstKey = () => page.$eval('#table-system-configs-keys tbody tr td [title]', el => el.textContent);
+      expect(await firstKey()).toBe('Show Subscribe to Driver Promotions');
+      await page.click('#table-system-configs-keys th:nth-child(5) button');
+      expect(await firstKey()).toBe('Most Rides · Enabled');
+      await page.setViewport({ width: 390, height: 850 });
+      await page.waitForSelector('.admin-mobile-data-card', { visible: true });
+      expect(await page.$eval('.admin-mobile-data-card [title]', el => el.textContent)).toBe('Show Subscribe to Driver Promotions');
+      await page.setViewport({ width: 1280, height: 900 });
+      const subscription = '[role="switch"][aria-label="Show Subscribe to Driver Promotions"]';
+      await page.waitForSelector(subscription + ':enabled');
+      await page.click(subscription);
+      await waitForText(page, 'Pending Changes: 1');
+      await page.click(subscription);
+      await waitForText(page, 'Pending Changes: 0');
+      await page.click('[role="switch"][aria-label="Most Rides · Pause Settlement"]');
+      await page.click('[aria-label="Notification to Drivers of Campaign Winners"]');
+      await clickButton(page, 'Top 10');
+      await waitForText(page, 'Pending Changes: 2');
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some(request => request.url.endsWith('/confirm-changes')));
+      const [request] = await capturedRequests(page, '/confirm-changes');
+      expect(request.data.configChanges).toEqual([
+        expect.objectContaining({ key: 'MostRidesCampaign:PauseSettlement', value: 'true', expectedUpdatedAt: '2026-01-02T00:00:00Z' }),
+        expect.objectContaining({ key: 'DriverPromotions:WinnerNotificationAudience', value: 'top10', expectedUpdatedAt: '2026-01-04T00:00:00Z' }),
+      ]);
+    });
+  }, 120_000);
+
+  it('stages each configured Short Rides Champion switch independently', async () => {
+    await withRolloutDialog(false, 'config-champion-ready', async (page) => {
+      const switches = '[role="switch"][aria-label^="Short Rides Champion · "]:enabled';
+      await page.waitForSelector(switches);
+      expect(await page.$$(switches)).toHaveLength(4);
+      for (const label of ['Enabled', 'Pause Settlement', 'Announce Enabled', 'Notify Winner Enabled']) {
+        await page.click('[role="switch"][aria-label="Short Rides Champion · ' + label + '"]');
+      }
+      await waitForText(page, 'Pending Changes: 4');
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some(request => request.url.endsWith('/confirm-changes')));
+      const [request] = await capturedRequests(page, '/confirm-changes');
+      expect(request.data.configChanges).toEqual(['Enabled', 'PauseSettlement', 'AnnounceEnabled', 'NotifyWinnerEnabled'].map(field =>
+        expect.objectContaining({ key: 'ShortRidesChampion:' + field, value: field === 'Enabled' ? 'false' : 'true', isActive: true })));
+    });
+  }, 120_000);
+
+  it('keeps promotion controls read only for ordinary admins', async () => {
+    await withRolloutDialog(false, 'config-admin-promotions', async (page) => {
+      await waitForText(page, 'Short Rides Champion is not configured yet');
+      expect(await page.$$eval('[role="switch"][aria-label*="Most Rides"]:disabled', switches => switches.length)).toBe(2);
+      expect(await page.$('[aria-label="Notification to Drivers of Campaign Winners"]:disabled')).toBeTruthy();
+      expect(await page.$('a[href="/driver-promotions"]')).toBeNull();
     });
   }, 120_000);
 

@@ -1,7 +1,7 @@
 {
   "name": "driver-admin",
   "private": true,
-  "version": "1.05.052",
+  "version": "1.05.053",
   "type": "module",
   "scripts": {
     "dev": "vite --port 3030 --host",
@@ -88,6 +88,6 @@
   },
   "allowScripts": {
     "fsevents@2.3.3": true,
-    "puppeteer@25.4.0": true
+    "puppeteer@25.16.0": true
   }
 }

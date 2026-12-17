@@ -193,6 +193,20 @@ export function formatConfigName(name: string): string {
     .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
+export function campaignCategory(key: string): string | undefined {
+  if (key.startsWith('ShortRidesChampion:')) return 'Short Rides Champion';
+  if (key.startsWith('MostRidesCampaign:')) return 'Most Rides';
+}
+
+export function configCategory(key: string, category?: string | null): string {
+  return campaignCategory(key) ?? (isDriverPromotionsConfig(key) ? 'Driver Promotions' : category ?? 'Other');
+}
+
+export function configOptionLabel(entry: {key: string; label: string; category: string}) {
+  const label = getConfigDisplayLabel(entry.key, entry.label);
+  return campaignCategory(entry.key) ? label : `${configCategory(entry.key, entry.category)} · ${label}`;
+}
+
 export function getConfigDisplayLabel(
   key: string,
   label?: string | null,
@@ -200,6 +214,11 @@ export function getConfigDisplayLabel(
   const known = getKnownMetadata(key.trim());
   if (known) {
     return known.label;
+  }
+  const campaign = campaignCategory(key);
+  if (campaign) {
+    // Older catalogues supply only the leaf label.
+    return label?.startsWith(campaign + ' · ') ? label : `${campaign} · ${formatConfigName(label || key)}`;
   }
   return formatConfigName(label || key);
 }

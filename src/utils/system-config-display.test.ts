@@ -13,6 +13,8 @@ import {
   validateDriverPromotionsConfig,
   STOP_DOT_UX_STYLE_DEFAULT,
   STOP_DOT_UX_STYLE_OPTIONS,
+  configCategory,
+  configOptionLabel,
   formatConfigDisplayValue,
   formatConfigName,
   getConfigDisplayDescription,
@@ -27,6 +29,18 @@ import {
 } from './system-config-display';
 
 describe('system-config-display', () => {
+  it('qualifies campaign fields once, including legacy catalogue rows', () => {
+    for (const [prefix, category] of [['ShortRidesChampion', 'Short Rides Champion'], ['MostRidesCampaign', 'Most Rides']]) {
+      const key = prefix + ':Enabled';
+      expect(configCategory(key, 'Other')).toBe(category);
+      expect(getConfigDisplayLabel(key, 'Enabled')).toBe(category + ' · Enabled');
+      expect(getConfigDisplayLabel(prefix + ':PauseSettlement')).toBe(category + ' · Pause Settlement');
+      const label = category + ' · Daily Prize (MWK)';
+      expect(configOptionLabel({ key: prefix + ':DailyPrizeMwk', category, label })).toBe(label);
+    }
+    expect(configCategory(DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY)).toBe('Driver Promotions');
+  });
+
   describe('formatConfigName and getConfigDisplayLabel', () => {
     it('returns curated display labels for StopDotUxStyle and chained dispatch keys', () => {
       expect(formatConfigName(MAPS_STOP_DOT_UX_STYLE_KEY)).toBe(

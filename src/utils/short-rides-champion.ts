@@ -3,7 +3,14 @@ import { formatDate } from './formatters';
 const PREFIX = 'ShortRidesChampion:';
 export const CHAMPION_CATEGORY = 'Short Rides Champion';
 
+const presentation = {
+  Title: ['Title', 'string'],
+  Description: ['Description', 'string'],
+  Icon: ['Icon', 'string'],
+} as const;
+
 const rules = {
+  ...presentation,
   Enabled: ['Enabled', 'bool'],
   CampaignId: ['Campaign ID', 'string'],
   StartDate: ['Start date', 'string'],
@@ -81,6 +88,17 @@ export function validateChampionValue(
   const [label, type, token] = rules[name as Rule];
   if (dataType !== type)
     return `Use the ${type} data type for ${label.toLowerCase()}.`;
+  if (name === 'Title' || name === 'Description') {
+    const limit = name === 'Title' ? 100 : 500;
+    return value && value === value.trim() && value.length <= limit
+      ? null
+      : `Enter 1–${limit} characters without leading or trailing spaces.`;
+  }
+  if (name === 'Icon') {
+    return /^[a-zA-Z0-9_-]{1,40}$/.test(value)
+      ? null
+      : 'Use up to 40 letters, digits, hyphens or underscores.';
+  }
   if (token) return token === value ? null : `Enter ${token}.`;
   if (name === 'CountingCutoffLocalTime' || name === 'PaymentLocalTime') {
     return isLocalTime(value)
@@ -196,7 +214,7 @@ export function reviewChampionRows(rows: readonly ChampionRow[]) {
     else if (isActive) values.set(name, value);
   }
   const missing = (Object.keys(rules) as Rule[]).filter(
-    (name) => !values.has(name),
+    (name) => !(name in presentation) && !values.has(name),
   );
   if (missing.length) {
     errors.push(

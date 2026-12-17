@@ -6997,6 +6997,7 @@ export async function getDriverPromotionCampaigns(
 }
 
 export interface ShortRidesChampionPreview {
+  isUnconfigured?: boolean;
   enabled: boolean;
   pauseSettlement: boolean;
   revisionId: string | null;

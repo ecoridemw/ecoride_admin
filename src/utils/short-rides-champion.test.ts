@@ -6,36 +6,17 @@ import {
   validateChampionValue,
 } from './short-rides-champion';
 
-const validRows = [
-  ['Enabled', 'bool', 'true'],
-  ['CampaignId', 'string', 'december-pilot'],
-  ['StartDate', 'string', '2026-12-16'],
-  ['EndDate', 'string', '2026-12-18'],
-  ['TimeZone', 'string', 'Africa/Blantyre'],
-  ['Currency', 'string', 'MWK'],
-  ['DailyPrizeMwk', 'decimal', '25000'],
-  ['BudgetMwk', 'decimal', '75000'],
-  ['MinCompletedRides', 'int', '3'],
-  ['MaxTripDistanceMetersExclusive', 'int', '4000'],
-  ['DistanceBasis', 'string', 'accepted_offer_estimate'],
-  ['Scope', 'string', 'national'],
-  ['TiePolicy', 'string', 'first_to_final_count'],
-  ['RideScope', 'string', 'immediate_consumer_normal'],
-  ['CountingCutoffLocalTime', 'string', '22:00'],
-  ['PaymentLocalTime', 'string', '00:30'],
-  ['PauseSettlement', 'bool', 'false'],
-  ['AnnounceEnabled', 'bool', 'false'],
-  ['NotifyWinnerEnabled', 'bool', 'false'],
-  ['ReportFareThresholdMwk', 'decimal', '10000'],
-  ['ReportAcceptanceMinutes', 'int', '10'],
-].map(([name, dataType, value]) => ({
-  key: `ShortRidesChampion:${name}`,
-  dataType,
-  value,
-  isActive: true,
-}));
+import { validRows } from './short-rides-champion.fixture';
 
 describe('Short Rides Champion schedule review', () => {
+  it('accepts optional presentation fields when staging campaign controls', () => {
+    const presentation = Object.entries({ Title: 'Short rides', Description: 'Daily award', Icon: 'trophy-1' })
+      .map(([name, value]) => ({ key: 'ShortRidesChampion:' + name, dataType: 'string', isActive: true, value }));
+    expect(reviewChampionRows([...validRows, ...presentation]).errors).toEqual([]);
+    expect(validateChampionValue('ShortRidesChampion:Icon', 'string', 'invalid icon')).toBeTruthy();
+    expect(validateChampionValue('ShortRidesChampion:Title', 'string', '   ')).toBeTruthy();
+  });
+
   it('closes counting on the labeled CAT date and pays overnight when the payment time is earlier', () => {
     expect(
       championSchedule('2026-12-16', '2026-12-18', '22:00', '00:30'),
