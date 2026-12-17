@@ -6237,6 +6237,7 @@ export interface SystemConfiguration {
   effectiveSource?: 'database' | 'environment' | 'default';
   label?: string | null;
   category?: string | null;
+  campaignManaged?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -6257,6 +6258,7 @@ export interface ConfigCatalogueEntry {
   defaultValue: string;
   layer: 'db' | 'appsettings';
   category: string;
+  campaignManaged?: boolean;
 }
 
 export interface ConfigChangelogEntry {
@@ -6914,6 +6916,79 @@ export async function getSystemConfigurations(
 
 export type DriverPromotionKind = 'shortRidesChampion' | 'mostRides';
 export type DriverPromotionStatus = 'draft' | 'scheduled' | 'active' | 'ended' | 'paused';
+
+export interface DriverPromotionDefinition {
+  kind: string;
+  displayName: string;
+  keyPrefix: string;
+  fields: { name: string; key: string; dataType: string }[];
+  setupStatus: 'unconfigured' | 'configured' | 'invalid';
+  managementAvailable: boolean;
+  managementUnavailableReason: string | null;
+  admissionStatus: 'enabled' | 'disabled';
+  settlementStatus: 'held' | 'available';
+  currentRevisionId: string | null;
+  currentCampaignId: string | null;
+  currentCampaignTitle: string | null;
+  hasPastRevisions: boolean;
+  actions: string[];
+}
+
+export interface DriverPromotionDefinitions {
+  sharedPreferences: {
+    key: string;
+    displayName: string;
+    dataType: string;
+    options: { value: string; label: string }[];
+  }[];
+  definitions: DriverPromotionDefinition[];
+}
+
+export const DRIVER_PROMOTION_DEFINITIONS_QUERY_KEY = ['adminDriverPromotionDefinitions'] as const;
+
+export function getDriverPromotionDefinitionsQueryKey(
+  adminId: string | undefined,
+  loginSessionId: string | null,
+) {
+  return [...DRIVER_PROMOTION_DEFINITIONS_QUERY_KEY, adminId, loginSessionId] as const;
+}
+
+function validDriverPromotionDefinitions(data: DriverPromotionDefinitions): boolean {
+  const optionalText = (value: unknown) => value === null || typeof value === 'string';
+  return Array.isArray(data?.definitions) && Array.isArray(data.sharedPreferences) &&
+    new Set(data.definitions.map((definition) => definition?.kind)).size === data.definitions.length &&
+    data.definitions.every((definition) => definition &&
+      typeof definition.kind === 'string' && definition.kind.length > 0 &&
+      typeof definition.displayName === 'string' &&
+      typeof definition.keyPrefix === 'string' &&
+      Array.isArray(definition.fields) && definition.fields.every((field) => field &&
+        typeof field.name === 'string' && typeof field.key === 'string' && typeof field.dataType === 'string') &&
+      ['configured', 'unconfigured', 'invalid'].includes(definition.setupStatus) &&
+      ['enabled', 'disabled'].includes(definition.admissionStatus) &&
+      ['available', 'held'].includes(definition.settlementStatus) &&
+      typeof definition.managementAvailable === 'boolean' && optionalText(definition.managementUnavailableReason) &&
+      optionalText(definition.currentRevisionId) && optionalText(definition.currentCampaignId) &&
+      optionalText(definition.currentCampaignTitle) && typeof definition.hasPastRevisions === 'boolean' &&
+      Array.isArray(definition.actions) && definition.actions.every((action) => typeof action === 'string')) &&
+    data.sharedPreferences.every((preference) => preference &&
+      typeof preference.key === 'string' && typeof preference.displayName === 'string' &&
+      typeof preference.dataType === 'string' && Array.isArray(preference.options) &&
+      preference.options.every((option) => option && typeof option.value === 'string' && typeof option.label === 'string'));
+}
+
+export async function getDriverPromotionDefinitions(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<DriverPromotionDefinitions> {
+  const response = await api.get<DriverPromotionDefinitions>(
+    '/admin/driver-promotions/definitions',
+    { signal, ...scope },
+  );
+  if (!validDriverPromotionDefinitions(response.data)) {
+    throw new Error('Campaign definitions are unavailable.');
+  }
+  return response.data;
+}
 
 export interface DriverPromotionCampaign {
   campaignId: string;

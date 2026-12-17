@@ -857,6 +857,7 @@ async function getSharedServer(enabled: boolean, settingsEnabled: boolean): Prom
     const server = await createServer({
       configFile: false,
       root: repoRoot,
+      cacheDir: repoRoot + '/.cache/acceptance-' + enabled + '-' + settingsEnabled,
       plugins: [react(), {
         name: 'acceptance-dialog-fixture',
         resolveId(id) { return id === 'virtual:acceptance-dialog' ? '\0acceptance-dialog' : undefined; },
@@ -893,7 +894,7 @@ afterAll(async () => {
   const servers = await Promise.all([...sharedServers.values()].map((entry) => entry.catch(() => null)));
   sharedServers.clear();
   await Promise.all(servers.map((entry) => entry?.server.close()));
-});
+}, 60_000);
 
 async function withRolloutDialog(
   enabled: boolean,
@@ -916,9 +917,12 @@ async function withRolloutDialog(
     | 'config-session-read'
     | 'config-session-post'
     | 'config-session-post-no-lock'
-    | 'config-champion-ready'
     | 'config-promotions'
     | 'config-admin-promotions'
+    | 'config-empty-promotions'
+    | 'config-review-promotions'
+    | 'config-inactive-promotions'
+    | 'config-third-promotions'
     | 'config-dispatch-switch'
     | 'config-legacy'
     | 'config-preflight-failure'
@@ -1023,6 +1027,29 @@ const adminUser = {
 const originalRevision = '2026-01-01T00:00:00Z';
 const originalPair = { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: originalRevision, updatedAt: originalRevision };
 const ordinarySetting = { ...originalPair, id: 'general-example', key: 'General:Example', value: 'before save' };
+const subscriptionKey = 'DriverPromotions:ShowSubscriptionPreference';
+const audienceKey = 'DriverPromotions:WinnerNotificationAudience';
+const thirdKey = 'DistanceCampaign:StandaloneVeryLongConfigurationKeyForTestingResponsiveWrapping';
+const promotionsScenario = scenario.endsWith('-promotions');
+const campaignReview = scenario === 'config-review-promotions';
+const sharedPromotionSettings = [
+  ['DriverPromotions:Enabled', 'true', 'Driver Promotions Enabled'],
+  ['DriverPromotions:PauseSettlement', 'false', 'Pause Award Settlement'],
+  ['DriverPromotions:WinnerNotificationsEnabled', 'true', 'Winner Notifications Enabled'],
+  ['DriverPromotions:ShowPreviousWinners', 'true', 'Show Previous Winners'],
+  [audienceKey, 'all', 'Notification to Drivers of Campaign Winners'],
+  [subscriptionKey, 'true', 'Show Subscribe to Driver Promotions'],
+].map(([key, defaultValue, label]) => ({
+  key, defaultValue, label, description: label, dataType: key === audienceKey ? 'string' : 'bool',
+  category: 'Driver Promotions', layer: 'db',
+}));
+const campaignDefinition = {
+  kind: 'mostRides', displayName: 'Most Rides', keyPrefix: 'MostRidesCampaign:',
+  fields: [{ name: 'enabled', key: 'MostRidesCampaign:Enabled', dataType: 'bool' }],
+  setupStatus: 'invalid', managementAvailable: true, managementUnavailableReason: null,
+  admissionStatus: 'disabled', settlementStatus: 'held', currentRevisionId: null,
+  currentCampaignId: null, currentCampaignTitle: null, hasPastRevisions: false, actions: ['manage', 'stop', 'hold'],
+};
 const nextLoginPair = { ...originalPair, value: '77777777-7777-7777-7777-777777777777:88888888-8888-8888-8888-888888888888', updatedAt: '2026-01-05T00:00:00Z' };
 const authResponse = (credential) => ({
   user: adminUser,
@@ -1092,30 +1119,38 @@ api.defaults.adapter = async (config) => {
       : authResponse('next-login-');
   } else if (scenario === 'config-peer' && config.url.endsWith('/auth/admin/verify-login-otp')) {
     result = authResponse('next-login-');
-  } else if (scenario === 'config-champion-ready' && config.url.endsWith('/short-rides-champion/preview')) {
-    result = { enabled: true, pauseSettlement: false, revisionId: 'test-revision', validationError: null };
-  } else if (scenario === 'config-champion-ready' && config.url.endsWith('/system-configurations')) {
-    const { validRows } = await import('/src/utils/short-rides-champion.fixture.ts');
-    result = validRows.map(row => ({ ...ordinarySetting, ...row, id: row.key }));
-  } else if (scenario.endsWith('-promotions') && config.url.endsWith('/short-rides-champion/preview')) {
-    result = { isUnconfigured: true, enabled: false, pauseSettlement: true, revisionId: null, validationError: null };
-  } else if (scenario.endsWith('-promotions') && config.url.endsWith('/system-configurations')) {
+  } else if (campaignReview && config.url === '/admin/driver-promotions/definitions') {
+    result = { sharedPreferences: [], definitions: [campaignDefinition] };
+  } else if (promotionsScenario && config.url.endsWith('/system-configurations')) {
     result = [
-      ['MostRidesCampaign:Enabled', 'true', 'Enabled'],
-      ['MostRidesCampaign:PauseSettlement', 'false', 'Pause Settlement'],
-      ['ShortRidesChampion:Enabled', 'false', 'Enabled'],
-      ['DriverPromotions:WinnerNotificationAudience', 'all', 'Audience'],
-      ['DriverPromotions:ShowSubscriptionPreference', 'true', 'Show subscription'],
-    ].map(([key, value, label], index) => ({
-      ...ordinarySetting, key, id: key, label, value, dataType: value === 'all' ? 'string' : 'bool',
-      updatedAt: '2026-01-0' + (index + 1) + 'T00:00:00Z',
-    }));
+      { ...ordinarySetting, updatedAt: originalRevision },
+      ...sharedPromotionSettings.slice(-2).map(({ key, label, defaultValue, dataType, category }, index) => ({
+        ...ordinarySetting, key, id: key, label, value: defaultValue, dataType, category,
+        isActive: key !== audienceKey || scenario !== 'config-inactive-promotions',
+        updatedAt: '2026-01-0' + (index + 4) + 'T00:00:00Z',
+      })),
+      ...(scenario !== 'config-empty-promotions' ? [
+        { ...ordinarySetting, key: 'MostRidesCampaign:Enabled', id: 'most-rides', value: 'true', dataType: 'bool' },
+        { ...ordinarySetting, key: 'ShortRidesChampion:Enabled', id: 'short-rides', value: 'false', dataType: 'bool' },
+      ] : []),
+      ...(scenario === 'config-third-promotions' ? [
+        { ...ordinarySetting, key: thirdKey, id: 'distance', campaignManaged: true },
+      ] : []),
+    ];
   } else if (configScenario && config.url.endsWith('/system-configurations/catalogue')) {
     result = [
       { key: 'Qa:DummyUserPairs', label: 'Acceptance pairs', description: 'One pair per line.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Acceptance' },
       { key: 'Qa:DummyUsersEnabled', label: 'Acceptance enabled', description: 'Enable test users.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Acceptance' },
       { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
       { key: 'DriverAutomaticTripTransitions:AllowedDriverIds', label: 'Pilot driver IDs', description: 'Pilot drivers.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Automatic Trips' },
+      ...(promotionsScenario ? [
+        ...sharedPromotionSettings,
+        { key: 'DistanceCampaign:OtherKey', label: 'Distance campaign option', campaignManaged: true, description: 'Campaign option.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Distance' },
+        { key: 'MostRidesCampaign:BudgetMwk', label: 'Campaign budget', description: 'Campaign budget.', dataType: 'decimal', defaultValue: '0', layer: 'db', category: 'Most Rides' },
+        ...(['Maps:StopDotUxStyle', 'Dispatch:ChainedRideEnabled', 'Dispatch:ChainedRideMinProgressPercent'].map((key) => ({
+          key, label: key, description: key, dataType: 'string', defaultValue: '', layer: 'db', category: key.split(':')[0],
+        }))),
+      ] : []),
     ];
   } else if ((sessionScenario || scenario === 'config-dispatch-switch') && config.headers.get('Authorization') === ('Bearer ' + fixtureAccessToken('next-login-')) && config.url.endsWith('/system-configurations')) {
     await new Promise((resolve) => { window.releaseNextLoginConfigs = resolve; });
@@ -1369,7 +1404,7 @@ if (scenario === 'config-peer') {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client },
     React.createElement(AuthProvider, null, React.createElement(Peer))));
 } else if (configScenario) {
-  const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
+  const [{ default: SystemConfigsPage, DriverPromotionConfirmation }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
   if (scenario === 'config-legacy') {
     const credentials = authResponse('');
     localStorage.setItem(credentialKey, credentials.accessToken);
@@ -1428,7 +1463,19 @@ if (scenario === 'config-peer') {
   }
   const rowKey = (key) => [...key, JSON.stringify([adminUser.id, getStoredAdminLoginSessionId()])];
   window.cachedPairValue = () => client.getQueryData(rowKey(adminQueryKeys.configs.system))?.find((row) => row.key === (recoveryPeer ? ordinarySetting.key : originalPair.key))?.value;
-  let page = React.createElement(SystemConfigsPage);
+  let page = campaignReview ? React.createElement(DriverPromotionConfirmation, {
+    onClose: () => { document.body.dataset.reviewClosed = 'true'; },
+    review: {
+      loginSessionId: getStoredAdminLoginSessionId(),
+      draft: { kind: 'mostRides', title: 'Most Rides' },
+      safetyAction: 'stop',
+      expectedRevisionId: null,
+      recovery: { key: 'ecoride_driver_promotion_draft:fixture-admin:mostRides', token: 'fixture-review' },
+      preview: { configChanges: [
+        { operation: 'update', key: 'MostRidesCampaign:Enabled', value: 'false', dataType: 'bool', isActive: true, expectedUpdatedAt: originalRevision },
+      ] },
+    },
+  }) : React.createElement(SystemConfigsPage);
   if (scenario === 'config-delay' || toolbarFirst) {
     const [{ default: Layout }, { MemoryRouter, Route, Routes }, { PageRefreshProvider }, { LiveChatProvider }] = await Promise.all([
       import('/src/components/layout.tsx'),
@@ -1506,62 +1553,132 @@ describe('Acceptance pair configuration', () => {
     });
   }, 120_000);
 
-  it('sorts System Configs by newest change and stages scoped promotion controls', async () => {
+  it('sorts System Configs by newest change and stages shared Driver Promotions controls', async () => {
     await withRolloutDialog(false, 'config-promotions', async (page) => {
-      await waitForText(page, 'Short Rides Champion is not configured yet');
-      expect(await page.evaluate(() => document.body.innerText)).not.toContain('Set active database values');
-      const firstKey = () => page.$eval('#table-system-configs-keys tbody tr td [title]', el => el.textContent);
-      expect(await firstKey()).toBe('Show Subscribe to Driver Promotions');
-      await page.click('#table-system-configs-keys th:nth-child(5) button');
-      expect(await firstKey()).toBe('Most Rides · Enabled');
-      await page.setViewport({ width: 390, height: 850 });
-      await page.waitForSelector('.admin-mobile-data-card', { visible: true });
-      expect(await page.$eval('.admin-mobile-data-card [title]', el => el.textContent)).toBe('Show Subscribe to Driver Promotions');
-      await page.setViewport({ width: 1280, height: 900 });
       const subscription = '[role="switch"][aria-label="Show Subscribe to Driver Promotions"]';
       await page.waitForSelector(subscription + ':enabled');
+      const firstKey = () => page.$eval('#table-system-configs-keys tbody tr td [title]', (el) => el.textContent);
+      expect(await firstKey()).toBe('Show Subscribe to Driver Promotions');
+      await page.click('#table-system-configs-keys th:nth-child(5) button');
+      expect(await firstKey()).toBe('Example');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      expect(await page.$eval('[role="listbox"]', (menu) => menu.textContent)).not.toMatch(/Campaign budget|Distance campaign option|Pause Award Settlement/);
+      await page.keyboard.press('Escape');
+      await clickButton(page, 'Cancel');
       await page.click(subscription);
       await waitForText(page, 'Pending Changes: 1');
       await page.click(subscription);
       await waitForText(page, 'Pending Changes: 0');
-      await page.click('[role="switch"][aria-label="Most Rides · Pause Settlement"]');
-      await page.click('[aria-label="Notification to Drivers of Campaign Winners"]');
-      await clickButton(page, 'Top 10');
+      await page.click('[role="switch"][aria-label="Pause Award Settlement"]');
+
+      const audience = 'button[aria-label="Notification to Drivers of Campaign Winners"]';
+      await page.focus(audience);
+      await page.keyboard.press('Enter');
+      expect(await page.$$eval('[role="listbox"] [role="option"]', (items) => items.map((option) => option.textContent?.trim())))
+        .toEqual(['All drivers', 'Winner only', 'Top 5', 'Top 10', 'Top 20']);
+      await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'option');
+      await page.keyboard.press('End');
+      await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Top 20');
+      await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Top 10');
+      await page.keyboard.press('Enter');
       await waitForText(page, 'Pending Changes: 2');
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
       await clickButton(page, 'Confirm Changes');
-      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some(request => request.url.endsWith('/confirm-changes')));
+      await waitForText(page, 'Applied 2 staged changes');
       const [request] = await capturedRequests(page, '/confirm-changes');
       expect(request.data.configChanges).toEqual([
-        expect.objectContaining({ key: 'MostRidesCampaign:PauseSettlement', value: 'true', expectedUpdatedAt: '2026-01-02T00:00:00Z' }),
+        expect.objectContaining({ operation: 'create', key: 'DriverPromotions:PauseSettlement', value: 'true' }),
         expect.objectContaining({ key: 'DriverPromotions:WinnerNotificationAudience', value: 'top10', expectedUpdatedAt: '2026-01-04T00:00:00Z' }),
       ]);
     });
   }, 120_000);
 
-  it('stages each configured Short Rides Champion switch independently', async () => {
-    await withRolloutDialog(false, 'config-champion-ready', async (page) => {
-      const switches = '[role="switch"][aria-label^="Short Rides Champion · "]:enabled';
-      await page.waitForSelector(switches);
-      expect(await page.$$(switches)).toHaveLength(4);
-      for (const label of ['Enabled', 'Pause Settlement', 'Announce Enabled', 'Notify Winner Enabled']) {
-        await page.click('[role="switch"][aria-label="Short Rides Champion · ' + label + '"]');
-      }
-      await waitForText(page, 'Pending Changes: 4');
-      await clickButton(page, 'Confirm Changes');
-      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some(request => request.url.endsWith('/confirm-changes')));
-      const [request] = await capturedRequests(page, '/confirm-changes');
-      expect(request.data.configChanges).toEqual(['Enabled', 'PauseSettlement', 'AnnounceEnabled', 'NotifyWinnerEnabled'].map(field =>
-        expect.objectContaining({ key: 'ShortRidesChampion:' + field, value: field === 'Enabled' ? 'false' : 'true', isActive: true })));
+  it('keeps the Driver Promotions inactive audience off until we stage a choice', async () => {
+    await withRolloutDialog(false, 'config-inactive-promotions', async (page) => {
+      const audience = 'button[aria-label="Notification to Drivers of Campaign Winners"]';
+      await page.waitForSelector(audience + ':enabled');
+      expect(await page.$eval(audience, (button) => button.textContent?.trim())).toBe('Off');
+      await page.click(audience);
+      await clickButton(page, 'All drivers');
+      await waitForText(page, 'Pending Changes: 1');
+      await clickButton(page, 'Undo audience change');
+      await waitForText(page, 'Pending Changes: 0');
+      expect(await page.$eval(audience, (button) => button.textContent?.trim())).toBe('Off');
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
     });
   }, 120_000);
 
   it('keeps promotion controls read only for ordinary admins', async () => {
     await withRolloutDialog(false, 'config-admin-promotions', async (page) => {
-      await waitForText(page, 'Short Rides Champion is not configured yet');
-      expect(await page.$$eval('[role="switch"][aria-label*="Most Rides"]:disabled', switches => switches.length)).toBe(2);
-      expect(await page.$('[aria-label="Notification to Drivers of Campaign Winners"]:disabled')).toBeTruthy();
-      expect(await page.$('a[href="/driver-promotions"]')).toBeNull();
+      await page.waitForSelector('.promotion-grid button[role="switch"]:disabled');
+      expect(await page.$$('.promotion-grid button[role="switch"]:disabled')).toHaveLength(5);
+      expect(await page.$('button[aria-label="Notification to Drivers of Campaign Winners"]:disabled')).toBeTruthy();
+      expect(await capturedRequests(page, '/driver-promotions/definitions')).toHaveLength(0);
+    });
+  }, 120_000);
+
+  it.each(['config-empty-promotions', 'config-third-promotions'] as const)('only shows six Driver Promotions preferences in %s', async (scenario) => {
+    await withRolloutDialog(false, scenario, async (page) => {
+      await page.waitForSelector('.promotion-grid button[role="switch"]:enabled');
+      expect(await page.$$eval('.promotion-preference code', (keys) => keys.map((key) => key.textContent))).toEqual([
+        'DriverPromotions:Enabled', 'DriverPromotions:PauseSettlement', 'DriverPromotions:WinnerNotificationsEnabled',
+        'DriverPromotions:ShowPreviousWinners', 'DriverPromotions:ShowSubscriptionPreference',
+        'DriverPromotions:WinnerNotificationAudience',
+      ]);
+      expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/Most Rides|Short Rides Champion|DistanceCampaign/);
+      expect(await page.$('a[href^="/driver-promotions"]')).toBeNull();
+      expect(await capturedRequests(page, '/driver-promotions/definitions')).toHaveLength(0);
+      await page.type('[aria-label="Search configurations by name or description"]', 'DistanceCampaign:');
+      await page.waitForSelector('.promotion-grid', { hidden: true });
+      expect(await page.$('[title^="DistanceCampaign:"]')).toBeNull();
+    });
+  }, 120_000);
+
+  it('keeps the Driver Promotions review and audited confirmation independent of System Configs UI', async () => {
+    await withRolloutDialog(false, 'config-review-promotions', async (page) => {
+      await waitForText(page, 'Stop campaign admission.');
+      const content = await page.evaluate(() => document.body.innerText);
+      expect(content).not.toMatch(/System Configurations|Add Configuration|scheduled|Winner Notifications Enabled/);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Applied 1 staged change');
+      const [request] = await capturedRequests(page, '/confirm-changes');
+      expect(request.data).toMatchObject({
+        driverCampaignKind: 'mostRides', expectedDriverCampaignRevisionId: null,
+        configChanges: [{ operation: 'update', key: 'MostRidesCampaign:Enabled', value: 'false', expectedUpdatedAt: '2026-01-01T00:00:00Z' }],
+      });
+      await clickButton(page, 'Back to Driver Promotions');
+      expect(await page.$eval('body', (body) => body.dataset.reviewClosed)).toBe('true');
+    });
+  }, 120_000);
+
+  it('reflows Driver Promotions and policy settings across viewport and theme changes', async () => {
+    await withRolloutDialog(false, 'config-promotions', async (page) => {
+      await page.setViewport({ width: 1640, height: 920 });
+      await page.waitForSelector('.promotion-preference:nth-child(6)');
+      const measure = () => page.evaluate(() => {
+        const preferences = [...document.querySelectorAll('.promotion-preference')];
+        const rows = preferences.map((el) => Math.round(el.getBoundingClientRect().top));
+        const policies = ['.config-maps', '.config-dispatch'].map((selector) =>
+          Math.round(document.querySelector(selector)!.getBoundingClientRect().top));
+        return { rows, policies, overflow: document.documentElement.scrollWidth > window.innerWidth };
+      });
+      const wide = await measure();
+      expect(new Set(wide.rows).size).toBe(1);
+      expect(new Set(wide.policies).size).toBe(1);
+      await page.evaluate(() => document.documentElement.classList.add('dark'));
+      await page.setViewport({ width: 390, height: 850 });
+      const narrow = await measure();
+      expect(new Set(narrow.rows).size).toBe(6);
+      expect(new Set(narrow.policies).size).toBe(2);
+      expect(narrow.overflow).toBe(false);
+      await page.setViewport({ width: 1640, height: 920 });
+      await page.type('[aria-label="Search configurations by name or description"]', 'Maps:StopDotUxStyle');
+      await page.waitForSelector('.config-policy-grid', { hidden: true });
+      expect(await page.$('.config-maps')).toBeTruthy();
+      expect(await page.$('.config-dispatch')).toBeNull();
     });
   }, 120_000);
 

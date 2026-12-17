@@ -1,13 +1,13 @@
-import type { ConfigCatalogueEntry, SystemConfiguration } from '../../api';
-import { DataSelector, StatusPill } from '../../components';
+import type { SystemConfiguration } from '../../api';
+import { BorderedPageSection, DataSelector, StatusPill } from '../../components';
 import {
+  DRIVER_PROMOTIONS_CATEGORY,
+  DRIVER_PROMOTIONS_SETTINGS,
   DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
   DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS,
-  getConfigDisplayDescription,
-  getConfigDisplayLabel,
   isCatalogueConfig,
-  isDriverPromotionsConfig,
 } from '../../utils/system-config-display';
+import './system-config-sections.css';
 
 export function ConfigSwitch({
   checked,
@@ -41,118 +41,97 @@ export function ConfigSwitch({
   );
 }
 
-type PromotionRow = SystemConfiguration & {
+export function InlineConfigKey({ configKey }: { configKey: string }) {
+  const separator = configKey.indexOf(':') + 1;
+  return (
+    <code className="settings-inline-key rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
+      {configKey.slice(0, separator)}<wbr />{configKey.slice(separator)}
+    </code>
+  );
+}
+
+type DriverPromotionsSettingRow = SystemConfiguration & {
   pendingOperation: 'create' | 'update' | 'delete' | null;
 };
 
-export function PromotionControls({
-  keys,
+export function DriverPromotionsSettingsSection({
   rows,
-  catalogue,
+  canManage,
   locked,
   stage,
-  incomplete = false,
+  revertInactiveAudience,
 }: {
-  keys: string[];
-  rows: PromotionRow[];
-  catalogue: Map<string, ConfigCatalogueEntry>;
+  rows: DriverPromotionsSettingRow[];
+  canManage: boolean;
   locked: (key: string) => boolean;
-  stage: (row: PromotionRow, value: string) => void;
-  incomplete?: boolean;
+  stage: (row: DriverPromotionsSettingRow, value: string) => void;
+  revertInactiveAudience?: () => void;
 }) {
-  function control(key: string) {
-    const row = rows.find((item) => item.key === key);
-    const entry = catalogue.get(key);
-    const label = getConfigDisplayLabel(key, entry?.label ?? row?.label);
-    const audience = key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY;
-    const shared = isDriverPromotionsConfig(key);
-    const inactive = row && !row.isActive && !isCatalogueConfig(row);
-    const value = inactive
-      ? shared && !audience
-        ? row.effectiveValue
-        : undefined
-      : shared && !row?.pendingOperation
-        ? row?.effectiveValue ?? row?.value
-        : row?.value;
-    const checked = value === 'true';
-    const valid = value === 'true' || value === 'false';
-    // An incomplete campaign can still be stopped or have awards put on hold.
-    const safeChange =
-      (key.endsWith(':Enabled') && checked) ||
-      (key.endsWith(':PauseSettlement') && value === 'false');
-    const disabled =
-      !row ||
-      row.pendingOperation === 'delete' ||
-      locked(key) ||
-      (incomplete && !safeChange && !row.pendingOperation);
-    return (
-      <>
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="break-all rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
-            {key}
-          </code>
-          {!audience && valid && (
-            <StatusPill status={checked ? 'active' : 'inactive'}>
-              {checked ? 'Active · true' : 'Inactive · false'}
-            </StatusPill>
-          )}
-          {(!row || (!valid && !audience)) && (
-            <StatusPill status="pending">
-              {inactive ? 'Inactive' : 'Unavailable'}
-            </StatusPill>
-          )}
-          {row && isCatalogueConfig(row) && (
-            <StatusPill status="info">Default</StatusPill>
-          )}
-          {row?.pendingOperation && (
-            <StatusPill status="pending">Staged</StatusPill>
-          )}
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {shared
-            ? getConfigDisplayDescription(key)
-            : entry?.description || row?.description}
-        </p>
-        <div className="mt-3 flex items-center justify-between gap-3">
-          {audience ? (
-            <DataSelector
-              label={label}
-              ariaLabel={label}
-              options={DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS}
-              value={value ?? ''}
-              placeholder={inactive ? 'Off' : 'Unavailable'}
-              disabled={disabled}
-              onChange={(next) => row && stage(row, next)}
-            />
-          ) : (
-            <>
-              <p className="text-xs font-medium text-foreground">{label}</p>
-              <ConfigSwitch
-                label={label}
-                checked={checked}
-                disabled={disabled || !valid}
-                onClick={() => row && stage(row, checked ? 'false' : 'true')}
-              />
-            </>
-          )}
-        </div>
-      </>
-    );
-  }
+  return (
+    <BorderedPageSection
+      title={DRIVER_PROMOTIONS_CATEGORY}
+      right={<span className="admin-text-caption max-sm:hidden">{canManage ? 'Review with Confirm Changes' : 'Read only'}</span>}
+      padding="y"
+      dividers="top"
+    >
+      <div className="promotion-grid mt-3 text-xs">
+        {DRIVER_PROMOTIONS_SETTINGS.map(({ key, label, description }) => {
+          const row = rows.find((item) => item.key === key);
+          const audience = key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY;
+          const catalogue = row && isCatalogueConfig(row);
+          const inactive = row && !row.isActive && !catalogue;
+          const value = inactive && audience ? undefined :
+            row?.pendingOperation ? row.value : row?.effectiveValue ?? row?.value;
+          const checked = value === 'true';
+          const options = DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS;
+          const valid = audience ? options.some((option) => option.value === value) : checked || value === 'false';
+          const disabled = !row || row.pendingOperation === 'delete' || locked(key);
 
-  return keys.map((key, index) =>
-    index % 2 === 0 ? (
-      <div
-        key={key}
-        className="mt-3 grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0"
-      >
-        <div className="min-w-0 pb-4 md:pb-0 md:pr-5">{control(key)}</div>
-        {keys[index + 1] && (
-          <div className="min-w-0 pt-4 md:pl-5 md:pt-0">
-            {control(keys[index + 1])}
-          </div>
-        )}
+          return (
+            <div key={key} className="promotion-preference">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <InlineConfigKey configKey={key} />
+                {valid ? (
+                  <StatusPill status={audience || checked ? 'active' : 'inactive'}>
+                    {audience ? 'Active' : checked ? 'On' : 'Off'}
+                  </StatusPill>
+                ) : (
+                  <StatusPill status={inactive ? 'inactive' : 'pending'}>{inactive ? 'Inactive' : 'Unavailable'}</StatusPill>
+                )}
+                {!audience && inactive && valid ? <StatusPill status="inactive">Inactive setting</StatusPill> : null}
+                {catalogue ? <StatusPill status="info">Default</StatusPill> : null}
+                {row?.pendingOperation ? <StatusPill status="pending">Staged</StatusPill> : null}
+              </div>
+              <p className="text-muted-foreground">{description}</p>
+              <div className="promotion-preference-action flex items-center justify-between gap-2">
+                <span className="min-w-0 flex-1 break-words font-medium">{label}</span>
+                {audience ? (
+                  <DataSelector
+                    ariaLabel={label}
+                    options={options}
+                    value={value ?? ''}
+                    placeholder={inactive ? 'Off' : 'Unavailable'}
+                    disabled={disabled}
+                    onChange={(next) => row && stage(row, next)}
+                  />
+                ) : (
+                  <ConfigSwitch
+                    label={label}
+                    checked={checked}
+                    disabled={disabled || !valid}
+                    onClick={() => row && stage(row, checked ? 'false' : 'true')}
+                  />
+                )}
+              </div>
+              {audience && revertInactiveAudience ? (
+                <button type="button" className="btn-secondary self-end text-xs" disabled={disabled} onClick={revertInactiveAudience}>
+                  Undo audience change
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
-    ) : null,
+    </BorderedPageSection>
   );
 }
