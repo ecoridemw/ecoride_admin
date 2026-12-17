@@ -275,7 +275,6 @@ describe('buildDispatchOfferLifecycle', () => {
       {
         key: 'pickup',
         label: 'Picked up',
-        rideStatus: 'in_progress',
         at: '2026-12-11T08:25:00Z',
         latitude: -13.99,
         longitude: 33.79,
@@ -298,7 +297,6 @@ describe('buildDispatchOfferLifecycle', () => {
     );
     const pickup = lifecycle.events.find((event) => event.key === 'pickup');
     expect(pickup).toMatchObject({ at: null, latitude: null, longitude: null });
-    expect(pickup?.rideStatus).toBeUndefined();
     const end = lifecycle.events.find((event) => event.key === 'end');
     expect(end).toMatchObject({ latitude: null, longitude: null });
   });
@@ -314,15 +312,23 @@ describe('buildDispatchOfferLifecycle', () => {
     ).toMatchObject({ label: 'Reassigned', tone: 'warning' });
   });
 
-  it('adds en-route and arrival milestones for the assignment with recorded evidence', () => {
-    const { events } = buildDispatchOfferLifecycle(makeAssignment({
-      status: 'active',
-      approachDistanceMeters: 450,
-      driverArrivedAt: '2026-12-11T08:22:00Z',
-    }));
-    expect(events.slice(1)).toMatchObject([
-      { key: 'en-route', rideStatus: 'driver_arriving', at: null },
-      { key: 'arrived', rideStatus: 'driver_arrived', at: '2026-12-11T08:22:00Z' },
+  it('shows the timed arrival and omits the undated approach milestone', () => {
+    const { events } = buildDispatchOfferLifecycle(
+      makeAssignment({
+        status: 'active',
+        approachDistanceMeters: 450,
+        driverArrivedAt: '2026-12-11T08:22:00Z',
+      }),
+    );
+    expect(events.slice(1)).toEqual([
+      {
+        key: 'arrived',
+        label: 'Driver arrived',
+        at: '2026-12-11T08:22:00Z',
+        latitude: null,
+        longitude: null,
+        automatic: false,
+      },
     ]);
   });
 
@@ -345,7 +351,6 @@ describe('pickup evidence', () => {
     expect(lifecycle.events.find((event) => event.key === 'pickup')).toEqual({
       key: 'pickup',
       label: 'Picked up',
-      rideStatus: 'in_progress',
       at: null,
       latitude: -13.99,
       longitude: 33.79,
