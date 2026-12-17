@@ -718,6 +718,7 @@ export default function DriverPromotionsPage() {
               : undefined
           }
           definitions={definitions}
+          publicationPushAvailable={definitionsQuery.data?.publicationPushAvailable === true}
           creationKinds={creationKinds}
           canEditCampaign={
             selection.mode === 'edit' && canEdit(selection.campaign)

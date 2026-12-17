@@ -506,6 +506,34 @@ export function validateDriverPromotion(
   };
 }
 
+export function driverPromotionPublicationCopy(
+  form: DriverPromotionForm,
+  now = new Date(),
+) {
+  const title = form.title.trim();
+  const prize = Number(form.rewardAmount);
+  const rides = Number(form.minimumCompletedRides);
+  const distance = Number(form.distanceKm);
+  if (
+    !title || !Number.isFinite(prize) || prize <= 0 ||
+    !Number.isInteger(rides) || rides < 1 ||
+    (form.kind === 'shortRidesChampion' &&
+      (!Number.isFinite(distance) || distance <= 0))
+  ) return;
+  const amount = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(prize);
+  const distanceText = form.kind === 'shortRidesChampion' ? ` under ${distance} km` : '';
+  let body = `Compete for MWK ${amount} each day. Complete at least ${rides} ${rides === 1 ? 'ride' : 'rides'}${distanceText} to qualify.`;
+  const start = new Date(`${form.startsOn}T12:00:00Z`);
+  if (form.startsOn > dateInBusinessTimezone(now) && Number.isFinite(start.getTime())) {
+    const date = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+    }).format(start).replace('Sept', 'Sep');
+    const dateText = ` Starts ${date}.`;
+    if (body.length + dateText.length <= 160) body += dateText;
+  }
+  return { title, body };
+}
+
 export interface DriverPromotionReview {
   loginSessionId: string | null;
   draft: Pick<

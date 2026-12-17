@@ -12,6 +12,7 @@ import {
   driverPromotionForm,
   driverPromotionFormSafetyAction,
   driverPromotionIcon,
+  driverPromotionPublicationCopy,
   driverPromotionListState,
   driverPromotionMetrics,
   validateDriverPromotion,
@@ -69,6 +70,26 @@ const draft: DriverPromotionCampaign = {
   periodCreditedAmount: 0,
 };
 const filters = { search: '', status: 'all', from: '', through: '' };
+describe('Driver Promotion launch push preview', () => {
+  it('matches the proposed short-trip push copy', () => {
+    const form = { ...driverPromotionForm(scheduled), rewardAmount: '15000' };
+    expect(driverPromotionPublicationCopy(form, new Date('2026-12-16T12:00:00Z')))
+      .toEqual({
+        title: 'Short Rides Champion',
+        body: 'Compete for MWK 15,000 each day. Complete at least 3 rides under 4 km to qualify.',
+      });
+  });
+
+  it('uses Malawi dates and omits the distance for unrestricted rides', () => {
+    const form = {
+      ...driverPromotionForm(scheduled), kind: 'mostRides' as const,
+      startsOn: '2026-12-18', minimumCompletedRides: '1',
+    };
+    expect(driverPromotionPublicationCopy(form, new Date('2026-12-16T22:30:00Z'))?.body)
+      .toBe('Compete for MWK 25,000 each day. Complete at least 1 ride to qualify. Starts 18 Dec 2026.');
+    expect(driverPromotionPublicationCopy({ ...form, rewardAmount: '' })).toBeUndefined();
+  });
+});
 
 const shortDefinition = {
   kind: 'shortRidesChampion' as const,
