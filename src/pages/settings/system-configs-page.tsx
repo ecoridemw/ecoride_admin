@@ -2283,6 +2283,7 @@ function SettingsConfirmationForAdmin({
       ...(driverPromotionReview ? {
         expectedDriverCampaignRevisionId: driverPromotionReview.expectedRevisionId,
         driverCampaignKind: driverPromotionReview.draft.kind,
+        ...(driverPromotionReview.preview.publicationPush ? { sendPushWhenPublished: true } : {}),
       } : {}),
       pricingRuleChanges: pendingPricingChanges.map((change) => {
         const { localKey, ...rest } = change;
@@ -3089,6 +3090,13 @@ function SettingsConfirmationForAdmin({
               <p className="text-xs text-muted-foreground">
                 Maximum campaign spend {formatMoney(driverPromotionReview.preview.maximumLiabilityMwk)}
               </p>
+            )}
+            {driverPromotionReview.preview.publicationPush && (
+              <div className="space-y-1 border-l border-border pl-2 text-xs">
+                <p className="text-muted-foreground">Launch push to eligible subscribed drivers</p>
+                <p className="font-medium">{driverPromotionReview.preview.publicationPush.title}</p>
+                <p>{driverPromotionReview.preview.publicationPush.body}</p>
+              </div>
             )}
             {driverPromotionReview.preview.firstSettlementLocal && (
               <p className="text-xs text-muted-foreground">

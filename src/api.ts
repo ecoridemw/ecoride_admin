@@ -6312,6 +6312,7 @@ export interface ConfirmSystemChangesRequest {
   configChanges: PendingSystemConfigurationChange[];
   expectedDriverCampaignRevisionId?: string | null;
   driverCampaignKind?: DriverPromotionKind;
+  sendPushWhenPublished?: boolean;
   pricingRuleChanges: PendingPricingRuleChange[];
   sendEmailNotification?: boolean;
 }
@@ -6935,6 +6936,7 @@ export interface DriverPromotionDefinition {
 }
 
 export interface DriverPromotionDefinitions {
+  publicationPushAvailable?: boolean;
   sharedPreferences: {
     key: string;
     displayName: string;
@@ -7052,6 +7054,7 @@ export interface DriverPromotionPreview {
   firstSettlementLocal: string | null;
   lastSettlementLocal: string | null;
   revisionId: string | null;
+  publicationPush?: { title: string; body: string; audience: string } | null;
 }
 
 export async function previewDriverPromotion(
@@ -7059,10 +7062,11 @@ export async function previewDriverPromotion(
   expectedRevisionId: string | null,
   signal?: AbortSignal,
   scope?: AdminLoginRequestScope,
+  sendPushWhenPublished = false,
 ): Promise<DriverPromotionPreview> {
   const response = await api.post<DriverPromotionPreview>(
     '/admin/driver-promotions/preview',
-    { draft, expectedRevisionId },
+    { draft, expectedRevisionId, ...(sendPushWhenPublished ? { sendPushWhenPublished } : {}) },
     { signal, ...scope },
   );
   return response.data;
