@@ -19,6 +19,8 @@ export const driverPromotionKinds: Record<DriverPromotionKind, string> = {
   mostRides: 'Most rides',
 };
 
+export const DRIVER_PROMOTION_AUDIT_QUERY_KEY = ['driverPromotionAudit'] as const;
+
 export function supportsDriverPromotionEditor(
   kind: string,
 ): kind is DriverPromotionKind {

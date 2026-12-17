@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import {
+  getConfigCatalogue,
   getSystemConfigurationChangelog,
   getUserFacingError,
   isStoredAdminLogin,
@@ -12,6 +13,7 @@ import {
   type DriverPromotionKind,
   type DriverPromotionSafetyAction,
 } from '../../api';
+import { campaignCategory, formatConfigName } from '../../utils/system-config-display';
 import {
   DataSelector,
   DataState,
@@ -30,6 +32,7 @@ import {
 } from '../../components/shared-classes-2';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import {
+  DRIVER_PROMOTION_AUDIT_QUERY_KEY,
   changeDriverPromotionKind,
   canSetUpDriverPromotion,
   driverPromotionEditorFields,
@@ -785,28 +788,58 @@ function Field({
 
 export function DriverPromotionAudit({
   campaign,
+  definition,
   adminId,
   loginSessionId,
   onClose,
 }: {
   campaign: DriverPromotionCampaign;
+  definition?: DriverPromotionDefinition;
   adminId: string;
   loginSessionId: string | null;
   onClose: () => void;
 }) {
   const titleId = useId();
-  const key =
-    campaign.kind === 'shortRidesChampion'
-      ? 'ShortRidesChampion:Enabled'
-      : 'MostRidesCampaign:Enabled';
-  const audit = useQuery({
-    queryKey: ['driverPromotionAudit', adminId, loginSessionId, key],
-    queryFn: ({ signal }) =>
-      getSystemConfigurationChangelog(key, signal, {
-        adminLoginSessionId: loginSessionId,
-      }),
-    enabled: isStoredAdminLogin(loginSessionId, adminId),
+  const [selectedSetting, setSelectedSetting] = useState('all');
+  const kindLabel = definition?.displayName ?? driverPromotionKinds[campaign.kind];
+  const loginCurrent = isStoredAdminLogin(loginSessionId, adminId);
+  const requestScope = { adminLoginSessionId: loginSessionId };
+  const catalogue = useQuery({
+    queryKey: ['driverPromotionAuditCatalogue', adminId, loginSessionId],
+    queryFn: ({ signal }) => getConfigCatalogue(signal, requestScope),
+    enabled: loginCurrent && !definition,
   });
+  const fields = definition?.fields.map(({ key }) => ({
+    key,
+    label: formatConfigName(key).replace(/\bMwk\b/g, 'MWK'),
+  })) ?? catalogue.data?.filter(({ key }) => campaignCategory(key)?.toLowerCase() === kindLabel.toLowerCase()) ?? [];
+  const visibleFields = selectedSetting === 'all'
+    ? fields
+    : fields.filter(({ key }) => key === selectedSetting);
+  const audits = useQueries({
+    queries: visibleFields.map(({ key }) => ({
+      queryKey: [...DRIVER_PROMOTION_AUDIT_QUERY_KEY, adminId, loginSessionId, key],
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        try {
+          return await getSystemConfigurationChangelog(key, signal, requestScope);
+        } catch (error) {
+          if (axios.isAxiosError(error) && error.response?.status === 404) return [];
+          throw error;
+        }
+      },
+      enabled: loginCurrent,
+    })),
+  });
+  const failures = audits.filter((audit) => audit.isError);
+  const entries = visibleFields.flatMap(({ label }, index) =>
+    (audits[index].data ?? []).map((item) => ({ item, label })),
+  ).sort((left, right) =>
+    Date.parse(right.item.createdAt) - Date.parse(left.item.createdAt) ||
+    left.item.auditId.localeCompare(right.item.auditId),
+  );
+  const loading = (!definition && catalogue.isPending) || audits.some((audit) => audit.isPending);
+  const unavailable = (!definition && catalogue.isError) || failures.length > 0;
+  if (!loginCurrent) return null;
   return (
     <AdminSidePanel
       labelledBy={titleId}
@@ -819,25 +852,42 @@ export function DriverPromotionAudit({
             id={titleId}
             className={SUBTITLE_STYLE_2}
           >
-            {driverPromotionKinds[campaign.kind]} audit log
+            {kindLabel} audit log
           </h3>
         </div>
-        {audit.isPending ? (
+        <p className="mb-3 text-xs text-muted-foreground">
+          Configuration history for this campaign type across revisions.
+        </p>
+        {fields.length > 0 ? (
+          <DataSelector
+            ariaLabel="Filter audit by setting"
+            className="mb-3"
+            options={[{ value: 'all', label: 'All settings' }, ...fields.map(({ key, label }) => ({ value: key, label }))]}
+            value={selectedSetting}
+            onChange={setSelectedSetting}
+          />
+        ) : null}
+        {loading ? (
           <DataState
             kind="loading"
             label="Loading the audit log"
           />
-        ) : audit.isError ? (
+        ) : unavailable ? (
           <DataState
             kind="error"
-            message="Unable to load the audit log."
-            onRetry={() => void audit.refetch()}
+            message="Some audit history could not be loaded."
+            onRetry={() => {
+              if (!definition && catalogue.isError) void catalogue.refetch();
+              for (const audit of failures) void audit.refetch();
+            }}
           />
-        ) : audit.data.length ? (
+        ) : null}
+        {entries.length > 0 ? (
           <ul className="divide-y divide-border text-xs">
-            {audit.data.map((item) => (
+            {entries.map(({ item, label }) => (
               <li
                 key={item.auditId}
+                data-audit-id={item.auditId}
                 className="py-2"
               >
                 <p>
@@ -848,17 +898,17 @@ export function DriverPromotionAudit({
                   {item.description || item.action}
                 </p>
                 <p className="text-muted-foreground">
-                  Enabled {item.oldValue ?? '—'} to {item.newValue ?? '—'}
+                  {label} {item.oldValue ?? '—'} to {item.newValue ?? '—'}
                 </p>
               </li>
             ))}
           </ul>
-        ) : (
+        ) : !loading && !unavailable ? (
           <DataState
             kind="empty"
             title="No recorded actions available."
           />
-        )}
+        ) : null}
         <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
           <button
             type="button"

@@ -921,6 +921,10 @@ async function withRolloutDialog(
     | 'config-admin-promotions'
     | 'config-empty-promotions'
     | 'config-review-promotions'
+    | 'config-hold-promotions'
+    | 'config-audit-promotions'
+    | 'config-legacy-audit-promotions'
+    | 'config-draft-promotions'
     | 'config-inactive-promotions'
     | 'config-third-promotions'
     | 'config-dispatch-switch'
@@ -1031,7 +1035,11 @@ const subscriptionKey = 'DriverPromotions:ShowSubscriptionPreference';
 const audienceKey = 'DriverPromotions:WinnerNotificationAudience';
 const thirdKey = 'DistanceCampaign:StandaloneVeryLongConfigurationKeyForTestingResponsiveWrapping';
 const promotionsScenario = scenario.endsWith('-promotions');
-const campaignReview = scenario === 'config-review-promotions';
+const holdCampaign = scenario === 'config-hold-promotions';
+const legacyCampaignAudit = scenario === 'config-legacy-audit-promotions';
+const campaignAudit = scenario === 'config-audit-promotions' || legacyCampaignAudit;
+const campaignDraft = scenario === 'config-draft-promotions';
+const dedicatedPromotions = scenario === 'config-review-promotions' || holdCampaign || campaignAudit || campaignDraft;
 const sharedPromotionSettings = [
   ['DriverPromotions:Enabled', 'true', 'Driver Promotions Enabled'],
   ['DriverPromotions:PauseSettlement', 'false', 'Pause Award Settlement'],
@@ -1045,14 +1053,29 @@ const sharedPromotionSettings = [
 }));
 const campaignDefinition = {
   kind: 'mostRides', displayName: 'Most Rides', keyPrefix: 'MostRidesCampaign:',
-  fields: [{ name: 'enabled', key: 'MostRidesCampaign:Enabled', dataType: 'bool' }],
+  fields: [
+    { name: 'enabled', key: 'MostRidesCampaign:Enabled', dataType: 'bool' },
+    { name: 'pauseSettlement', key: 'MostRidesCampaign:PauseSettlement', dataType: 'bool' },
+    { name: 'rewardAmount', key: 'MostRidesCampaign:DailyPrizeMwk', dataType: 'decimal' },
+    { name: 'startsOn', key: 'MostRidesCampaign:StartDate', dataType: 'string' },
+  ],
   setupStatus: 'invalid', managementAvailable: true, managementUnavailableReason: null,
   admissionStatus: 'disabled', settlementStatus: 'held', currentRevisionId: null,
   currentCampaignId: null, currentCampaignTitle: null, hasPastRevisions: false, actions: ['manage', 'stop', 'hold'],
 };
-const stopCampaignChanges = [
-  { operation: 'update', key: 'MostRidesCampaign:Enabled', value: 'false', dataType: 'bool', isActive: true, expectedUpdatedAt: originalRevision },
+const safetyChanges = [
+  { operation: 'update', key: holdCampaign ? 'MostRidesCampaign:PauseSettlement' : 'MostRidesCampaign:Enabled',
+    value: holdCampaign ? 'true' : 'false', dataType: 'bool', isActive: true, expectedUpdatedAt: originalRevision },
 ];
+const listedCampaign = {
+  campaignId: 'fixture-most-rides', kind: 'mostRides', title: 'Archived Most Rides',
+  status: campaignAudit ? 'ended' : 'active', editable: !campaignAudit, enabled: !campaignAudit,
+  revisionId: '2a5276d1-de6b-4900-b61c-06a3806d752f', pauseSettlement: false,
+  description: 'Campaign fixture with the complete editable rules.', icon: 'route',
+  startsOn: '2026-01-01', endsOn: '2026-01-05', cutoffLocalTime: '18:00', paymentLocalTime: '20:00',
+  exclusiveDistanceLimitMeters: null, minimumCompletedRides: 5, rewardAmount: 1000, budgetAmount: 15000,
+  postedAwards: 0, creditedAmount: 0, periodPostedAwards: 0, periodCreditedAmount: 0,
+};
 let confirmedPromotionChanges = [];
 const nextLoginPair = { ...originalPair, value: '77777777-7777-7777-7777-777777777777:88888888-8888-8888-8888-888888888888', updatedAt: '2026-01-05T00:00:00Z' };
 const authResponse = (credential) => ({
@@ -1123,13 +1146,37 @@ api.defaults.adapter = async (config) => {
       : authResponse('next-login-');
   } else if (scenario === 'config-peer' && config.url.endsWith('/auth/admin/verify-login-otp')) {
     result = authResponse('next-login-');
-  } else if (campaignReview && config.url === '/admin/driver-promotions/definitions') {
-    const actions = confirmedPromotionChanges.length ? ['manage', 'hold'] : campaignDefinition.actions;
-    result = { sharedPreferences: [], definitions: [{ ...campaignDefinition, actions }] };
-  } else if (campaignReview && config.url === '/admin/driver-promotions') {
-    result = [];
-  } else if (campaignReview && config.url === '/admin/driver-promotions/safety-preview') {
-    result = { validationError: null, revisionId: null, configChanges: stopCampaignChanges };
+  } else if (dedicatedPromotions && config.url === '/admin/driver-promotions/definitions') {
+    if (legacyCampaignAudit) {
+      const missing = { data: {}, status: 404, statusText: 'Not Found', headers: {}, config };
+      throw new axios.AxiosError('Fixture missing definitions', 'ERR_BAD_REQUEST', config, null, missing);
+    }
+    const actions = confirmedPromotionChanges.length ? ['manage', holdCampaign ? 'stop' : 'hold'] : campaignDefinition.actions;
+    result = { sharedPreferences: [], definitions: [{ ...campaignDefinition,
+      ...(campaignDraft ? { setupStatus: 'configured', currentRevisionId: listedCampaign.revisionId,
+        currentCampaignId: listedCampaign.campaignId, currentCampaignTitle: listedCampaign.title } : {}),
+      actions,
+    }] };
+  } else if (dedicatedPromotions && config.url === '/admin/driver-promotions') {
+    result = campaignAudit || campaignDraft ? [listedCampaign] : [];
+  } else if (dedicatedPromotions && config.url === '/admin/driver-promotions/safety-preview') {
+    result = { validationError: null, revisionId: null, configChanges: safetyChanges };
+  } else if (campaignDraft && config.url === '/admin/driver-promotions/preview') {
+    result = { validationError: null, revisionId: listedCampaign.revisionId, configChanges: [
+      { operation: 'update', key: 'MostRidesCampaign:Title', value: data.draft.title, dataType: 'string',
+        isActive: true, expectedUpdatedAt: originalRevision },
+    ] };
+  } else if (campaignAudit && config.url.endsWith('/changelog')) {
+    const key = decodeURIComponent(config.url.split('/').at(-2));
+    if (key === 'MostRidesCampaign:PauseSettlement') {
+      const missing = { data: {}, status: 404, statusText: 'Not Found', headers: {}, config };
+      throw new axios.AxiosError('Fixture setting not created', 'ERR_BAD_REQUEST', config, null, missing);
+    }
+    const record = {
+      'MostRidesCampaign:DailyPrizeMwk': { auditId: 'audit-prize', oldValue: '900', newValue: '1000', createdAt: '2026-01-03T00:00:00Z' },
+      'MostRidesCampaign:StartDate': { auditId: 'audit-start', oldValue: '2026-01-01', newValue: '2026-01-02', createdAt: '2026-01-02T00:00:00Z' },
+    }[key];
+    result = record ? [{ ...record, entityId: key, entityType: 'system_configuration', action: 'updated', actorName: 'Audit Admin' }] : [];
   } else if (promotionsScenario && config.url.endsWith('/system-configurations')) {
     result = [
       { ...ordinarySetting, updatedAt: originalRevision },
@@ -1160,7 +1207,12 @@ api.defaults.adapter = async (config) => {
       ...(promotionsScenario ? [
         ...sharedPromotionSettings,
         { key: 'DistanceCampaign:OtherKey', label: 'Distance campaign option', campaignManaged: true, description: 'Campaign option.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Distance' },
-        { key: 'MostRidesCampaign:BudgetMwk', label: 'Campaign budget', description: 'Campaign budget.', dataType: 'decimal', defaultValue: '0', layer: 'db', category: 'Most Rides' },
+        ...(legacyCampaignAudit ? campaignDefinition.fields.map(({ key, dataType }, index) => ({
+          key, dataType, label: ['Enabled', 'Pause Settlement', 'Daily Prize MWK', 'Start Date'][index],
+          description: key, defaultValue: '', layer: 'db', category: 'Most Rides',
+        })) : [
+          { key: 'MostRidesCampaign:BudgetMwk', label: 'Campaign budget', description: 'Campaign budget.', dataType: 'decimal', defaultValue: '0', layer: 'db', category: 'Most Rides' },
+        ]),
         ...(['Maps:StopDotUxStyle', 'Dispatch:ChainedRideEnabled', 'Dispatch:ChainedRideMinProgressPercent'].map((key) => ({
           key, label: key, description: key, dataType: 'string', defaultValue: '', layer: 'db', category: key.split(':')[0],
         }))),
@@ -1479,7 +1531,7 @@ if (scenario === 'config-peer') {
   const rowKey = (key) => [...key, JSON.stringify([adminUser.id, getStoredAdminLoginSessionId()])];
   window.cachedPairValue = () => client.getQueryData(rowKey(adminQueryKeys.configs.system))?.find((row) => row.key === (recoveryPeer ? ordinarySetting.key : originalPair.key))?.value;
   let page = React.createElement(SystemConfigsPage);
-  if (campaignReview) {
+  if (dedicatedPromotions) {
     const [{ default: DriverPromotionsPage }, { MemoryRouter, Routes, Route }] = await Promise.all([
       import('/src/pages/services/driver-promotions-page.tsx'), import('react-router-dom'),
     ]);
@@ -1678,6 +1730,65 @@ describe('Acceptance pair configuration', () => {
       await waitForText(page, 'Campaign management');
       expect(await page.$('.promotion-grid')).toBeNull();
       await page.waitForFunction(() => !Array.from(document.querySelectorAll('button')).some((button) => button.textContent?.trim() === 'Stop admission'));
+    });
+  }, 120_000);
+
+  it('confirms a Driver Promotions settlement hold without modifying admission', async () => {
+    await withRolloutDialog(false, 'config-hold-promotions', async (page) => {
+      await clickButton(page, 'Hold settlement');
+      await waitForText(page, 'Hold Campaign Settlement');
+      await clickButton(page, 'Review Change');
+      await waitForText(page, 'Hold campaign settlement.');
+      const [preview] = await capturedRequests(page, '/driver-promotions/safety-preview');
+      expect(preview.data).toEqual({ kind: 'mostRides', expectedRevisionId: null, action: 'hold' });
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Applied 1 staged change');
+      const [request] = await capturedRequests(page, '/confirm-changes');
+      expect(request.data.configChanges).toEqual([
+        { operation: 'update', key: 'MostRidesCampaign:PauseSettlement', value: 'true', dataType: 'bool', isActive: true, expectedUpdatedAt: '2026-01-01T00:00:00Z' },
+      ]);
+    });
+  }, 120_000);
+
+  it.each(['config-audit-promotions', 'config-legacy-audit-promotions'] as const)('shows prize and schedule audit entries from an archived Driver Promotions campaign in %s', async (scenario) => {
+    await withRolloutDialog(false, scenario, async (page) => {
+      await waitForText(page, 'Archived Most Rides');
+      const rowActions = 'tr button[aria-label="Actions for Archived Most Rides"]';
+      await page.waitForSelector(rowActions, { visible: true });
+      await page.click(rowActions);
+      await clickMenuItem(page, 'Show Audit Log');
+      await waitForText(page, 'Configuration history for this campaign type across revisions.');
+      await page.waitForSelector('[data-audit-id="audit-prize"]');
+      await page.waitForSelector('[data-audit-id="audit-start"]');
+      expect(await page.$$eval('[data-audit-id]', (items) => items.map((entry) => entry.textContent))).toEqual([
+        expect.stringContaining('Daily Prize MWK 900 to 1000'), expect.stringContaining('Start Date 2026-01-01 to 2026-01-02'),
+      ]);
+      const reads = await capturedRequests(page, '/changelog');
+      expect(reads).toHaveLength(4);
+      expect(await capturedRequests(page, '/system-configurations/catalogue')).toHaveLength(scenario === 'config-legacy-audit-promotions' ? 1 : 0);
+      await page.click('button[aria-label="Filter audit by setting"]');
+      await clickButton(page, 'Start Date');
+      await page.waitForSelector('[data-audit-id="audit-prize"]', { hidden: true });
+      expect(await page.$('[data-audit-id="audit-start"]')).toBeTruthy();
+    });
+  }, 120_000);
+
+  it('restores a Driver Promotions draft after cancelling review', async () => {
+    await withRolloutDialog(false, 'config-draft-promotions', async (page) => {
+      await clickButton(page, 'Manage');
+      await waitForText(page, 'Edit Driver Promotion');
+      const title = 'input[id$="-title"]';
+      await clearFieldWithKeyboard(page, title);
+      await page.type(title, 'Locally staged title');
+      await clickButton(page, 'Save Changes');
+      await waitForText(page, 'Review Driver Promotion · Locally staged title');
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+      await clickButton(page, 'Cancel');
+      await clickButton(page, 'Manage');
+      await waitForText(page, 'Local draft restored');
+      expect(await page.$eval(title, (input) => (input as HTMLInputElement).value)).toBe('Locally staged title');
     });
   }, 120_000);
 

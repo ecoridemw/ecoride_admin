@@ -243,7 +243,7 @@ export default function DriverPromotionsPage() {
     if (canEdit(campaign)) setSelection({ mode: 'edit', campaign });
   };
   const actions = (campaign: DriverPromotionCampaign) => [
-    ...(campaign.editable
+    ...(supportsDriverPromotionEditor(campaign.kind) || availableDefinitions?.some(({ kind }) => kind === campaign.kind)
       ? [
           {
             label: 'Show Audit Log',
@@ -697,6 +697,7 @@ export default function DriverPromotionsPage() {
       {user && selection?.mode === 'audit' && (
         <DriverPromotionAudit
           campaign={selection.campaign}
+          definition={availableDefinitions?.find(({ kind }) => kind === selection.campaign.kind)}
           adminId={user.id}
           loginSessionId={loginSessionId}
           onClose={close}

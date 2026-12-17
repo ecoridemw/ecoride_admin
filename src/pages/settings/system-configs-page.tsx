@@ -89,6 +89,7 @@ import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
 import {
+  DRIVER_PROMOTION_AUDIT_QUERY_KEY,
   finishDriverPromotionAttempt,
   hasDriverPromotionAttempt,
   rememberDriverPromotionAttempt,
@@ -1601,7 +1602,7 @@ function SettingsConfirmationForAdmin({
     isLoading: configCatalogueLoading,
   } = useQuery({
     queryKey: adminQueryKeys.configs.catalogue,
-    queryFn: getConfigCatalogue,
+    queryFn: () => getConfigCatalogue(),
   });
   // Keep these safety controls discoverable while an older API catalogue is
   // still deployed. Persisted DB rows remain the authoritative values.
@@ -1909,6 +1910,7 @@ function SettingsConfirmationForAdmin({
     if (committed) {
       void queryClient.invalidateQueries({ queryKey: ['adminDriverPromotions'] });
       void queryClient.invalidateQueries({ queryKey: DRIVER_PROMOTION_DEFINITIONS_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: DRIVER_PROMOTION_AUDIT_QUERY_KEY });
       if (token) {
         setDriverPromotionReview((review) => review?.recovery.token === token ? undefined : review);
       }

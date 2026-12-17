@@ -7115,9 +7115,13 @@ export async function getShortRidesChampionPreview(
   return response.data;
 }
 
-export async function getConfigCatalogue(): Promise<ConfigCatalogueEntry[]> {
+export async function getConfigCatalogue(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<ConfigCatalogueEntry[]> {
   const res = await api.get<ConfigCatalogueEntry[]>(
     '/admin/system-configurations/catalogue',
+    { signal, ...scope },
   );
   return res.data;
 }
