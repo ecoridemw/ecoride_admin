@@ -235,12 +235,23 @@ try {
     await replaceLive([{ ...recovered, timestamp: gap.travelledDistanceUpdatedAt }]);
     await checkPill('In Progress · 47%', ['Last recorded']);
     await replaceLive([recovered]);
-    await checkPill('In Progress · 47%', ['km/hr']);
+    await checkPill('In Progress', ['km/hr']);
+    const motion = () => page.$eval(row + ' .status-pill-active-ride', pill => {
+      const line = pill.nextElementSibling;
+      return [line.className, line.textContent];
+    });
+    const [classes, text] = await motion();
+    assert.equal(classes, 'text-xs tabular-nums text-muted-foreground');
+    assert.match(text, /32.4 km\/hr.*90°.*47% of estimated passenger distance recorded/);
     await waitText(' / ETA ');
     await page.click(width === 390 ? row + ' .admin-mobile-stat-label' : row);
     const route = { ...recovered, progressSource: 'route_remaining', progressPercent: 32, speed: 0 };
+    // Older APIs can return route progress alongside a usable measurement.
+    await replaceLive([{ ...route, speed: 9 }]);
+    await checkPill('In Progress', ['Route estimate', 'km/hr']);
+    assert.match((await motion())[1], /32.4 km\/hr.*90°.*32% of route/);
     await replaceLive([route]);
-    await checkPill('In Progress');
+    await checkPill('In Progress · 32%', ['Route estimate']);
     await replaceLive([{ ...route, travelledDistanceMeters: null }]);
     await checkPill('In Progress · 32%', ['Route estimate']);
     await replaceLive([{ ...route, travelledDistanceMeters: null, etaUpdatedAt: gap.travelledDistanceUpdatedAt }]);

@@ -81,7 +81,6 @@ export function useRideLiveTelemetry(
     (counter
       ? measured
       : row.progressSource === 'route_remaining' &&
-        (!ride.stops?.length || !measured) &&
         hasFix &&
         fresh(row.etaUpdatedAt));
   const lastRecorded =
@@ -131,28 +130,61 @@ export function RideLiveStatusCell({
   const speed = Number.isFinite(kmh) && kmh > RIDE_LIVE_SPEED_THRESHOLD_KMH
     ? `${kmh.toFixed(1)} km/hr`
     : null;
-  const heading = location?.heading;
+  const heading = location?.heading != null && Number.isFinite(location.heading)
+    ? `${Math.round(location.heading)}°`
+    : null;
   const percent = progress != null && Number.isFinite(progress) && progress >= 0 && progress <= 100
     ? `${Math.round(progress)}%`
     : null;
   const recorded = percent && counter ? distance : null;
-  const description = percent
-    ? `${label} · ${percent} ${counter ? 'of estimated passenger distance recorded' : 'of route'}`
-    : label;
+  const basis = counter ? 'of estimated passenger distance recorded' : 'of route';
+  const description = `${label}${speed ? ` · ${speed}${heading ? ` · heading ${heading}` : ''}` : ''}${
+    percent ? ` · ${percent} ${basis}` : ''
+  }`;
   if (!percent && !speed) {
-    return <StatusPill tone={tone} className="sm:whitespace-nowrap">{label}</StatusPill>;
+    return (
+      <StatusPill tone={tone} className="sm:whitespace-nowrap">
+        {label}
+      </StatusPill>
+    );
   }
 
   return (
-    <span className="inline-flex max-w-full flex-col items-start gap-0.5">
-      <StatusPill
-        tone={tone}
-        className="whitespace-nowrap"
-        title={description}
-        aria-label={description}
-      >
-        {label}{percent && ` · ${percent}`}
-      </StatusPill>
+    <span
+      className="inline-flex max-w-full flex-col items-start gap-0.5"
+      title={description}
+    >
+      {speed ? (
+        <>
+          <StatusPill tone={tone}>{label}</StatusPill>
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {speed}
+            {heading && (
+              <>
+                {' '}
+                · <span className="sr-only">heading </span>
+                {heading}
+              </>
+            )}
+            {percent && (
+              <>
+                {' '}
+                · {percent}
+                <span className="sr-only"> {basis}</span>
+              </>
+            )}
+          </span>
+        </>
+      ) : (
+        <StatusPill
+          tone={tone}
+          className="whitespace-nowrap"
+          title={description}
+          aria-label={description}
+        >
+          {label} · {percent}
+        </StatusPill>
+      )}
       {percent && !counter && (
         <span className="text-xs text-muted-foreground">Route estimate</span>
       )}
@@ -161,18 +193,6 @@ export function RideLiveStatusCell({
       )}
       {recorded?.partial && (
         <span className="text-xs text-muted-foreground">Partial tracking</span>
-      )}
-      {speed && (
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {speed}
-          {heading != null && Number.isFinite(heading) && (
-            <>
-              {' '}
-              · <span className="sr-only">heading </span>
-              {Math.round(heading)}°
-            </>
-          )}
-        </span>
       )}
     </span>
   );
