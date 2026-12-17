@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { AdminRideRating } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
@@ -20,6 +20,7 @@ import { setSelectedRiderId } from '../utils/common-functions';
 import { CoordinateLink } from './coordinate-link';
 import {
   AUTOMATIC_TRIP_ATTEMPT_EVENT,
+  findRideAuditDescriptionCoordinates,
   formatAutomaticTripAttemptLabel,
   formatRideAuditDescription,
   getAutomaticTripAttemptReason,
@@ -93,16 +94,29 @@ function AuditStage({ entry }: { entry: AdminRideAuditEntry }) {
   return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 /** Reason and location of an automatic-trip attempt, after its description. */
-function AutomaticTripAttemptExtras({ entry }: { entry: AdminRideAuditEntry }) {
+function AutomaticTripAttemptExtras({
+  entry,
+  inlineCoordinates,
+}: {
+  entry: AdminRideAuditEntry;
+  inlineCoordinates: ReturnType<typeof findRideAuditDescriptionCoordinates>;
+}) {
   if (entry.eventType !== AUTOMATIC_TRIP_ATTEMPT_EVENT) return null;
   const reason = getAutomaticTripAttemptReason(
     parseAutomaticTripAttemptDetails(entry.details),
   );
   const location = getRideAuditEntryLocation(entry);
+  const alreadyLinked =
+    location &&
+    inlineCoordinates.some(
+      (coordinate) =>
+        coordinate.latitude === location.latitude &&
+        coordinate.longitude === location.longitude,
+    );
   return (
     <>
       {reason ? <> Reason: {reason}.</> : null}
-      {location ? (
+      {location && !alreadyLinked ? (
         <>
           {' '}
           <span className="font-mono">
@@ -123,19 +137,48 @@ function Description({ entry }: { entry: AdminRideAuditEntry }) {
   const name =
     entry.relatedDriverName ?? (entry.driverId ? entry.actorName : undefined);
   const id = entry.relatedDriverId ?? entry.driverId;
-  if (!name || !id || !description.includes(name))
-    return <>{description}</>;
-  const at = description.indexOf(name);
+  const driverStart = name && id ? description.indexOf(name) : -1;
+  const driverEnd = driverStart + (name?.length ?? 0);
+  const coordinates = findRideAuditDescriptionCoordinates(
+    description,
+    getRideAuditEntryLocation(entry),
+  ).filter(
+    ({ start, end }) => driverStart < 0 || end <= driverStart || start >= driverEnd,
+  );
+  const links = coordinates.map(({ start, end, latitude, longitude }) => ({
+    start,
+    end,
+    content: (
+      <span className="font-mono">
+        <CoordinateLink latitude={latitude} longitude={longitude} />
+      </span>
+    ),
+  }));
+  if (name && id && driverStart >= 0) {
+    links.push({
+      start: driverStart,
+      end: driverEnd,
+      content: (
+        <Link className={actorLink} to={`/drivers/${id}`}>
+          {name}
+        </Link>
+      ),
+    });
+    links.sort((a, b) => a.start - b.start);
+  }
   return (
     <>
-      {description.slice(0, at)}
-      <Link
-        className={actorLink}
-        to={`/drivers/${id}`}
-      >
-        {name}
-      </Link>
-      {description.slice(at + name.length)}
+      {links.map(({ start, content }, index) => (
+        <Fragment key={start}>
+          {description.slice(links[index - 1]?.end ?? 0, start)}
+          {content}
+        </Fragment>
+      ))}
+      {description.slice(links[links.length - 1]?.end ?? 0)}
+      <AutomaticTripAttemptExtras
+        entry={entry}
+        inlineCoordinates={coordinates}
+      />
     </>
   );
 }
@@ -341,7 +384,6 @@ export function RideAuditTimeline({
               </p>
               <p className="admin-text-caption mt-1 break-words">
                 <Description entry={entry} />
-                <AutomaticTripAttemptExtras entry={entry} />
               </p>
             </div>
           ))}
@@ -372,7 +414,6 @@ export function RideAuditTimeline({
                       <td className="px-4 py-2">{renderActor(entry)}</td>
                       <td className="px-4 py-2 text-muted-foreground">
                         <Description entry={entry} />
-                        <AutomaticTripAttemptExtras entry={entry} />
                       </td>
                     </tr>
                   ))}

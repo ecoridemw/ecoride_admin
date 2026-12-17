@@ -1033,33 +1033,25 @@ function DispatchLifecycleEvents({
 }) {
   return (
     <ul className="min-w-0 space-y-0.5">
-      {events.map((event) => {
-        const stage = event.rideStatus
-          ? getRideStatusPresentation(event.rideStatus)
-          : null;
-        return (
-          <li key={event.key} className="text-[11px] text-muted-foreground">
-            <span className="font-medium text-foreground">
-              {stage ? (
-                <>
-                  <StatusPill tone={stage.tone}>{stage.label}</StatusPill>
-                  {event.key === 'pickup' ? ` ${event.label}` : ''}
-                </>
-              ) : event.label}
-              {event.automatic ? ' (automatic)' : ''}
-            </span>{' '}
-            <span className="font-mono">
-              {formatDispatchLifecycleEventTime(event.at)}
-            </span>{' '}
+      {events.map((event) => (
+        <li key={event.key} className="text-[11px] text-muted-foreground">
+          <span className="mr-1 font-medium text-foreground">
+            {event.label}
+            {event.automatic ? ' (automatic)' : ''}
+          </span>{' '}
+          <span className="mr-1 font-mono">
+            {formatDispatchLifecycleEventTime(event.at)}
+          </span>{' '}
+          {event.key !== 'arrived' && (
             <span className="font-mono">
               <CoordinateLink
                 latitude={event.latitude}
                 longitude={event.longitude}
               />
             </span>
-          </li>
-        );
-      })}
+          )}
+        </li>
+      ))}
     </ul>
   );
 }

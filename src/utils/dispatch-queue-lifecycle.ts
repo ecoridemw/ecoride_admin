@@ -6,7 +6,6 @@ import type {
 import type { StatusPillTone } from '../components/status-pill.tsx';
 import { formatDate } from './formatters.ts';
 import { normalizeDriverAssignments } from './multi-driver-ride-details.ts';
-import type { RideStatus } from './ride-status.ts';
 
 export type DispatchLifecyclePill = {
   key: string;
@@ -15,9 +14,8 @@ export type DispatchLifecyclePill = {
 };
 
 export type DispatchLifecycleEvent = {
-  key: 'accept' | 'en-route' | 'arrived' | 'pickup' | 'end';
+  key: 'accept' | 'arrived' | 'pickup' | 'end';
   label: string;
-  rideStatus?: RideStatus;
   at: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -219,24 +217,10 @@ export function buildDispatchOfferLifecycle(
     },
   ];
 
-  // Only server-measured travel tied to this assignment evidences an approach.
-  if ((finiteOrNull(assignment.approachDistanceMeters) ?? 0) > 0) {
-    events.push({
-      key: 'en-route',
-      label: 'Driver En Route',
-      rideStatus: 'driver_arriving',
-      at: null,
-      latitude: null,
-      longitude: null,
-      automatic: false,
-    });
-  }
-
   if (assignment.driverArrivedAt) {
     events.push({
       key: 'arrived',
-      label: 'Driver Arrived',
-      rideStatus: 'driver_arrived',
+      label: 'Driver arrived',
       at: assignment.driverArrivedAt,
       latitude: null,
       longitude: null,
@@ -253,7 +237,6 @@ export function buildDispatchOfferLifecycle(
     events.push({
       key: 'pickup',
       label: 'Picked up',
-      ...(hasPickupEvidence ? { rideStatus: 'in_progress' } : {}),
       at: assignment.pickupAt ?? null,
       latitude: finiteOrNull(assignment.pickupLatitude),
       longitude: finiteOrNull(assignment.pickupLongitude),
