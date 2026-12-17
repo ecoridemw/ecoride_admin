@@ -875,7 +875,7 @@ async function getSharedServer(enabled: boolean, settingsEnabled: boolean): Prom
       },
       resolve: { alias: { '@': `${repoRoot}/src` } },
       server: { host: '127.0.0.1', port: 0 },
-      optimizeDeps: { entries: ['src/components/send-custom-message-dialog.tsx', 'src/pages/settings/system-configs-page.tsx'] },
+      optimizeDeps: { entries: ['src/components/send-custom-message-dialog.tsx', 'src/pages/settings/system-configs-page.tsx', 'src/pages/services/driver-promotions-page.tsx'] },
       logLevel: 'error',
     });
     await server.listen();
@@ -1050,6 +1050,10 @@ const campaignDefinition = {
   admissionStatus: 'disabled', settlementStatus: 'held', currentRevisionId: null,
   currentCampaignId: null, currentCampaignTitle: null, hasPastRevisions: false, actions: ['manage', 'stop', 'hold'],
 };
+const stopCampaignChanges = [
+  { operation: 'update', key: 'MostRidesCampaign:Enabled', value: 'false', dataType: 'bool', isActive: true, expectedUpdatedAt: originalRevision },
+];
+let confirmedPromotionChanges = [];
 const nextLoginPair = { ...originalPair, value: '77777777-7777-7777-7777-777777777777:88888888-8888-8888-8888-888888888888', updatedAt: '2026-01-05T00:00:00Z' };
 const authResponse = (credential) => ({
   user: adminUser,
@@ -1120,7 +1124,12 @@ api.defaults.adapter = async (config) => {
   } else if (scenario === 'config-peer' && config.url.endsWith('/auth/admin/verify-login-otp')) {
     result = authResponse('next-login-');
   } else if (campaignReview && config.url === '/admin/driver-promotions/definitions') {
-    result = { sharedPreferences: [], definitions: [campaignDefinition] };
+    const actions = confirmedPromotionChanges.length ? ['manage', 'hold'] : campaignDefinition.actions;
+    result = { sharedPreferences: [], definitions: [{ ...campaignDefinition, actions }] };
+  } else if (campaignReview && config.url === '/admin/driver-promotions') {
+    result = [];
+  } else if (campaignReview && config.url === '/admin/driver-promotions/safety-preview') {
+    result = { validationError: null, revisionId: null, configChanges: stopCampaignChanges };
   } else if (promotionsScenario && config.url.endsWith('/system-configurations')) {
     result = [
       { ...ordinarySetting, updatedAt: originalRevision },
@@ -1137,6 +1146,11 @@ api.defaults.adapter = async (config) => {
         { ...ordinarySetting, key: thirdKey, id: 'distance', campaignManaged: true },
       ] : []),
     ];
+    for (const { operation, expectedUpdatedAt, ...change } of confirmedPromotionChanges) {
+      const existing = result.find(({ key }) => key === change.key);
+      result = result.filter(({ key }) => key !== change.key);
+      result.push({ ...ordinarySetting, ...existing, ...change, id: existing?.id ?? change.key, updatedAt: '2026-01-10T00:00:00Z' });
+    }
   } else if (configScenario && config.url.endsWith('/system-configurations/catalogue')) {
     result = [
       { key: 'Qa:DummyUserPairs', label: 'Acceptance pairs', description: 'One pair per line.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Acceptance' },
@@ -1284,6 +1298,7 @@ api.defaults.adapter = async (config) => {
       }
     }
     if (holdPost) await holdResponse(config);
+    if (promotionsScenario) confirmedPromotionChanges = data.configChanges;
     result = { appliedSummaries: data.configChanges.map(() => 'Saved'), adminHubNotificationSent: true, emailNotificationRequested: false, emailNotificationSent: false, emailRecipients: [], conflictCount: 0 };
   } else if (configScenario) {
     result = [];
@@ -1404,7 +1419,7 @@ if (scenario === 'config-peer') {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client },
     React.createElement(AuthProvider, null, React.createElement(Peer))));
 } else if (configScenario) {
-  const [{ default: SystemConfigsPage, DriverPromotionConfirmation }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
+  const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
   if (scenario === 'config-legacy') {
     const credentials = authResponse('');
     localStorage.setItem(credentialKey, credentials.accessToken);
@@ -1463,20 +1478,15 @@ if (scenario === 'config-peer') {
   }
   const rowKey = (key) => [...key, JSON.stringify([adminUser.id, getStoredAdminLoginSessionId()])];
   window.cachedPairValue = () => client.getQueryData(rowKey(adminQueryKeys.configs.system))?.find((row) => row.key === (recoveryPeer ? ordinarySetting.key : originalPair.key))?.value;
-  let page = campaignReview ? React.createElement(DriverPromotionConfirmation, {
-    onClose: () => { document.body.dataset.reviewClosed = 'true'; },
-    review: {
-      loginSessionId: getStoredAdminLoginSessionId(),
-      draft: { kind: 'mostRides', title: 'Most Rides' },
-      safetyAction: 'stop',
-      expectedRevisionId: null,
-      recovery: { key: 'ecoride_driver_promotion_draft:fixture-admin:mostRides', token: 'fixture-review' },
-      preview: { configChanges: [
-        { operation: 'update', key: 'MostRidesCampaign:Enabled', value: 'false', dataType: 'bool', isActive: true, expectedUpdatedAt: originalRevision },
-      ] },
-    },
-  }) : React.createElement(SystemConfigsPage);
-  if (scenario === 'config-delay' || toolbarFirst) {
+  let page = React.createElement(SystemConfigsPage);
+  if (campaignReview) {
+    const [{ default: DriverPromotionsPage }, { MemoryRouter, Routes, Route }] = await Promise.all([
+      import('/src/pages/services/driver-promotions-page.tsx'), import('react-router-dom'),
+    ]);
+    page = React.createElement(MemoryRouter, { initialEntries: ['/driver-promotions'] },
+      React.createElement(Routes, null,
+        React.createElement(Route, { path: '/driver-promotions', element: React.createElement(DriverPromotionsPage) })));
+  } else if (scenario === 'config-delay' || toolbarFirst) {
     const [{ default: Layout }, { MemoryRouter, Route, Routes }, { PageRefreshProvider }, { LiveChatProvider }] = await Promise.all([
       import('/src/components/layout.tsx'),
       import('react-router-dom'),
@@ -1587,6 +1597,10 @@ describe('Acceptance pair configuration', () => {
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
       await clickButton(page, 'Confirm Changes');
       await waitForText(page, 'Applied 2 staged changes');
+      await waitForText(page, 'Pending Changes: 0');
+      await page.waitForSelector(audience + ':enabled');
+      expect(await page.$eval(audience, (button) => button.textContent?.trim())).toBe('Top 10');
+      expect(await page.$('[role="switch"][aria-label="Pause Award Settlement"][aria-checked="true"]')).toBeTruthy();
       const [request] = await capturedRequests(page, '/confirm-changes');
       expect(request.data.configChanges).toEqual([
         expect.objectContaining({ operation: 'create', key: 'DriverPromotions:PauseSettlement', value: 'true' }),
@@ -1622,6 +1636,9 @@ describe('Acceptance pair configuration', () => {
   it.each(['config-empty-promotions', 'config-third-promotions'] as const)('only shows six Driver Promotions preferences in %s', async (scenario) => {
     await withRolloutDialog(false, scenario, async (page) => {
       await page.waitForSelector('.promotion-grid button[role="switch"]:enabled');
+      expect(await page.$$('.promotion-grid')).toHaveLength(1);
+      expect(await page.$$('.promotion-grid button[role="switch"]')).toHaveLength(5);
+      expect(await page.$eval('[role="tab"]', (tab) => tab.textContent?.replace(/\s+/g, ''))).toBe('GeneralSettings3');
       expect(await page.$$eval('.promotion-preference code', (keys) => keys.map((key) => key.textContent))).toEqual([
         'DriverPromotions:Enabled', 'DriverPromotions:PauseSettlement', 'DriverPromotions:WinnerNotificationsEnabled',
         'DriverPromotions:ShowPreviousWinners', 'DriverPromotions:ShowSubscriptionPreference',
@@ -1638,19 +1655,29 @@ describe('Acceptance pair configuration', () => {
 
   it('keeps the Driver Promotions review and audited confirmation independent of System Configs UI', async () => {
     await withRolloutDialog(false, 'config-review-promotions', async (page) => {
+      await waitForText(page, 'Campaign management');
+      await clickButton(page, 'Stop admission');
+      await waitForText(page, 'Stop Campaign Admission');
+      await clickButton(page, 'Review Change');
       await waitForText(page, 'Stop campaign admission.');
       const content = await page.evaluate(() => document.body.innerText);
       expect(content).not.toMatch(/System Configurations|Add Configuration|scheduled|Winner Notifications Enabled/);
+      expect(await page.$('.promotion-grid')).toBeNull();
+      const [preview] = await capturedRequests(page, '/driver-promotions/safety-preview');
+      expect(preview.data).toEqual({ kind: 'mostRides', expectedRevisionId: null, action: 'stop' });
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
       await clickButton(page, 'Confirm Changes');
       await waitForText(page, 'Applied 1 staged change');
       const [request] = await capturedRequests(page, '/confirm-changes');
       expect(request.data).toMatchObject({
         driverCampaignKind: 'mostRides', expectedDriverCampaignRevisionId: null,
-        configChanges: [{ operation: 'update', key: 'MostRidesCampaign:Enabled', value: 'false', expectedUpdatedAt: '2026-01-01T00:00:00Z' }],
+        configChanges: [{ operation: 'update', key: 'MostRidesCampaign:Enabled', value: 'false', dataType: 'bool', isActive: true, expectedUpdatedAt: '2026-01-01T00:00:00Z' }],
+        pricingRuleChanges: [], sendEmailNotification: false,
       });
       await clickButton(page, 'Back to Driver Promotions');
-      expect(await page.$eval('body', (body) => body.dataset.reviewClosed)).toBe('true');
+      await waitForText(page, 'Campaign management');
+      expect(await page.$('.promotion-grid')).toBeNull();
+      await page.waitForFunction(() => !Array.from(document.querySelectorAll('button')).some((button) => button.textContent?.trim() === 'Stop admission'));
     });
   }, 120_000);
 

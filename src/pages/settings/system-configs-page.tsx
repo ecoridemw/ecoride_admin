@@ -1676,6 +1676,7 @@ function SettingsConfirmationForAdmin({
   ), [configs, configCatalogue]);
   const campaignConfig = useCallback((key: string) =>
     isDriverPromotionCampaignConfig(key, campaignManagedKeys.has(key)), [campaignManagedKeys]);
+  const generalConfigs = useMemo(() => configs.filter(({ key }) => !campaignConfig(key)), [campaignConfig, configs]);
   const rawCampaignDrafts = pendingConfigChanges.filter(({ key }) => campaignConfig(key));
   const reviewDefinition = promotionDefinitionsQuery.data?.definitions.find(
     ({ kind }) => kind === driverPromotionReview?.draft.kind,
@@ -1724,7 +1725,7 @@ function SettingsConfirmationForAdmin({
     {
       value: 'configs',
       label: 'General Settings',
-      count: configs.length,
+      count: generalConfigs.length,
     },
     {
       value: 'pricing',
@@ -2380,7 +2381,7 @@ function SettingsConfirmationForAdmin({
     // new Map each config to an array built like this:
     // key: config.key, value: { shallow spread (shallow copied the original config object) => config.value, description: config.description, dataType: config.dataType, isActive: config.isActive, createdAt: config.createdAt, updatedAt: config.updatedAt, pendingOperation: null or any 3 of valid values }
     const byKey = new Map(
-      configs.filter(({ key }) => !campaignConfig(key)).map((c) => [
+      generalConfigs.map((c) => [
         c.key,
         {
           ...c,
@@ -2454,7 +2455,7 @@ function SettingsConfirmationForAdmin({
         'descending',
       ) || a.key.localeCompare(b.key),
     );
-  }, [campaignConfig, configs, remoteConfigCatalogue, visibleConfigDrafts]);
+  }, [campaignConfig, generalConfigs, remoteConfigCatalogue, visibleConfigDrafts]);
 
   // Staged values count, so a pricing rule shows what Confirm Changes will apply.
   const stagedConfigValue = (key: string): string | undefined => {
