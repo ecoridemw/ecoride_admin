@@ -1,6 +1,6 @@
 import { CreationDrafts } from '../../components/creation-drafts';
 import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
-import { promotionDraftFolder } from './promotion-drafts';
+import { matchesPromotionRevision, promotionDraftFolder } from './promotion-drafts';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AdminPeriodSelector,
@@ -1854,7 +1854,7 @@ function NormalPromotionsPage() {
             emptyMessage={browserDraft ? undefined : 'No promotion drafts yet.'}
             onDelete={async (draft) => {
               await deleteCreationDraft('promotion', draft.id);
-              if (readCreatePromotionDraft()?.sharedDraft?.id === draft.id) {
+              if (matchesPromotionRevision(readCreatePromotionDraft(), draft)) {
                 removeCreatePromotionDraft();
                 setRecovery(readCreatePromotionDraft());
               }
@@ -1864,16 +1864,12 @@ function NormalPromotionsPage() {
             }}
             onOpen={(draft) => {
               const local = readCreatePromotionDraft();
-              if (
-                local?.sharedDraft?.id === draft.id &&
-                local.sharedDraft.revision === draft.revision
-              ) {
+              if (matchesPromotionRevision(local, draft)) {
                 openCreateModal();
                 return;
               }
-              setPreserveRecovery(
-                Boolean(local && local.sharedDraft?.id !== draft.id),
-              );
+              // A different revision can contain unsynced browser edits.
+              setPreserveRecovery(Boolean(local));
               setSharedDraft(draft);
               setSharedDraftId(draft.id);
               setFormData({

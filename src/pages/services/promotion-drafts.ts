@@ -1,12 +1,23 @@
-type DraftLink = { sharedDraft?: { id: string } };
+type DraftRevision = { id: string; revision: number };
+type DraftLink = { sharedDraft?: DraftRevision };
+
+export function matchesPromotionRevision(
+  recovery: DraftLink | null,
+  draft: DraftRevision,
+) {
+  return (
+    recovery?.sharedDraft?.id === draft.id &&
+    recovery.sharedDraft.revision === draft.revision
+  );
+}
 
 export function promotionDraftFolder<T extends DraftLink>(
-  shared: readonly { id: string }[] | undefined,
+  shared: readonly DraftRevision[] | undefined,
   recovery: T | null,
 ) {
-  const linkedId = recovery?.sharedDraft?.id;
   const browserDraft =
-    linkedId && (!shared || shared.some(({ id }) => id === linkedId))
+    recovery?.sharedDraft &&
+    (!shared || shared.some((draft) => matchesPromotionRevision(recovery, draft)))
       ? null
       : recovery;
 
