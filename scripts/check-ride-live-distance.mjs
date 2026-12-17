@@ -34,7 +34,7 @@ api.defaults.adapter=async config=>{window.requests.push(config.url);let data={}
  if(config.url.startsWith('/admin/rides/activity?')){const params=new URLSearchParams(config.url.split('?')[1]);const matches=params.get('status')==='all'||params.get('status')===window.ride.status;data={items:matches?[{activityType:'ride',occurredAt:window.ride.requestedAt,ride:{...window.ride},estimate:null}]:[],metrics:{requestedRideCount:1,estimatedIntentCount:0,conversionRatePercent:100},totalCount:matches?1:0,page:Number(params.get('page')),pageSize:Number(params.get('pageSize')),totalPages:1};}
  else if(config.url.endsWith('/speed-log'))data=structuredClone(window.log);
  else if(config.url.startsWith('/admin/rides/live-locations'))data=structuredClone(window.live);
- else if(config.url.endsWith('/route-snapshot'))data={rideId:window.ride.id,status:window.ride.status,inProgressDistanceMeters:window.live[0]?.travelledDistanceMeters,timestamps:{pickupAt:now},pointsOfInterest:{},inProgressPoints:[],approachPoints:[]};
+ else if(config.url.endsWith('/route-snapshot'))data={rideId:window.ride.id,status:window.ride.status,approachDistanceMeters:window.ride.approachDistanceMeters,inProgressDistanceMeters:window.live[0]?.travelledDistanceMeters,timestamps:{pickupAt:now},pointsOfInterest:{},inProgressPoints:[],approachPoints:[]};
  else if(config.url.endsWith('/history'))data={timeline:[],ratings:[]};
  return {data,status:200,statusText:'OK',headers:{},config};};
 const client=new QueryClient({defaultOptions:{queries:{retry:false}}});window.queryClient=client;
@@ -161,14 +161,14 @@ try {
     url.startsWith('/admin/rides/live-locations') && url.includes('includeDistanceOnly=true'))));
   await page.click('tbody tr');
   await waitText('Actual Distance');
-  const compareDistance = (value, mapValue = value) => page.waitForFunction((value, mapValue) => {
+  const compareDistance = (value, mapValue = value, selector = 'tbody tr') => page.waitForFunction((value, mapValue, selector) => {
     const legend = [...document.querySelectorAll('span.font-mono')]
       .some(el => el.textContent === mapValue && el.parentElement.textContent.includes('Pickup → drop-off'));
-    const row = document.querySelector('tbody tr')?.textContent.includes(value);
+    const row = document.querySelector(selector)?.textContent.includes(value);
     const detail = [...document.querySelectorAll('p')]
       .find(el => el.textContent === 'Actual Distance')?.parentElement.textContent.includes(value);
     return legend && row && detail;
-  }, { timeout: 5000 }, value, mapValue);
+  }, { timeout: 5000 }, value, mapValue, selector);
   await compareDistance('0.33 km', '330 m');
   await replaceLive([gap]);
   await waitText('Last recorded');
@@ -202,6 +202,59 @@ try {
   await page.setViewport({ width: 1440, height: 700 });
 
   // Completed: the static actual-minus-estimate delta, no live label.
+  // The first passenger leg already has recorded distance. The approach
+  // belongs to the driver assignment and does not advance this percentage.
+  await page.evaluate(() => {
+    Object.assign(window.ride, {
+      estimatedDistanceMeters: 6051, approachDistanceMeters: 1500, completedStopCount: 0,
+      stops: [1, 2, 3].map(order => ({
+        order, name: 'Stop ' + order, isCompleted: false, latitude: -13.955, longitude: 33.775,
+      })),
+    });
+  });
+  const firstLeg = { ...gap, travelledDistanceMeters: 2870, progressPercent: 47, progressSource: 'telemetry_counter' };
+  const recovered = { ...liveRow, ...firstLeg, travelledDistanceHealthy: true, travelledDistanceUpdatedAt: liveRow.timestamp };
+  for (const width of [1440, 390]) {
+    await page.setViewport({ width, height: 844 });
+    const row = width === 390 ? '.admin-mobile-data-card' : 'tbody tr';
+    const checkPill = (text, flags = []) => page.waitForFunction((row, text, flags) => {
+      const pill = document.querySelector(row + ' .status-pill-active-ride');
+      if (!pill || pill.textContent !== text || !pill.getClientRects().length) return false;
+      const contents = pill.parentElement.textContent;
+      return ['Last recorded', 'Partial tracking', 'Route estimate', 'km/hr'].every(flag =>
+        contents.includes(flag) === flags.includes(flag));
+    }, { timeout: 5000 }, row, text, flags);
+    await replaceLive([firstLeg]);
+    await checkPill('In Progress · 47%', ['Last recorded', 'Partial tracking']);
+    assert.match(await page.$eval(row + ' .status-pill-active-ride', el => el.title), /estimated passenger distance/);
+    await page.click(width === 390 ? row + ' .admin-mobile-stat-label' : row);
+    await waitText('Actual Distance');
+    await compareDistance('2.87 km', '2.87 km', row);
+    assert.match(await detail(), /2.87 km.*Last recorded.*Partial tracking/);
+    assert.ok(!await page.evaluate(() => document.body.textContent.includes(' / ETA ')));
+    await replaceLive([{ ...recovered, timestamp: gap.travelledDistanceUpdatedAt }]);
+    await checkPill('In Progress · 47%', ['Last recorded']);
+    await replaceLive([recovered]);
+    await checkPill('In Progress · 47%', ['km/hr']);
+    await waitText(' / ETA ');
+    await page.click(width === 390 ? row + ' .admin-mobile-stat-label' : row);
+    const route = { ...recovered, progressSource: 'route_remaining', progressPercent: 32, speed: 0 };
+    await replaceLive([route]);
+    await checkPill('In Progress');
+    await replaceLive([{ ...route, travelledDistanceMeters: null }]);
+    await checkPill('In Progress · 32%', ['Route estimate']);
+    await replaceLive([{ ...route, travelledDistanceMeters: null, etaUpdatedAt: gap.travelledDistanceUpdatedAt }]);
+    await checkPill('In Progress');
+    await replaceLive([{ ...firstLeg, travelledDistanceMeters: 0, progressPercent: 0 }]);
+    await checkPill('In Progress · 0%', ['Last recorded', 'Partial tracking']);
+    for (const change of [{ progressPercent: null }, { driverId: 'previous' }, { rideId: 'other' },
+      { travelledDistanceMeters: null }, { status: 'accepted' }, { progressSource: 'route_remaining' }]) {
+      await replaceLive([{ ...firstLeg, ...change }]);
+      await checkPill('In Progress');
+    }
+  }
+  await page.setViewport({ width: 1440, height: 700 });
+
   await open('completed');
   await page.waitForFunction(() => document.body.textContent.includes('+0.20'), { timeout: 5000 });
   assert.deepEqual(await delta(), { text: '+0.20', color: 'green', label: null });
@@ -214,7 +267,7 @@ try {
   await page.waitForFunction(() => !document.body.textContent.includes('+0.20'), { timeout: 5000 });
   assert.equal(await delta(), null);
   assert.deepEqual(errors, []);
-  console.log('PASS: live distance delta counts to each poll (red to green past the estimate), shares one poll, honours reduced motion, flags partial tracking, and completed rides keep the static delta.');
+  console.log('PASS: recorded passenger progress survives GPS gaps on desktop and mobile. Live distance delta counts to each poll (red to green past the estimate), shares one poll, honours reduced motion, flags partial tracking, and completed rides keep the static delta.');
 } finally {
   if (browser) await browser.close();
   await server.close();
