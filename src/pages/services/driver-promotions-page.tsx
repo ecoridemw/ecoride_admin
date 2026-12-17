@@ -517,7 +517,7 @@ export default function DriverPromotionsPage() {
                       <div className="mt-1 truncate text-xs text-muted-foreground">
                         {campaign.description}
                       </div>
-                      <code className="mt-2 inline-flex rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                      <code className="mt-2 inline-block max-w-full break-all rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
                         {campaign.campaignId}
                       </code>
                     </div>
@@ -641,8 +641,8 @@ export default function DriverPromotionsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2">
-                          <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
+                        <td className="px-4 py-2">
+                          <code className="inline-block max-w-full break-all rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
                             {campaign.campaignId}
                           </code>
                         </td>
