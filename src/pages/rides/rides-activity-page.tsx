@@ -1500,6 +1500,7 @@ function RideDetailsPanel({
       null
     : null;
   const completionOutcome = getCompletionOutcome(ride);
+  const showRatings = ride.status === 'completed' || completionOutcome === 'ended_early';
   const orderedStops = orderRideStops(ride.stops);
   const completedStopCount = countCompletedRideStops(ride, orderedStops);
 
@@ -2197,11 +2198,11 @@ function RideDetailsPanel({
         </DetailSection>
       )}
 
-      {(ride.status === 'completed' || completionOutcome === 'ended_early') && (
+      {(isLiveTrip || showRatings) && (
         <RideAuditTimeline
           rideId={ride.id}
           onAdminSelected={setAdminId}
-          showRatings
+          showRatings={showRatings}
         />
       )}
 
