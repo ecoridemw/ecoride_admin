@@ -479,6 +479,20 @@ describe('Driver Promotions editor', () => {
 });
 
 describe('Driver Promotions confirmation recovery', () => {
+  it('recovers older browser edits with one winner and the same revision and token', () => {
+    const { winnerCount, ...oldForm } = driverPromotionForm(scheduled);
+    expect(winnerCount).toBe('1');
+    const payload = {
+      form: { ...oldForm, title: 'Unsynced campaign title' },
+      expectedRevisionId: 'existing-revision',
+      token: 'existing-recovery-token',
+    };
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(payload) });
+    expect(readDriverPromotionDraft('legacy-draft')).toEqual({
+      ...payload,
+      form: { ...payload.form, winnerCount: '1' },
+    });
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   it('clears only the exact submitted draft after a committed attempt', () => {

@@ -552,16 +552,19 @@ export function readDriverPromotionDraft(
       )
     )
       return undefined;
-    const { form, expectedRevisionId } = value;
+    const { form: storedForm, expectedRevisionId } = value;
     if (
-      typeof form !== 'object' ||
-      form === null ||
-      !('kind' in form) ||
-      typeof form.kind !== 'string' ||
-      !supportsDriverPromotionEditor(form.kind)
+      typeof storedForm !== 'object' ||
+      storedForm === null ||
+      !('kind' in storedForm) ||
+      typeof storedForm.kind !== 'string' ||
+      !supportsDriverPromotionEditor(storedForm.kind)
     )
       return undefined;
     const template = driverPromotionForm();
+    const form = 'winnerCount' in storedForm
+      ? storedForm
+      : { ...storedForm, winnerCount: template.winnerCount };
     for (const [field, defaultValue] of Object.entries(template)) {
       const read = Object.getOwnPropertyDescriptor(form, field);
       if (!read || typeof read.value !== typeof defaultValue) return undefined;
