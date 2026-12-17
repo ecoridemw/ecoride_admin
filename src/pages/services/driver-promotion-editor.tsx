@@ -41,6 +41,7 @@ import {
   driverPromotionKinds,
   isDriverPromotionRevisionStale,
   matchesDriverPromotionDefinition,
+  driverPromotionRecoveryKey,
   readDriverPromotionDraft,
   restoreDriverPromotionDraft,
   supportsDriverPromotionEditor,
@@ -90,11 +91,9 @@ export default function DriverPromotionEditor({
 }) {
   const titleId = useId();
   const dialog = useAdminDialog();
-  const draftScope = safetyAction
-    ? `safety:${initialKind}:${safetyAction}`
-    : (campaign?.campaignId ??
-      (preselected ? `create:${initialKind}` : 'create'));
-  const recoveryKey = `ecoride_driver_promotion_draft:${adminId}:${draftScope}`;
+  const recoveryKey = driverPromotionRecoveryKey(
+    adminId, initialKind, campaign, preselected, safetyAction,
+  );
   const definitionFor = (kind: DriverPromotionKind) =>
     definitions.find((definition) => definition.kind === kind);
   const [initial] = useState(() =>
