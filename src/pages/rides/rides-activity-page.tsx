@@ -50,7 +50,9 @@ import { PendingRideBookingsSection } from '../../components/pending-ride-bookin
 import { getPendingBookings } from '../../admin-bookings-api';
 import {
   RIDE_LIVE_STATUSES,
-  RideLiveDistanceDelta,
+  LIVE_TELEMETRY_STALE_MS,
+  RideDistanceCell,
+  useRideLiveTelemetry,
   RideLiveStatusCell,
 } from '../../components/ride-live-status-cell';
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -76,7 +78,6 @@ import {
 } from 'recharts';
 import {
   createAdminRideTrackingLink,
-  getAdminRideLiveLocations,
   getAdminRideRouteSnapshot,
   getAdminRideSpeedLog,
   getRideActivity,
@@ -327,9 +328,6 @@ function getCompletionOutcome(ride: AdminLiveRide): string | null {
   }
   return null;
 }
-
-/** Live telemetry older than this is stale (7Nov26 live telemetry contract §1). */
-const LIVE_TELEMETRY_STALE_MS = 120_000;
 
 /** Time since pickup for an in-progress ride, refreshed every 30 seconds, with the live ETA when fresh. */
 function LiveElapsedDuration({
@@ -1355,10 +1353,12 @@ function CancellationActor({
 
 function RideDetailsPanel({
   ride,
+  liveRideIds,
   logOnly = false,
   speedLogOnly = false,
 }: {
   ride: AdminLiveRide;
+  liveRideIds: readonly string[];
   logOnly?: boolean;
   speedLogOnly?: boolean;
 }) {
@@ -1381,20 +1381,11 @@ function RideDetailsPanel({
         : adminPollingTiers.realtime,
   });
   const isLiveTrip = ride.status.toLowerCase() === 'in_progress';
-  // Same endpoint and cadence as the table's live status poll (contract §1 fields).
-  const liveQuery = useQuery({
-    queryKey: adminQueryKeys.rideActivity.liveLocations([ride.id]),
-    queryFn: ({ signal }) => getAdminRideLiveLocations([ride.id], signal),
-    enabled: !logOnly && !speedLogOnly && isLiveTrip,
-    refetchInterval: adminPollingTiers.realtime,
-    refetchIntervalInBackground: false,
-    staleTime: adminPollingTiers.realtime,
-    retry: false,
-    placeholderData: (previous) => previous,
-  });
-  const live = isLiveTrip
-    ? liveQuery.data?.find((row) => row.rideId === ride.id)
-    : undefined;
+  const { location: live, distance } = useRideLiveTelemetry(
+    ride,
+    liveRideIds,
+    !logOnly && !speedLogOnly && isLiveTrip,
+  );
   const paidPayment =
     paymentQuery.data?.paymentId === ride.paymentId &&
     paymentQuery.data?.rideId === ride.id &&
@@ -1420,8 +1411,8 @@ function RideDetailsPanel({
 
   const beforePickup = cancelledBeforePickup(ride);
   const rideAverageSpeedKmh = useMemo(() => {
-    if (beforePickup) return null;
-    const distanceKm = (ride.actualDistanceMeters ?? 0) / 1000;
+    if (beforePickup || ride.actualDistanceMeters == null) return null;
+    const distanceKm = ride.actualDistanceMeters / 1000;
     const durationHours = (ride.actualDurationSeconds ?? 0) / 3600;
     if (durationHours <= 0) return null;
     return distanceKm / durationHours;
@@ -1794,26 +1785,24 @@ function RideDetailsPanel({
               <DetailItem
                 label="Actual Distance"
                 value={
-                  live?.travelledDistanceMeters != null ? (
+                  distance ? (
                     <span className="inline-flex items-center gap-2">
-                      {formatDistance(live.travelledDistanceMeters, 2)}
-                      <StatusPill status="accepted">Live</StatusPill>
+                      {formatDistance(distance.meters, 2)}
+                      {distance.lastRecorded ? (
+                        <span className="text-xs text-muted-foreground">Last recorded</span>
+                      ) : (
+                        <StatusPill status="accepted">Live</StatusPill>
+                      )}
                     </span>
                   ) : beforePickup ? (
                     'No pickup recorded'
                   ) : isLiveTrip ? (
-                    // Never show the estimate as the live distance travelled.
                     '—'
                   ) : (
                     formatDistance(ride.actualDistanceMeters, 2)
                   )
                 }
-                noteValue={
-                  live?.travelledDistanceMeters != null &&
-                  live.travelledDistanceHealthy === false
-                    ? 'Partial tracking'
-                    : undefined
-                }
+                noteValue={distance?.partial ? 'Partial tracking' : undefined}
               />
               <DetailItem
                 label="Estimated Duration"
@@ -3066,14 +3055,6 @@ export default function RidesActivityPage() {
     const rideAcceptedAt =
       ride.acceptedAt ?? selectPreviousDriverAssignment(ride)?.acceptedAt;
     const ridePickupAt = ride.pickupTime;
-    const estimateOnly = cancelledBeforePickup(ride);
-    const distance = estimateOnly
-      ? ride.estimatedDistanceMeters
-      : (ride.actualDistanceMeters ?? ride.estimatedDistanceMeters);
-    const distanceLabel =
-      estimateOnly && distance != null
-        ? `Est. ${formatDistance(distance, 2)}`
-        : formatDistance(distance, 2);
     const actualEtaMinutes =
       ride.status == 'completed' || completionOutcome == 'ended_early'
         ? formatDuration(ride.actualDurationSeconds)
@@ -3086,8 +3067,6 @@ export default function RidesActivityPage() {
       statusLabelOverride,
       rideTerminatedAt,
       rideAcceptedAt,
-      estimateOnly,
-      distanceLabel,
       ridePickupAt,
       actualEtaMinutes,
     };
@@ -3753,8 +3732,6 @@ export default function RidesActivityPage() {
                   statusLabelOverride,
                   rideTerminatedAt,
                   rideAcceptedAt,
-                  estimateOnly,
-                  distanceLabel,
                   ridePickupAt,
                   actualEtaMinutes,
                 } = getRideRowState(ride);
@@ -3798,8 +3775,7 @@ export default function RidesActivityPage() {
                         onClick={(event) => event.stopPropagation()}
                       >
                         <RideLiveStatusCell
-                          rideId={ride.id}
-                          status={ride.status ?? ''}
+                          ride={ride}
                           label={statusLabelOverride}
                           liveRideIds={liveRideIds}
                           enabled={canCompleteRides}
@@ -3861,19 +3837,12 @@ export default function RidesActivityPage() {
                         </p>
                         <p className="admin-mobile-stat-value">
                           <span className="font-medium">
-                            {distanceLabel}
-                            {!estimateOnly && (
-                              <RideLiveDistanceDelta
-                                rideId={ride.id}
-                                status={ride.status ?? ''}
-                                estimatedDistanceMeters={
-                                  ride.estimatedDistanceMeters
-                                }
-                                actualDistanceMeters={ride.actualDistanceMeters}
-                                liveRideIds={liveRideIds}
-                                enabled={canCompleteRides}
-                              />
-                            )}
+                            <RideDistanceCell
+                              ride={ride}
+                              estimateOnly={cancelledBeforePickup(ride)}
+                              liveRideIds={liveRideIds}
+                              enabled={canCompleteRides}
+                            />
                           </span>
                           {' · '}
                           {ride.etaMinutes == null ? '—' : actualEtaMinutes}
@@ -3886,6 +3855,7 @@ export default function RidesActivityPage() {
                         onClick={(event) => event.stopPropagation()}
                       >
                         <RideDetailsPanel
+                          liveRideIds={liveRideIds}
                           ride={ride}
                           logOnly={logOnly}
                           speedLogOnly={speedLogOnly}
@@ -4081,8 +4051,6 @@ export default function RidesActivityPage() {
                           statusLabelOverride,
                           rideTerminatedAt,
                           rideAcceptedAt,
-                          estimateOnly,
-                          distanceLabel,
                           ridePickupAt,
                           actualEtaMinutes,
                         } = getRideRowState(ride);
@@ -4125,8 +4093,7 @@ export default function RidesActivityPage() {
                               </td>
                               <td className="px-4 py-2">
                                 <RideLiveStatusCell
-                                  rideId={ride.id}
-                                  status={ride.status ?? ''}
+                                  ride={ride}
                                   label={statusLabelOverride}
                                   liveRideIds={liveRideIds}
                                   enabled={canCompleteRides}
@@ -4182,21 +4149,12 @@ export default function RidesActivityPage() {
                               </td>
                               <td className="px-4 py-2 text-foreground">
                                 <p className="text-xs font-medium">
-                                  {distanceLabel}
-                                  {!estimateOnly && (
-                                    <RideLiveDistanceDelta
-                                      rideId={ride.id}
-                                      status={ride.status ?? ''}
-                                      estimatedDistanceMeters={
-                                        ride.estimatedDistanceMeters
-                                      }
-                                      actualDistanceMeters={
-                                        ride.actualDistanceMeters
-                                      }
-                                      liveRideIds={liveRideIds}
-                                      enabled={canCompleteRides}
-                                    />
-                                  )}
+                                  <RideDistanceCell
+                                    ride={ride}
+                                    estimateOnly={cancelledBeforePickup(ride)}
+                                    liveRideIds={liveRideIds}
+                                    enabled={canCompleteRides}
+                                  />
                                 </p>
                                 <p className="text-xs">
                                   {ride.etaMinutes == null
@@ -4223,6 +4181,7 @@ export default function RidesActivityPage() {
                                   colSpan={10}
                                 >
                                   <RideDetailsPanel
+                                    liveRideIds={liveRideIds}
                                     ride={ride}
                                     logOnly={logOnly}
                                     speedLogOnly={speedLogOnly}
