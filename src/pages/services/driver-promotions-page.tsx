@@ -60,6 +60,9 @@ import DriverPromotionEditor, {
   DriverPromotionAudit,
 } from './driver-promotion-editor';
 import {
+  awardScheduleLabel,
+  awardSettlementLabel,
+  driverPromotionForm,
   canCreateDriverPromotion,
   canSetUpDriverPromotion,
   driverPromotionDateLabel,
@@ -80,6 +83,7 @@ import {
   supportsDriverPromotionEditor,
   type DriverPromotionReview,
 } from '../../utils/driver-promotions';
+import { driverPromotionSchedule } from '../../utils/driver-promotion-schedule';
 
 const statuses = [
   { value: 'all', label: 'All statuses' },
@@ -755,11 +759,14 @@ export default function DriverPromotionsPage() {
                         </p>
                       </div>
                       <div>
-                        <p className="admin-mobile-stat-label">Daily award</p>
+                        <p className="admin-mobile-stat-label">Prize per winner</p>
                         <p className="admin-mobile-stat-value">
                           {campaign.rewardAmount == null
                             ? '—'
                             : formatMoney(campaign.rewardAmount)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {awardScheduleLabel(campaign)}
                         </p>
                       </div>
                       <div>
@@ -807,7 +814,7 @@ export default function DriverPromotionsPage() {
                         className="w-[108px]"
                         numeric
                       >
-                        Daily award
+                        Prize per winner
                       </StandardHeadCell>
                       <StandardHeadCell
                         className="w-[88px]"
@@ -888,6 +895,9 @@ export default function DriverPromotionsPage() {
                         </td>
                         <td className="px-4 py-2 text-xs">
                           {driverPromotionKinds[campaign.kind]}
+                          <div className="text-xs text-muted-foreground">
+                            {awardScheduleLabel(campaign)}
+                          </div>
                         </td>
                         <td className="px-4 py-2 text-xs">
                           {distanceLabel(campaign, 'No distance cap')}
@@ -921,6 +931,10 @@ export default function DriverPromotionsPage() {
       {selection?.mode === 'view' && (
         <CampaignDetails
           campaign={selection.campaign}
+          periodTotals={currentCampaigns?.find((row) =>
+            row.campaignId === selection.campaign.campaignId &&
+            row.revisionId === selection.campaign.revisionId
+          )}
           onClose={close}
           onEdit={
             canEdit(selection.campaign)
@@ -1031,14 +1045,21 @@ function DefinitionStatus({
 
 function CampaignDetails({
   campaign,
+  periodTotals,
   onClose,
   onEdit,
 }: {
   campaign: DriverPromotionCampaign;
+  periodTotals?: DriverPromotionCampaign;
   onClose: () => void;
   onEdit?: () => void;
 }) {
   const titleId = useId();
+  // Legacy campaigns have no settlement summary. Use only this revision's
+  // terms, never the current definition or the date of an actual posting.
+  const schedule = driverPromotionSchedule(driverPromotionForm(campaign));
+  const first = campaign.firstSettlementLocal ?? schedule?.firstSettlementLocal;
+  const last = campaign.lastSettlementLocal ?? schedule?.lastSettlementLocal;
   const facts = [
     ['Campaign ID', campaign.campaignId],
     [
@@ -1046,14 +1067,21 @@ function CampaignDetails({
       `${driverPromotionDateLabel(campaign.startsOn)} to ${driverPromotionDateLabel(campaign.endsOn)}`,
     ],
     [
-      'Daily reward',
+      'Prize per winner',
       campaign.rewardAmount == null ? '—' : formatMoney(campaign.rewardAmount),
     ],
+    ['Award cadence', awardScheduleLabel(campaign)],
+    ['Award periods', campaign.awardCount ?? schedule?.awardCount ?? '—'],
+    ['First scheduled payment (CAT)', first ? awardSettlementLabel(first) : '—'],
+    ['Last scheduled payment (CAT)', last ? awardSettlementLabel(last) : '—'],
     ['Eligibility', 'Nationwide'],
-    ['Minimum completed rides', campaign.minimumCompletedRides ?? '—'],
+    ['Minimum completed rides per period', campaign.minimumCompletedRides ?? '—'],
     ['Number of winners', campaign.winnerCount ?? 1],
     ['Distance limit', distanceLabel(campaign, 'No distance cap')],
-    ['Posted awards', campaign.postedAwards],
+    ['Posted awards (campaign)', campaign.postedAwards],
+    ['Rewards credited (campaign)', formatMoney(campaign.creditedAmount)],
+    ['Posted awards (selected settlement period)', periodTotals?.periodPostedAwards ?? '—'],
+    ['Rewards credited (selected settlement period)', periodTotals ? formatMoney(periodTotals.periodCreditedAmount) : '—'],
     ['Counting cutoff (CAT)', campaign.cutoffLocalTime ?? '—'],
     ['Payment time (CAT)', campaign.paymentLocalTime ?? '—'],
     [

@@ -7048,6 +7048,8 @@ export async function getDriverPromotionDefinitions(
 
 export interface DriverPromotionCampaign extends DriverPromotionAwardTerms {
   awardCount?: number | null;
+  firstSettlementLocal?: string | null;
+  lastSettlementLocal?: string | null;
   campaignId: string;
   winnerCount?: number;
   kind: DriverPromotionKind;
