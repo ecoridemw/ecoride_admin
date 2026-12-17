@@ -233,6 +233,7 @@ export interface DriverPromotionForm {
   cutoffLocalTime: string;
   paymentLocalTime: string;
   minimumCompletedRides: string;
+  winnerCount: string;
   rewardAmount: string;
   budgetAmount: string;
   distanceKm: string;
@@ -294,6 +295,7 @@ export function driverPromotionForm(
     cutoffLocalTime: campaign?.cutoffLocalTime ?? '',
     paymentLocalTime: campaign?.paymentLocalTime ?? '',
     minimumCompletedRides: String(campaign?.minimumCompletedRides ?? ''),
+    winnerCount: String(campaign?.winnerCount ?? 1),
     rewardAmount: String(campaign?.rewardAmount ?? ''),
     budgetAmount: String(campaign?.budgetAmount ?? ''),
     distanceKm:
@@ -355,6 +357,7 @@ export function driverPromotionFormSafetyAction(
 export function validateDriverPromotion(
   form: DriverPromotionForm,
   fields: ReadonlySet<OptionalEditorField> = new Set(),
+  winners?: { multipleEnabled: boolean },
 ): {
   errors: DriverPromotionFieldErrors;
   draft?: DriverPromotionDraft;
@@ -415,6 +418,12 @@ export function validateDriverPromotion(
   );
   validate('rewardAmount', 'DailyPrizeMwk', 'decimal', form.rewardAmount);
   validate('budgetAmount', 'BudgetMwk', 'decimal', form.budgetAmount);
+  const winnerCount = winners ? Number(form.winnerCount) : 1;
+  if (!Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > 2147483647) {
+    errors.winnerCount = 'Enter a whole number from 1 to 2,147,483,647.';
+  } else if (winners && !winners.multipleEnabled && form.enabled && winnerCount > 1) {
+    errors.winnerCount = 'Only one winner can be published until ranked results are available in the Driver app.';
+  }
   if (!errors.budgetAmount && !Number.isSafeInteger(Number(form.budgetAmount)))
     errors.budgetAmount =
       'Enter a whole amount in MWK up to 9,007,199,254,740,991.';
@@ -441,14 +450,16 @@ export function validateDriverPromotion(
       )
     ) {
       errors.endsOn = 'Enter dates within the supported settlement calendar.';
-    } else if (!errors.rewardAmount && !errors.budgetAmount) {
+    } else if (!errors.rewardAmount && !errors.budgetAmount && !errors.winnerCount) {
       const days =
         (Date.parse(form.endsOn) - Date.parse(form.startsOn)) / 86400000 + 1;
       if (
-        BigInt(days) * BigInt(Number(form.rewardAmount)) >
+        BigInt(days) * BigInt(winnerCount) * BigInt(Number(form.rewardAmount)) >
         BigInt(Number(form.budgetAmount))
       ) {
-        errors.budgetAmount = 'Cover the daily prize for every campaign day.';
+        errors.budgetAmount = winnerCount === 1
+          ? 'Cover the daily prize for every campaign day.'
+          : 'Cover the daily prize for every winner on every campaign day.';
       }
     }
   }
@@ -483,6 +494,7 @@ export function validateDriverPromotion(
       cutoffLocalTime: form.cutoffLocalTime,
       paymentLocalTime: form.paymentLocalTime,
       minimumCompletedRides: Number(form.minimumCompletedRides),
+      ...(winners ? { winnerCount } : {}),
       rewardAmount: Number(form.rewardAmount),
       budgetAmount: Number(form.budgetAmount),
       ...(form.kind === 'shortRidesChampion'
@@ -570,16 +582,19 @@ export function readDriverPromotionDraft(
       )
     )
       return undefined;
-    const { form, expectedRevisionId } = value;
+    const { form: storedForm, expectedRevisionId } = value;
     if (
-      typeof form !== 'object' ||
-      form === null ||
-      !('kind' in form) ||
-      typeof form.kind !== 'string' ||
-      !supportsDriverPromotionEditor(form.kind)
+      typeof storedForm !== 'object' ||
+      storedForm === null ||
+      !('kind' in storedForm) ||
+      typeof storedForm.kind !== 'string' ||
+      !supportsDriverPromotionEditor(storedForm.kind)
     )
       return undefined;
     const template = driverPromotionForm();
+    const form = 'winnerCount' in storedForm
+      ? storedForm
+      : { ...storedForm, winnerCount: template.winnerCount };
     for (const [field, defaultValue] of Object.entries(template)) {
       const read = Object.getOwnPropertyDescriptor(form, field);
       if (!read || typeof read.value !== typeof defaultValue) return undefined;

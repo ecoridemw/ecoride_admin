@@ -74,6 +74,37 @@ const draft: DriverPromotionCampaign = {
   periodCreditedAmount: 0,
 };
 const filters = { search: '', status: 'all', from: '', through: '' };
+describe('daily winner count', () => {
+  it.each([1, 3, 5])('includes %i winners in the daily liability', (count) => {
+    const form = {
+      ...driverPromotionForm(scheduled),
+      winnerCount: String(count),
+      budgetAmount: String(75000 * count),
+    };
+    const options = { multipleEnabled: true };
+    expect(validateDriverPromotion(form, undefined, options).draft?.winnerCount).toBe(count);
+    expect(validateDriverPromotion(
+      { ...form, budgetAmount: String(75000 * count - 1) }, undefined, options,
+    ).errors.budgetAmount).toBeDefined();
+  });
+
+  it.each(['', '0', '1.5', '2147483648'])('rejects invalid count %s', (winnerCount) => {
+    const form = { ...driverPromotionForm(scheduled), winnerCount };
+    expect(validateDriverPromotion(form, undefined, { multipleEnabled: true }).errors.winnerCount)
+      .toBeDefined();
+  });
+
+  it('supports older APIs and permits saving multiple places before rollout', () => {
+    const form = { ...driverPromotionForm(scheduled), winnerCount: '3', budgetAmount: '225000' };
+    expect(driverPromotionForm(scheduled).winnerCount).toBe('1');
+    expect(validateDriverPromotion(form).draft?.winnerCount).toBeUndefined();
+    const gated = { multipleEnabled: false };
+    expect(validateDriverPromotion(form, undefined, gated).errors.winnerCount).toBeDefined();
+    expect(validateDriverPromotion({ ...form, enabled: false }, undefined, gated).draft?.winnerCount)
+      .toBe(3);
+  });
+});
+
 describe('Driver Promotion launch push preview', () => {
   it('matches the proposed short-trip push copy', () => {
     const form = { ...driverPromotionForm(scheduled), rewardAmount: '15000' };
@@ -474,6 +505,20 @@ describe('Driver Promotions editor', () => {
 });
 
 describe('Driver Promotions confirmation recovery', () => {
+  it('recovers older browser edits with one winner and the same revision and token', () => {
+    const { winnerCount, ...oldForm } = driverPromotionForm(scheduled);
+    expect(winnerCount).toBe('1');
+    const payload = {
+      form: { ...oldForm, title: 'Unsynced campaign title' },
+      expectedRevisionId: 'existing-revision',
+      token: 'existing-recovery-token',
+    };
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(payload) });
+    expect(readDriverPromotionDraft('legacy-draft')).toEqual({
+      ...payload,
+      form: { ...payload.form, winnerCount: '1' },
+    });
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   it('clears only the exact submitted draft after a committed attempt', () => {

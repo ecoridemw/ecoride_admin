@@ -1050,6 +1050,7 @@ function CampaignDetails({
     ],
     ['Eligibility', 'Nationwide'],
     ['Minimum completed rides', campaign.minimumCompletedRides ?? '—'],
+    ['Number of winners', campaign.winnerCount ?? 1],
     ['Distance limit', distanceLabel(campaign, 'No distance cap')],
     ['Posted awards', campaign.postedAwards],
     ['Counting cutoff (CAT)', campaign.cutoffLocalTime ?? '—'],

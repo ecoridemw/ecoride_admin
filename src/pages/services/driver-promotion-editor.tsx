@@ -52,7 +52,7 @@ import {
   type DriverPromotionForm,
   type DriverPromotionReview,
 } from '../../utils/driver-promotions';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, formatMoney } from '../../utils/formatters';
 import { createRequestId } from '../../utils/request-id';
 
 const twoColumns = 'grid grid-cols-1 gap-2 text-xs sm:grid-cols-2';
@@ -148,6 +148,11 @@ export default function DriverPromotionEditor({
   >(new Set());
   const definition = definitionFor(form.kind);
   const extraFields = driverPromotionEditorFields(definition);
+  const hasWinnerCount = definition?.fields.some(({ name, dataType }) =>
+    name === 'winnerCount' && dataType === 'int') ?? false;
+  const winnerCount = Number(form.winnerCount);
+  const prizePerWinner = Number(form.rewardAmount);
+  const maximumDailyPayout = winnerCount * prizePerWinner;
   const kindOptions = definitions
     .filter(
       ({ kind }) =>
@@ -260,7 +265,9 @@ export default function DriverPromotionEditor({
         : undefined);
     const { draft, errors } = scopedAction
       ? { draft: undefined, errors: {} }
-      : validateDriverPromotion(form, extraFields);
+      : validateDriverPromotion(form, extraFields, hasWinnerCount
+        ? { multipleEnabled: definition?.multipleWinnersEnabled === true }
+        : undefined);
     setFieldErrors(errors);
     setError('');
     if (!draft && !scopedAction) {
@@ -447,6 +454,7 @@ export default function DriverPromotionEditor({
       | 'title'
       | 'icon'
       | 'minimumCompletedRides'
+      | 'winnerCount'
       | 'distanceKm'
       | 'rewardAmount'
       | 'budgetAmount'
@@ -462,6 +470,7 @@ export default function DriverPromotionEditor({
       <InputControl
         {...fieldProps(key)}
         type={type}
+        min={key === 'winnerCount' ? '1' : undefined}
         step={step}
         value={form[key] ?? ''}
         className="input-promotion"
@@ -651,10 +660,29 @@ export default function DriverPromotionEditor({
                     '0.001',
                   )}
               </div>
-              <div className={twoColumns}>
-                {field('Daily prize (MWK)', 'rewardAmount', 'number', '1')}
-                {field('Campaign budget (MWK)', 'budgetAmount', 'number', '1')}
-              </div>
+              {hasWinnerCount ? (
+                <>
+                  <div className={twoColumns}>
+                    {field('Number of winners', 'winnerCount', 'number', '1')}
+                    {field('Daily prize per winner (MWK)', 'rewardAmount', 'number', '1')}
+                  </div>
+                  {Number.isInteger(winnerCount) && winnerCount > 0 &&
+                   prizePerWinner > 0 && Number.isFinite(maximumDailyPayout) && (
+                    <p className="text-xs text-muted-foreground">
+                      Up to {winnerCount} qualifying {winnerCount === 1 ? 'driver can win' : 'drivers can each win'} {formatMoney(prizePerWinner)} per day.
+                      {winnerCount > 1 && <> Maximum daily payout {formatMoney(maximumDailyPayout)}.</>}
+                    </p>
+                  )}
+                  <div className={twoColumns}>
+                    {field('Campaign budget (MWK)', 'budgetAmount', 'number', '1')}
+                  </div>
+                </>
+              ) : (
+                <div className={twoColumns}>
+                  {field('Daily prize (MWK)', 'rewardAmount', 'number', '1')}
+                  {field('Campaign budget (MWK)', 'budgetAmount', 'number', '1')}
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">
                 Ties are decided by who reaches the final qualifying count
                 first.
