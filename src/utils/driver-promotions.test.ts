@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DriverPromotionCampaign } from '../api';
+import type {
+  DriverPromotionCampaign,
+  DriverPromotionDefinition,
+} from '../api';
 import { getAdminPeriodBounds } from './admin-periods';
 import { getSearchItems } from './search-registry';
 import {
   changeDriverPromotionKind,
+  canCreateDriverPromotion,
+  driverPromotionEditorFields,
   driverPromotionForm,
+  driverPromotionFormSafetyAction,
   driverPromotionIcon,
   driverPromotionListState,
   driverPromotionMetrics,
@@ -18,6 +24,9 @@ import {
   rememberDriverPromotionAttempt,
   writeDriverPromotionDraft,
   isDriverPromotionRevisionStale,
+  isEditableDriverPromotionDefinition,
+  resolveDriverPromotionEditorLink,
+  restoreDriverPromotionDraft,
 } from './driver-promotions';
 
 const scheduled: DriverPromotionCampaign = {
@@ -60,6 +69,57 @@ const draft: DriverPromotionCampaign = {
   periodCreditedAmount: 0,
 };
 const filters = { search: '', status: 'all', from: '', through: '' };
+
+const shortDefinition = {
+  kind: 'shortRidesChampion' as const,
+  displayName: 'Short Rides Champion',
+  keyPrefix: 'ShortRidesChampion:',
+  fields: [
+    {
+      name: 'announceEnabled',
+      key: 'ShortRidesChampion:AnnounceEnabled',
+      dataType: 'bool',
+    },
+    {
+      name: 'notifyWinnerEnabled',
+      key: 'ShortRidesChampion:NotifyWinnerEnabled',
+      dataType: 'bool',
+    },
+    {
+      name: 'reportFareThresholdMwk',
+      key: 'ShortRidesChampion:ReportFareThresholdMwk',
+      dataType: 'decimal',
+    },
+    {
+      name: 'reportAcceptanceMinutes',
+      key: 'ShortRidesChampion:ReportAcceptanceMinutes',
+      dataType: 'int',
+    },
+  ],
+  setupStatus: 'configured',
+  managementAvailable: true,
+  managementUnavailableReason: null,
+  admissionStatus: 'enabled',
+  settlementStatus: 'available',
+  currentRevisionId: scheduled.revisionId,
+  currentCampaignId: scheduled.campaignId,
+  currentCampaignTitle: scheduled.title,
+  hasPastRevisions: true,
+  actions: ['manage', 'stop', 'hold'],
+} satisfies DriverPromotionDefinition;
+
+const mostDefinition = {
+  ...shortDefinition,
+  kind: 'mostRides' as const,
+  displayName: 'Most rides',
+  keyPrefix: 'MostRidesCampaign:',
+  fields: [],
+  setupStatus: 'unconfigured',
+  currentRevisionId: null,
+  currentCampaignId: null,
+  currentCampaignTitle: null,
+  actions: ['setup'],
+} satisfies DriverPromotionDefinition;
 
 describe('Driver Promotions list', () => {
   it('labels all campaign states using the campaign status', () => {
@@ -151,6 +211,191 @@ describe('Driver Promotions list', () => {
 });
 
 describe('Driver Promotions editor', () => {
+  it('binds manage to the approved campaign and preselects a genuinely unconfigured kind', () => {
+    const definitions = [shortDefinition, mostDefinition];
+    expect(
+      resolveDriverPromotionEditorLink(
+        'shortRidesChampion',
+        'manage',
+        definitions,
+        [scheduled],
+      ),
+    ).toEqual({ mode: 'edit', campaign: scheduled });
+    expect(
+      resolveDriverPromotionEditorLink(
+        'shortRidesChampion',
+        'manage',
+        definitions,
+        [
+          { ...scheduled, revisionId: 'stale' },
+          { ...scheduled, campaignId: 'other-campaign' },
+        ],
+      ),
+    ).toBeUndefined();
+    expect(
+      resolveDriverPromotionEditorLink('mostRides', 'setup', definitions, []),
+    ).toEqual({ mode: 'create', kind: 'mostRides' });
+    expect(
+      resolveDriverPromotionEditorLink(
+        'shortRidesChampion',
+        'setup',
+        definitions,
+        [scheduled],
+      ),
+    ).toBeUndefined();
+    expect(
+      canCreateDriverPromotion(shortDefinition, [
+        { ...scheduled, enabled: false },
+      ]),
+    ).toBe(true);
+    expect(canCreateDriverPromotion(shortDefinition, [scheduled])).toBe(false);
+    expect(
+      isEditableDriverPromotionDefinition({
+        ...mostDefinition,
+        managementAvailable: false,
+      }),
+    ).toBe(false);
+    expect(
+      isEditableDriverPromotionDefinition({
+        ...mostDefinition,
+        kind: 'anotherCampaign',
+      }),
+    ).toBe(false);
+  });
+
+  it('routes safety actions for damaged settings with no editable campaign or revision', () => {
+    const invalid = {
+      ...shortDefinition,
+      setupStatus: 'invalid',
+      currentCampaignId: null,
+      currentRevisionId: null,
+      actions: ['manage', 'stop', 'hold'],
+    } satisfies DriverPromotionDefinition;
+    const kind = invalid.kind;
+    expect(
+      resolveDriverPromotionEditorLink(kind, 'stop', [invalid], []),
+    ).toEqual({
+      mode: 'safety',
+      kind,
+      action: 'stop',
+      expectedRevisionId: null,
+    });
+    expect(
+      resolveDriverPromotionEditorLink(kind, 'hold', [invalid], []),
+    ).toEqual({
+      mode: 'safety',
+      kind,
+      action: 'hold',
+      expectedRevisionId: null,
+    });
+    expect(
+      resolveDriverPromotionEditorLink(kind, 'hold', [shortDefinition], []),
+    ).toEqual({
+      mode: 'safety',
+      kind,
+      action: 'hold',
+      expectedRevisionId: scheduled.revisionId,
+    });
+    expect(
+      resolveDriverPromotionEditorLink(kind, 'manage', [invalid], []),
+    ).toBeUndefined();
+    expect(
+      resolveDriverPromotionEditorLink(kind, 'setup', [invalid], []),
+    ).toBeUndefined();
+    expect(
+      resolveDriverPromotionEditorLink(
+        kind,
+        'stop',
+        [{ ...invalid, actions: [] }],
+        [],
+      ),
+    ).toBeUndefined();
+  });
+
+  it('keeps save-only safety changes scoped to one setting', () => {
+    const approved = driverPromotionForm(scheduled);
+    expect(
+      driverPromotionFormSafetyAction(approved, {
+        ...approved,
+        enabled: false,
+      }),
+    ).toBe('stop');
+    expect(
+      driverPromotionFormSafetyAction(approved, {
+        ...approved,
+        pauseSettlement: true,
+      }),
+    ).toBe('hold');
+    expect(
+      driverPromotionFormSafetyAction(approved, {
+        ...approved,
+        enabled: false,
+        pauseSettlement: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      driverPromotionFormSafetyAction(approved, {
+        ...approved,
+        enabled: false,
+        announceEnabled: true,
+      }),
+    ).toBeUndefined();
+  });
+
+  it('retains a recovered edit revision and rejects a different campaign in the local draft', () => {
+    const stored = {
+      form: driverPromotionForm(scheduled),
+      expectedRevisionId: 'older-revision',
+    };
+    expect(
+      restoreDriverPromotionDraft(stored, scheduled, [scheduled.kind]),
+    ).toBe(stored);
+    expect(
+      restoreDriverPromotionDraft(
+        stored,
+        { ...scheduled, campaignId: 'different' },
+        [scheduled.kind],
+      ),
+    ).toBeUndefined();
+    expect(
+      restoreDriverPromotionDraft(stored, undefined, ['mostRides']),
+    ).toBeUndefined();
+  });
+
+  it('serializes supported optional settings and omits undeclared and unset options', () => {
+    const fields = driverPromotionEditorFields(shortDefinition);
+    const form = driverPromotionForm({
+      ...scheduled,
+      announceEnabled: false,
+      notifyWinnerEnabled: true,
+      reportFareThresholdMwk: 15000.25,
+      reportAcceptanceMinutes: 12,
+    });
+    expect(validateDriverPromotion(form, fields).draft).toMatchObject({
+      announceEnabled: false,
+      notifyWinnerEnabled: true,
+      reportFareThresholdMwk: 15000.25,
+      reportAcceptanceMinutes: 12,
+    });
+    expect(
+      validateDriverPromotion(form, driverPromotionEditorFields(mostDefinition))
+        .draft,
+    ).not.toHaveProperty('announceEnabled');
+    expect(
+      validateDriverPromotion(driverPromotionForm(scheduled), fields).draft,
+    ).not.toHaveProperty('reportFareThresholdMwk');
+    expect(
+      validateDriverPromotion({ ...form, reportFareThresholdMwk: '' }, fields)
+        .errors.reportFareThresholdMwk,
+    ).toBeTruthy();
+    expect(
+      validateDriverPromotion(
+        { ...form, reportAcceptanceMinutes: '10.5' },
+        fields,
+      ).errors.reportAcceptanceMinutes,
+    ).toBeTruthy();
+  });
+
   it('serializes the exclusive cap in whole metres and drops it when the kind changes', () => {
     const form = { ...driverPromotionForm(scheduled), distanceKm: '4.003' };
     expect(

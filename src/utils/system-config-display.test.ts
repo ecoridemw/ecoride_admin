@@ -10,6 +10,7 @@ import {
   DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
   DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS,
   DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT,
+  DRIVER_PROMOTIONS_SETTINGS,
   validateDriverPromotionsConfig,
   STOP_DOT_UX_STYLE_DEFAULT,
   STOP_DOT_UX_STYLE_OPTIONS,
@@ -21,6 +22,7 @@ import {
   getConfigDisplayLabel,
   getDriverPromotionsConfigEdit,
   isCatalogueConfig,
+  isDriverPromotionCampaignConfig,
   isStagedConfigCreate,
   normalizeStopDotUxStyle,
   validateChainedRideEnabled,
@@ -32,13 +34,36 @@ describe('system-config-display', () => {
   it('qualifies campaign fields once, including legacy catalogue rows', () => {
     for (const [prefix, category] of [['ShortRidesChampion', 'Short Rides Champion'], ['MostRidesCampaign', 'Most Rides']]) {
       const key = prefix + ':Enabled';
-      expect(configCategory(key, 'Other')).toBe(category);
+      expect(configCategory(key, 'Other')).toBe('Other');
       expect(getConfigDisplayLabel(key, 'Enabled')).toBe(category + ' · Enabled');
       expect(getConfigDisplayLabel(prefix + ':PauseSettlement')).toBe(category + ' · Pause Settlement');
       const label = category + ' · Daily Prize (MWK)';
       expect(configOptionLabel({ key: prefix + ':DailyPrizeMwk', category, label })).toBe(label);
     }
     expect(configCategory(DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY)).toBe('Driver Promotions');
+  });
+
+  it('recognises campaign metadata and legacy namespaces without loading campaign definitions', () => {
+    expect(isDriverPromotionCampaignConfig('DistanceCampaign:Enabled', true)).toBe(true);
+    expect(isDriverPromotionCampaignConfig('MostRidesCampaign:Enabled')).toBe(true);
+    expect(isDriverPromotionCampaignConfig(' shortrideschampion:Enabled', false)).toBe(true);
+    expect(isDriverPromotionCampaignConfig('Dispatch:Example', false)).toBe(false);
+    expect(isDriverPromotionCampaignConfig(DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY)).toBe(false);
+  });
+
+  it('uses the six feature-wide Driver Promotions defaults and validates bool settings', () => {
+    expect(DRIVER_PROMOTIONS_SETTINGS.map(({ key, defaultValue }) => [key, defaultValue])).toEqual([
+      ['DriverPromotions:Enabled', 'true'],
+      ['DriverPromotions:PauseSettlement', 'false'],
+      ['DriverPromotions:WinnerNotificationsEnabled', 'true'],
+      ['DriverPromotions:ShowPreviousWinners', 'true'],
+      [DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY, 'true'],
+      [DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY, 'all'],
+    ]);
+    for (const { key } of DRIVER_PROMOTIONS_SETTINGS.filter(({ dataType }) => dataType === 'bool')) {
+      expect(validateDriverPromotionsConfig(key, 'false')).toBeNull();
+      expect(validateDriverPromotionsConfig(key, 'yes')).toBe('Choose true or false.');
+    }
   });
 
   describe('formatConfigName and getConfigDisplayLabel', () => {

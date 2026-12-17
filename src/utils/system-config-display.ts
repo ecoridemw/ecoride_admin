@@ -1,3 +1,5 @@
+export const DRIVER_PROMOTIONS_CATEGORY = 'Driver Promotions';
+
 export const DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY =
   'DriverPromotions:ShowSubscriptionPreference';
 export const DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY =
@@ -93,6 +95,34 @@ export const TRACK2_SYSTEM_CONFIG_METADATA: Readonly<
 const DRIVER_PROMOTIONS_METADATA: Readonly<
   Record<string, KnownSystemConfigMetadata>
 > = {
+  'DriverPromotions:Enabled': {
+    key: 'DriverPromotions:Enabled',
+    label: 'Driver Promotions Enabled',
+    description: 'Controls whether Driver Promotions is available to drivers.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
+  'DriverPromotions:PauseSettlement': {
+    key: 'DriverPromotions:PauseSettlement',
+    label: 'Pause Award Settlement',
+    description: 'Holds award settlement across Driver Promotions.',
+    dataType: 'bool',
+    defaultValue: 'false',
+  },
+  'DriverPromotions:WinnerNotificationsEnabled': {
+    key: 'DriverPromotions:WinnerNotificationsEnabled',
+    label: 'Winner Notifications Enabled',
+    description: 'Allows winner notifications when enabled for a campaign.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
+  'DriverPromotions:ShowPreviousWinners': {
+    key: 'DriverPromotions:ShowPreviousWinners',
+    label: 'Show Previous Winners',
+    description: 'Shows previous winners in the Driver app.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
   [DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY]: {
     key: DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
     label: 'Show Subscribe to Driver Promotions',
@@ -110,6 +140,8 @@ const DRIVER_PROMOTIONS_METADATA: Readonly<
     defaultValue: DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT,
   },
 };
+
+export const DRIVER_PROMOTIONS_SETTINGS = Object.values(DRIVER_PROMOTIONS_METADATA);
 
 function getKnownMetadata(key: string): KnownSystemConfigMetadata | undefined {
   return TRACK2_SYSTEM_CONFIG_METADATA[key] ?? DRIVER_PROMOTIONS_METADATA[key];
@@ -154,7 +186,7 @@ export function validateDriverPromotionsConfig(
 ): string | null {
   const trimmed = value.trim();
   if (
-    key === DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY &&
+    DRIVER_PROMOTIONS_METADATA[key]?.dataType === 'bool' &&
     !['true', 'false'].includes(trimmed)
   ) {
     return 'Choose true or false.';
@@ -194,12 +226,20 @@ export function formatConfigName(name: string): string {
 }
 
 export function campaignCategory(key: string): string | undefined {
-  if (key.startsWith('ShortRidesChampion:')) return 'Short Rides Champion';
-  if (key.startsWith('MostRidesCampaign:')) return 'Most Rides';
+  const normalized = key.trim().toLowerCase();
+  if (normalized.startsWith('shortrideschampion:')) return 'Short Rides Champion';
+  if (normalized.startsWith('mostridescampaign:')) return 'Most Rides';
 }
 
 export function configCategory(key: string, category?: string | null): string {
-  return campaignCategory(key) ?? (isDriverPromotionsConfig(key) ? 'Driver Promotions' : category ?? 'Other');
+  return isDriverPromotionsConfig(key) ? DRIVER_PROMOTIONS_CATEGORY : category ?? 'Other';
+}
+
+export function isDriverPromotionCampaignConfig(
+  key: string,
+  campaignManaged?: boolean,
+): boolean {
+  return campaignManaged === true || Boolean(campaignCategory(key));
 }
 
 export function configOptionLabel(entry: {key: string; label: string; category: string}) {

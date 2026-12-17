@@ -1,8 +1,10 @@
 import type {
   DriverPromotionCampaign,
+  DriverPromotionDefinition,
   DriverPromotionDraft,
   DriverPromotionPreview,
   DriverPromotionKind,
+  DriverPromotionSafetyAction,
   DriverPromotionStatus,
 } from '../api';
 import type { AdminPeriodBounds } from './admin-periods';
@@ -16,6 +18,111 @@ export const driverPromotionKinds: Record<DriverPromotionKind, string> = {
   shortRidesChampion: 'Short Rides Champion',
   mostRides: 'Most rides',
 };
+
+export const DRIVER_PROMOTION_AUDIT_QUERY_KEY = ['driverPromotionAudit'] as const;
+
+export function supportsDriverPromotionEditor(
+  kind: string,
+): kind is DriverPromotionKind {
+  return Object.prototype.hasOwnProperty.call(driverPromotionKinds, kind);
+}
+
+type EditableDriverPromotionDefinition = DriverPromotionDefinition & {
+  kind: DriverPromotionKind;
+};
+
+export function isEditableDriverPromotionDefinition(
+  definition: DriverPromotionDefinition,
+): definition is EditableDriverPromotionDefinition {
+  return (
+    definition.managementAvailable &&
+    supportsDriverPromotionEditor(definition.kind)
+  );
+}
+
+export function matchesDriverPromotionDefinition(
+  definition: DriverPromotionDefinition,
+  campaign: DriverPromotionCampaign,
+): boolean {
+  return (
+    campaign.editable &&
+    campaign.kind === definition.kind &&
+    campaign.campaignId === definition.currentCampaignId &&
+    campaign.revisionId !== null &&
+    campaign.revisionId === definition.currentRevisionId
+  );
+}
+
+export function canSetUpDriverPromotion(
+  definition: DriverPromotionDefinition,
+): boolean {
+  return (
+    definition.actions.includes('setup') &&
+    definition.setupStatus === 'unconfigured' &&
+    definition.currentRevisionId === null &&
+    definition.currentCampaignId === null
+  );
+}
+
+export function canCreateDriverPromotion(
+  definition: DriverPromotionDefinition,
+  campaigns: DriverPromotionCampaign[],
+): boolean {
+  return (
+    canSetUpDriverPromotion(definition) ||
+    (definition.actions.includes('manage') &&
+      campaigns.some(
+        (campaign) =>
+          matchesDriverPromotionDefinition(definition, campaign) &&
+          (!campaign.enabled || campaign.status === 'ended'),
+      ))
+  );
+}
+
+export function resolveDriverPromotionEditorLink(
+  kind: string | null,
+  action: string | null,
+  definitions: EditableDriverPromotionDefinition[],
+  campaigns: DriverPromotionCampaign[],
+) {
+  const definition = definitions.find((candidate) => candidate.kind === kind);
+  if (!definition) return;
+  if (action === 'setup' && canSetUpDriverPromotion(definition)) {
+    return { mode: 'create', kind: definition.kind } as const;
+  }
+  if (action === 'manage' && definition.actions.includes(action)) {
+    const campaign = campaigns.find((row) =>
+      matchesDriverPromotionDefinition(definition, row),
+    );
+    if (campaign) return { mode: 'edit', campaign } as const;
+  }
+  if (
+    (action === 'stop' || action === 'hold') &&
+    definition.actions.includes(action)
+  ) {
+    return {
+      mode: 'safety',
+      kind: definition.kind,
+      action,
+      expectedRevisionId: definition.currentRevisionId,
+    } as const;
+  }
+}
+
+export function restoreDriverPromotionDraft(
+  stored: SavedDriverPromotionForm | undefined,
+  campaign: DriverPromotionCampaign | undefined,
+  allowedKinds: readonly DriverPromotionKind[],
+): SavedDriverPromotionForm | undefined {
+  if (!stored || !allowedKinds.includes(stored.form.kind)) return;
+  if (
+    campaign &&
+    (stored.form.kind !== campaign.kind ||
+      stored.form.campaignId !== campaign.campaignId)
+  )
+    return;
+  return stored;
+}
 
 export const driverPromotionStatuses: Record<DriverPromotionStatus, string> = {
   draft: 'Draft',
@@ -127,6 +234,41 @@ export interface DriverPromotionForm {
   rewardAmount: string;
   budgetAmount: string;
   distanceKm: string;
+  announceEnabled?: boolean;
+  notifyWinnerEnabled?: boolean;
+  reportFareThresholdMwk?: string;
+  reportAcceptanceMinutes?: string;
+}
+
+const optionalEditorFields = {
+  announceEnabled: { key: 'AnnounceEnabled', dataType: 'bool' },
+  notifyWinnerEnabled: { key: 'NotifyWinnerEnabled', dataType: 'bool' },
+  reportFareThresholdMwk: {
+    key: 'ReportFareThresholdMwk',
+    dataType: 'decimal',
+  },
+  reportAcceptanceMinutes: { key: 'ReportAcceptanceMinutes', dataType: 'int' },
+} as const;
+
+type OptionalEditorField = keyof typeof optionalEditorFields;
+
+export function driverPromotionEditorFields(
+  definition: DriverPromotionDefinition | undefined,
+): Set<OptionalEditorField> {
+  const fields = new Set<OptionalEditorField>();
+  for (const name of Object.keys(
+    optionalEditorFields,
+  ) as OptionalEditorField[]) {
+    if (
+      definition?.fields.some(
+        (field) =>
+          field.name === name &&
+          field.dataType === optionalEditorFields[name].dataType,
+      )
+    )
+      fields.add(name);
+  }
+  return fields;
 }
 
 export function driverPromotionForm(
@@ -156,6 +298,18 @@ export function driverPromotionForm(
       campaign?.exclusiveDistanceLimitMeters == null
         ? ''
         : String(campaign.exclusiveDistanceLimitMeters / 1000),
+    ...(campaign?.announceEnabled != null && {
+      announceEnabled: campaign.announceEnabled,
+    }),
+    ...(campaign?.notifyWinnerEnabled != null && {
+      notifyWinnerEnabled: campaign.notifyWinnerEnabled,
+    }),
+    ...(campaign?.reportFareThresholdMwk != null && {
+      reportFareThresholdMwk: String(campaign.reportFareThresholdMwk),
+    }),
+    ...(campaign?.reportAcceptanceMinutes != null && {
+      reportAcceptanceMinutes: String(campaign.reportAcceptanceMinutes),
+    }),
   };
 }
 
@@ -173,6 +327,10 @@ export function changeDriverPromotionKind(
         : '🚕'
       : form.icon,
     distanceKm: '',
+    announceEnabled: undefined,
+    notifyWinnerEnabled: undefined,
+    reportFareThresholdMwk: undefined,
+    reportAcceptanceMinutes: undefined,
   };
 }
 
@@ -180,7 +338,22 @@ export type DriverPromotionFieldErrors = Partial<
   Record<keyof DriverPromotionForm, string>
 >;
 
-export function validateDriverPromotion(form: DriverPromotionForm): {
+export function driverPromotionFormSafetyAction(
+  approved: DriverPromotionForm,
+  form: DriverPromotionForm,
+): DriverPromotionSafetyAction | undefined {
+  const changed = (
+    Object.keys({ ...approved, ...form }) as (keyof DriverPromotionForm)[]
+  ).filter((key) => approved[key] !== form[key]);
+  if (changed.length !== 1) return;
+  if (changed[0] === 'enabled' && !form.enabled) return 'stop';
+  if (changed[0] === 'pauseSettlement' && form.pauseSettlement) return 'hold';
+}
+
+export function validateDriverPromotion(
+  form: DriverPromotionForm,
+  fields: ReadonlySet<OptionalEditorField> = new Set(),
+): {
   errors: DriverPromotionFieldErrors;
   draft?: DriverPromotionDraft;
 } {
@@ -278,6 +451,20 @@ export function validateDriverPromotion(form: DriverPromotionForm): {
     }
   }
 
+  const reportValues = {
+    reportFareThresholdMwk: form.reportFareThresholdMwk?.trim(),
+    reportAcceptanceMinutes: form.reportAcceptanceMinutes?.trim(),
+  };
+  for (const name of [
+    'reportFareThresholdMwk',
+    'reportAcceptanceMinutes',
+  ] as const) {
+    const value = reportValues[name];
+    if (fields.has(name) && value !== undefined) {
+      const { key, dataType } = optionalEditorFields[name];
+      validate(name, key, dataType, value);
+    }
+  }
   if (Object.keys(errors).length) return { errors };
   return {
     errors,
@@ -299,13 +486,33 @@ export function validateDriverPromotion(form: DriverPromotionForm): {
       ...(form.kind === 'shortRidesChampion'
         ? { exclusiveDistanceLimitMeters: distanceMeters }
         : {}),
+      ...(fields.has('announceEnabled') &&
+        form.announceEnabled !== undefined && {
+          announceEnabled: form.announceEnabled,
+        }),
+      ...(fields.has('notifyWinnerEnabled') &&
+        form.notifyWinnerEnabled !== undefined && {
+          notifyWinnerEnabled: form.notifyWinnerEnabled,
+        }),
+      ...(fields.has('reportFareThresholdMwk') &&
+        reportValues.reportFareThresholdMwk && {
+          reportFareThresholdMwk: Number(reportValues.reportFareThresholdMwk),
+        }),
+      ...(fields.has('reportAcceptanceMinutes') &&
+        reportValues.reportAcceptanceMinutes && {
+          reportAcceptanceMinutes: Number(reportValues.reportAcceptanceMinutes),
+        }),
     },
   };
 }
 
 export interface DriverPromotionReview {
   loginSessionId: string | null;
-  draft: DriverPromotionDraft;
+  draft: Pick<
+    DriverPromotionDraft,
+    'kind' | 'title' | 'enabled' | 'pauseSettlement'
+  >;
+  safetyAction?: DriverPromotionSafetyAction;
   expectedRevisionId: string | null;
   preview: DriverPromotionPreview;
   recovery: DriverPromotionRecovery;
@@ -338,13 +545,23 @@ export function readDriverPromotionDraft(
       typeof form !== 'object' ||
       form === null ||
       !('kind' in form) ||
-      (form.kind !== 'shortRidesChampion' && form.kind !== 'mostRides')
+      typeof form.kind !== 'string' ||
+      !supportsDriverPromotionEditor(form.kind)
     )
       return undefined;
     const template = driverPromotionForm();
     for (const [field, defaultValue] of Object.entries(template)) {
       const read = Object.getOwnPropertyDescriptor(form, field);
       if (!read || typeof read.value !== typeof defaultValue) return undefined;
+    }
+    for (const [name, field] of Object.entries(optionalEditorFields)) {
+      const read = Object.getOwnPropertyDescriptor(form, name);
+      if (
+        read &&
+        typeof read.value !== (field.dataType === 'bool' ? 'boolean' : 'string')
+      ) {
+        return undefined;
+      }
     }
     const token =
       'token' in value && typeof value.token === 'string'
