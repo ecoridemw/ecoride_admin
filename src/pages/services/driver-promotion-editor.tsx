@@ -6,8 +6,11 @@ import {
   getUserFacingError,
   isStoredAdminLogin,
   previewDriverPromotion,
+  previewDriverPromotionSafetyAction,
   type DriverPromotionCampaign,
+  type DriverPromotionDefinition,
   type DriverPromotionKind,
+  type DriverPromotionSafetyAction,
 } from '../../api';
 import {
   DataSelector,
@@ -28,10 +31,16 @@ import {
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import {
   changeDriverPromotionKind,
+  canSetUpDriverPromotion,
+  driverPromotionEditorFields,
   driverPromotionForm,
+  driverPromotionFormSafetyAction,
   driverPromotionKinds,
   isDriverPromotionRevisionStale,
+  matchesDriverPromotionDefinition,
   readDriverPromotionDraft,
+  restoreDriverPromotionDraft,
+  supportsDriverPromotionEditor,
   validateDriverPromotion,
   writeDriverPromotionDraft,
   type DriverPromotionFieldErrors,
@@ -42,53 +51,113 @@ import { formatDate } from '../../utils/formatters';
 import { createRequestId } from '../../utils/request-id';
 
 const twoColumns = 'grid grid-cols-1 gap-2 text-xs sm:grid-cols-2';
-const kindOptions = Object.entries(driverPromotionKinds).map(
-  ([value, label]) => ({ value, label }),
-);
 const scopeOptions = [{ value: 'national', label: 'Nationwide' }];
 
 export default function DriverPromotionEditor({
   campaign,
+  initialKind,
+  preselected = false,
+  safetyAction,
   adminId,
   loginSessionId,
-  campaigns,
+  definitions,
+  creationKinds,
+  canEditCampaign,
   onClose,
   onReview,
   onRefresh,
 }: {
   campaign?: DriverPromotionCampaign;
+  initialKind: DriverPromotionKind;
+  preselected?: boolean;
+  safetyAction?: DriverPromotionSafetyAction;
   adminId: string;
   loginSessionId: string | null;
-  campaigns: DriverPromotionCampaign[];
+  definitions: DriverPromotionDefinition[];
+  creationKinds: DriverPromotionKind[];
+  canEditCampaign: boolean;
   onClose: () => void;
   onReview: (review: DriverPromotionReview) => void;
-  onRefresh: () => Promise<DriverPromotionCampaign[]>;
+  onRefresh: (kind: DriverPromotionKind) => Promise<{
+    definition?: DriverPromotionDefinition;
+    campaign?: DriverPromotionCampaign;
+  }>;
 }) {
   const titleId = useId();
   const dialog = useAdminDialog();
-  const recoveryKey = `ecoride_driver_promotion_draft:${adminId}:${campaign?.campaignId ?? 'create'}`;
-  const [initial] = useState(() => driverPromotionForm(campaign));
-  const currentRevision = (kind: DriverPromotionKind) =>
-    campaigns.find((candidate) => candidate.kind === kind && candidate.editable)
-      ?.revisionId ?? null;
-  const [recovery] = useState(() => readDriverPromotionDraft(recoveryKey));
-  const [form, setForm] = useState(recovery?.form ?? initial);
-  const [savedForm, setSavedForm] = useState(recovery?.form ?? initial);
-  const [expectedRevisionId, setExpectedRevisionId] = useState(() =>
-    recovery ? recovery.expectedRevisionId : currentRevision(initial.kind),
+  const draftScope = safetyAction
+    ? `safety:${initialKind}:${safetyAction}`
+    : (campaign?.campaignId ??
+      (preselected ? `create:${initialKind}` : 'create'));
+  const recoveryKey = `ecoride_driver_promotion_draft:${adminId}:${draftScope}`;
+  const definitionFor = (kind: DriverPromotionKind) =>
+    definitions.find((definition) => definition.kind === kind);
+  const [initial] = useState(() =>
+    changeDriverPromotionKind(driverPromotionForm(campaign), initialKind),
   );
+  const [approved, setApproved] = useState(initial);
+  const [recovery] = useState(() => {
+    if (safetyAction) return;
+    return restoreDriverPromotionDraft(
+      readDriverPromotionDraft(recoveryKey),
+      campaign,
+      campaign || preselected ? [initialKind] : creationKinds,
+    );
+  });
+  const [form, setForm] = useState({ ...initial, ...recovery?.form });
+  const [savedForm, setSavedForm] = useState(form);
+  const [reviewedRevisions, setReviewedRevisions] = useState(() => {
+    const revisions = new Map(
+      definitions.map(({ kind, currentRevisionId }) => [
+        kind,
+        currentRevisionId,
+      ]),
+    );
+    if (recovery)
+      revisions.set(recovery.form.kind, recovery.expectedRevisionId);
+    else if (campaign) revisions.set(campaign.kind, campaign.revisionId);
+    return revisions;
+  });
+  const expectedRevisionId = reviewedRevisions.get(form.kind) ?? null;
   const [fieldErrors, setFieldErrors] = useState<DriverPromotionFieldErrors>(
     {},
   );
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(recovery ? 'Local draft restored' : '');
   const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const [conflict, setConflict] = useState(false);
-  const selectedRevision = currentRevision(form.kind);
+  const [conflictedKinds, setConflictedKinds] = useState<
+    ReadonlySet<DriverPromotionKind>
+  >(new Set());
+  const definition = definitionFor(form.kind);
+  const extraFields = driverPromotionEditorFields(definition);
+  const kindOptions = definitions
+    .filter(
+      ({ kind }) =>
+        supportsDriverPromotionEditor(kind) &&
+        (creationKinds.includes(kind) || kind === form.kind),
+    )
+    .map(({ kind, displayName }) => ({ value: kind, label: displayName }));
+  const blocked =
+    !definition ||
+    (safetyAction
+      ? !definition.actions.includes(safetyAction)
+      : campaign
+        ? !canEditCampaign
+        : preselected
+          ? !canSetUpDriverPromotion(definition)
+          : !creationKinds.includes(form.kind));
   const stale =
-    conflict ||
-    isDriverPromotionRevisionStale(expectedRevisionId, selectedRevision);
+    conflictedKinds.has(form.kind) ||
+    Boolean(
+      definition &&
+      isDriverPromotionRevisionStale(
+        expectedRevisionId,
+        definition.currentRevisionId,
+      ),
+    );
+  const busy = submitting || refreshing;
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -150,8 +219,6 @@ export default function DriverPromotionEditor({
     }
     setForm(initial);
     setSavedForm(initial);
-    setExpectedRevisionId(currentRevision(initial.kind));
-    setConflict(false);
     setFieldErrors({});
     setError('');
     setNotice('');
@@ -162,13 +229,24 @@ export default function DriverPromotionEditor({
     if (
       request.current ||
       stale ||
+      blocked ||
       !isStoredAdminLogin(loginSessionId, adminId)
     )
       return;
-    const { draft, errors } = validateDriverPromotion(form);
+    const toggleAction = campaign
+      ? driverPromotionFormSafetyAction(approved, form)
+      : undefined;
+    const scopedAction =
+      safetyAction ??
+      (toggleAction && definition?.actions.includes(toggleAction)
+        ? toggleAction
+        : undefined);
+    const { draft, errors } = scopedAction
+      ? { draft: undefined, errors: {} }
+      : validateDriverPromotion(form, extraFields);
     setFieldErrors(errors);
     setError('');
-    if (!draft) {
+    if (!draft && !scopedAction) {
       const firstError = Object.keys(errors)[0];
       document.getElementById(`${titleId}-${firstError}`)?.focus();
       return;
@@ -178,20 +256,32 @@ export default function DriverPromotionEditor({
     request.current = controller;
     setSubmitting(true);
     try {
-      const preview = await previewDriverPromotion(
-        draft,
-        expectedRevisionId,
-        controller.signal,
-        {
-          adminLoginSessionId: loginSessionId,
-        },
-      );
+      const scope = { adminLoginSessionId: loginSessionId };
+      const preview = scopedAction
+        ? await previewDriverPromotionSafetyAction(
+            form.kind,
+            expectedRevisionId,
+            scopedAction,
+            controller.signal,
+            scope,
+          )
+        : draft &&
+          (await previewDriverPromotion(
+            draft,
+            expectedRevisionId,
+            controller.signal,
+            scope,
+          ));
       if (
+        !preview ||
         controller.signal.aborted ||
         !isStoredAdminLogin(loginSessionId, adminId)
       )
         return;
-      if (preview.validationError) {
+      if (preview.revisionId !== expectedRevisionId) {
+        setConflictedKinds((previous) => new Set(previous).add(form.kind));
+        void onRefresh(form.kind);
+      } else if (preview.validationError) {
         setError(preview.validationError);
       } else if (!preview.configChanges.length) {
         setNotice('No changes to stage');
@@ -200,7 +290,23 @@ export default function DriverPromotionEditor({
         if (recovery)
           onReview({
             loginSessionId,
-            draft,
+            safetyAction: scopedAction,
+            draft: scopedAction
+              ? {
+                  kind: form.kind,
+                  title:
+                    definition?.currentCampaignTitle ??
+                    campaign?.title ??
+                    definition?.displayName ??
+                    '',
+                  enabled:
+                    scopedAction !== 'stop' &&
+                    definition?.admissionStatus === 'enabled',
+                  pauseSettlement:
+                    scopedAction === 'hold' ||
+                    definition?.settlementStatus === 'held',
+                }
+              : draft!,
             preview,
             expectedRevisionId,
             recovery,
@@ -209,8 +315,8 @@ export default function DriverPromotionEditor({
     } catch (failure) {
       if (controller.signal.aborted) return;
       if (axios.isAxiosError(failure) && failure.response?.status === 409) {
-        setConflict(true);
-        void onRefresh();
+        setConflictedKinds((previous) => new Set(previous).add(form.kind));
+        void onRefresh(form.kind);
       }
       setError(
         getUserFacingError(
@@ -225,6 +331,7 @@ export default function DriverPromotionEditor({
   };
 
   const refreshForm = async () => {
+    if (request.current) return;
     if (
       !(await dialog.confirm(
         'Load the latest campaign rules into the editor? You can save your current draft first.',
@@ -235,25 +342,49 @@ export default function DriverPromotionEditor({
       ))
     )
       return;
-    const current = await onRefresh();
-    const latest = current.find(
-      (candidate) => candidate.kind === form.kind && candidate.editable,
-    );
-    if (campaign && latest?.campaignId !== campaign.campaignId) {
-      setError(
-        'This campaign can no longer be edited. Your local draft is still available.',
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setRefreshing(true);
+    try {
+      const { definition: latestDefinition, campaign: latest } =
+        await onRefresh(form.kind);
+      if (
+        controller.signal.aborted ||
+        !isStoredAdminLogin(loginSessionId, adminId)
+      )
+        return;
+      if (
+        !latestDefinition ||
+        (campaign &&
+          (!latest ||
+            latest.campaignId !== campaign.campaignId ||
+            !matchesDriverPromotionDefinition(latestDefinition, latest)))
+      ) {
+        setError(
+          'This campaign can no longer be edited. Your local draft is still available.',
+        );
+        return;
+      }
+      const next = campaign
+        ? driverPromotionForm(latest)
+        : changeDriverPromotionKind(initial, form.kind);
+      setForm(next);
+      setApproved(next);
+      setSavedForm(next);
+      setReviewedRevisions((previous) =>
+        new Map(previous).set(form.kind, latestDefinition.currentRevisionId),
       );
-      return;
+      setConflictedKinds(
+        (previous) =>
+          new Set([...previous].filter((kind) => kind !== form.kind)),
+      );
+      setFieldErrors({});
+      setError('');
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setRefreshing(false);
     }
-    const next = campaign
-      ? driverPromotionForm(latest)
-      : changeDriverPromotionKind(initial, form.kind);
-    setForm(next);
-    setSavedForm(next);
-    setExpectedRevisionId(latest?.revisionId ?? null);
-    setConflict(false);
-    setFieldErrors({});
-    setError('');
   };
 
   const change = (key: keyof DriverPromotionForm, value: string | boolean) => {
@@ -290,7 +421,9 @@ export default function DriverPromotionEditor({
       | 'minimumCompletedRides'
       | 'distanceKm'
       | 'rewardAmount'
-      | 'budgetAmount',
+      | 'budgetAmount'
+      | 'reportFareThresholdMwk'
+      | 'reportAcceptanceMinutes',
     type = 'text',
     step?: string,
   ) => (
@@ -302,7 +435,7 @@ export default function DriverPromotionEditor({
         {...fieldProps(key)}
         type={type}
         step={step}
-        value={form[key]}
+        value={form[key] ?? ''}
         className="input-promotion"
         onChange={(event) => change(key, event.target.value)}
         disabled={key === 'campaignId' && Boolean(campaign)}
@@ -328,14 +461,18 @@ export default function DriverPromotionEditor({
     </div>
   );
 
-  const heading = campaign
-    ? 'Edit Driver Promotion'
-    : 'Create New Driver Promotion';
+  const heading = safetyAction
+    ? safetyAction === 'stop'
+      ? 'Stop Campaign Admission'
+      : 'Hold Campaign Settlement'
+    : campaign
+      ? 'Edit Driver Promotion'
+      : 'Create New Driver Promotion';
   return (
     <AdminSidePanel
       labelledBy={titleId}
       onClose={() => void close()}
-      closeDisabled={submitting}
+      closeDisabled={busy}
       size="lg"
     >
       <div className="relative flex w-full flex-col bg-card px-4 pt-4 min-h-full">
@@ -363,147 +500,217 @@ export default function DriverPromotionEditor({
           onSubmit={(event) => void submit(event)}
         >
           {error && <InlineNotice tone="error">{error}</InlineNotice>}
+          {blocked && (
+            <InlineNotice tone="warning">
+              This campaign action is unavailable. Any local draft remains
+              available.
+            </InlineNotice>
+          )}
           {stale && (
             <InlineNotice
               tone="warning"
-              action={{
-                label: 'Load current rules',
-                onClick: () => void refreshForm(),
-              }}
+              action={
+                busy
+                  ? undefined
+                  : {
+                      label: 'Load current rules',
+                      onClick: () => void refreshForm(),
+                    }
+              }
             >
               This campaign revision changed. Save your draft if needed, then
               load the current rules before staging.
             </InlineNotice>
           )}
-          <fieldset
-            disabled={submitting}
-            className="min-w-0 flex-1 space-y-3"
-          >
-            <div className={twoColumns}>
-              {field('Campaign ID', 'campaignId')}
-              {field('Icon', 'icon')}
-            </div>
-            {field('Title', 'title')}
-            <Field
-              id={fieldProps('description').id}
-              label="Description"
-            >
-              <TextAreaControl
-                {...fieldProps('description')}
-                value={form.description}
-                onChange={(event) => change('description', event.target.value)}
-                rows={2}
-                className="input-promotion"
-              />
-              {fieldError('description')}
-            </Field>
-            <div className={twoColumns}>
-              <Field label="Campaign type">
-                <DataSelector
-                  ariaLabel="Campaign type"
-                  options={kindOptions}
-                  value={form.kind}
-                  disabled={Boolean(campaign)}
-                  onChange={(kind) => {
-                    if (kind !== 'shortRidesChampion' && kind !== 'mostRides')
-                      return;
-                    setForm((previous) =>
-                      changeDriverPromotionKind(previous, kind),
-                    );
-                    setExpectedRevisionId(currentRevision(kind));
-                    setConflict(false);
-                    setFieldErrors({});
-                  }}
-                />
-              </Field>
-              <Field label="Eligibility scope">
-                <DataSelector
-                  ariaLabel="Eligibility scope"
-                  options={scopeOptions}
-                  value="national"
-                  disabled
-                  onChange={() => undefined}
-                />
-              </Field>
-            </div>
-            <div className={twoColumns}>
-              {dateField('Start date', 'startsOn', 'date')}
-              {dateField('End date', 'endsOn', 'date')}
-            </div>
-            <div className={twoColumns}>
-              {dateField(
-                'Counting cutoff (Blantyre time)',
-                'cutoffLocalTime',
-                'time',
-              )}
-              {dateField(
-                'Payment time (Blantyre time)',
-                'paymentLocalTime',
-                'time',
-              )}
-            </div>
-            <div className={twoColumns}>
-              {field(
-                'Minimum completed rides',
-                'minimumCompletedRides',
-                'number',
-                '1',
-              )}
-              {form.kind === 'shortRidesChampion' &&
-                field(
-                  'Trip distance under (km)',
-                  'distanceKm',
-                  'number',
-                  '0.001',
-                )}
-            </div>
-            <div className={twoColumns}>
-              {field('Daily prize (MWK)', 'rewardAmount', 'number', '1')}
-              {field('Campaign budget (MWK)', 'budgetAmount', 'number', '1')}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Ties are decided by who reaches the final qualifying count first.
+          {safetyAction ? (
+            <p className="flex-1 text-xs text-foreground">
+              {safetyAction === 'stop'
+                ? 'Stop admitting rides to'
+                : 'Pause settlement for'}{' '}
+              {definition?.currentCampaignTitle ??
+                definition?.displayName ??
+                'this campaign'}
+              .
             </p>
-            <div className={twoColumns}>
-              <label className="flex items-center gap-2">
-                <InputControl
-                  type="checkbox"
-                  checked={form.enabled}
-                  onChange={(event) => change('enabled', event.target.checked)}
-                />
-                Enable campaign admission
-              </label>
-              <label className="flex items-center gap-2">
-                <InputControl
-                  type="checkbox"
-                  checked={form.pauseSettlement}
+          ) : (
+            <fieldset
+              disabled={busy || blocked}
+              className="min-w-0 flex-1 space-y-3"
+            >
+              <div className={twoColumns}>
+                {field('Campaign ID', 'campaignId')}
+                {field('Icon', 'icon')}
+              </div>
+              {field('Title', 'title')}
+              <Field
+                id={fieldProps('description').id}
+                label="Description"
+              >
+                <TextAreaControl
+                  {...fieldProps('description')}
+                  value={form.description}
                   onChange={(event) =>
-                    change('pauseSettlement', event.target.checked)
+                    change('description', event.target.value)
                   }
+                  rows={2}
+                  className="input-promotion"
                 />
-                Pause settlement
-              </label>
-            </div>
-          </fieldset>
+                {fieldError('description')}
+              </Field>
+              <div className={twoColumns}>
+                <Field label="Campaign type">
+                  <DataSelector
+                    ariaLabel="Campaign type"
+                    options={kindOptions}
+                    value={form.kind}
+                    disabled={Boolean(campaign) || preselected}
+                    onChange={(kind) => {
+                      if (
+                        !supportsDriverPromotionEditor(kind) ||
+                        !creationKinds.includes(kind)
+                      )
+                        return;
+                      setForm((previous) =>
+                        changeDriverPromotionKind(previous, kind),
+                      );
+                      setFieldErrors({});
+                    }}
+                  />
+                </Field>
+                <Field label="Eligibility scope">
+                  <DataSelector
+                    ariaLabel="Eligibility scope"
+                    options={scopeOptions}
+                    value="national"
+                    disabled
+                    onChange={() => undefined}
+                  />
+                </Field>
+              </div>
+              <div className={twoColumns}>
+                {dateField('Start date', 'startsOn', 'date')}
+                {dateField('End date', 'endsOn', 'date')}
+              </div>
+              <div className={twoColumns}>
+                {dateField(
+                  'Counting cutoff (Blantyre time)',
+                  'cutoffLocalTime',
+                  'time',
+                )}
+                {dateField(
+                  'Payment time (Blantyre time)',
+                  'paymentLocalTime',
+                  'time',
+                )}
+              </div>
+              <div className={twoColumns}>
+                {field(
+                  'Minimum completed rides',
+                  'minimumCompletedRides',
+                  'number',
+                  '1',
+                )}
+                {form.kind === 'shortRidesChampion' &&
+                  field(
+                    'Trip distance under (km)',
+                    'distanceKm',
+                    'number',
+                    '0.001',
+                  )}
+              </div>
+              <div className={twoColumns}>
+                {field('Daily prize (MWK)', 'rewardAmount', 'number', '1')}
+                {field('Campaign budget (MWK)', 'budgetAmount', 'number', '1')}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Ties are decided by who reaches the final qualifying count
+                first.
+              </p>
+              <div className={twoColumns}>
+                <label className="flex items-center gap-2">
+                  <InputControl
+                    type="checkbox"
+                    checked={form.enabled}
+                    onChange={(event) =>
+                      change('enabled', event.target.checked)
+                    }
+                  />
+                  Enable campaign admission
+                </label>
+                <label className="flex items-center gap-2">
+                  <InputControl
+                    type="checkbox"
+                    checked={form.pauseSettlement}
+                    onChange={(event) =>
+                      change('pauseSettlement', event.target.checked)
+                    }
+                  />
+                  Pause settlement
+                </label>
+              </div>
+              {extraFields.size > 0 && (
+                <div className={`${twoColumns} border-t border-border pt-3`}>
+                  {extraFields.has('announceEnabled') && (
+                    <label className="flex items-center gap-2">
+                      <InputControl
+                        type="checkbox"
+                        checked={form.announceEnabled ?? false}
+                        onChange={(event) =>
+                          change('announceEnabled', event.target.checked)
+                        }
+                      />
+                      Advance notice enabled
+                    </label>
+                  )}
+                  {extraFields.has('notifyWinnerEnabled') && (
+                    <label className="flex items-center gap-2">
+                      <InputControl
+                        type="checkbox"
+                        checked={form.notifyWinnerEnabled ?? false}
+                        onChange={(event) =>
+                          change('notifyWinnerEnabled', event.target.checked)
+                        }
+                      />
+                      Winner notification enabled
+                    </label>
+                  )}
+                  {extraFields.has('reportFareThresholdMwk') &&
+                    field(
+                      'Reporting fare threshold (MWK)',
+                      'reportFareThresholdMwk',
+                      'number',
+                      'any',
+                    )}
+                  {extraFields.has('reportAcceptanceMinutes') &&
+                    field(
+                      'Reporting acceptance window (minutes)',
+                      'reportAcceptanceMinutes',
+                      'number',
+                      '1',
+                    )}
+                </div>
+              )}
+            </fieldset>
+          )}
           <div
             className={`${PANEL_BOTTOM_STYLE} !mt-auto max-sm:flex-col max-sm:items-stretch`}
           >
             <div className="flex items-center gap-2 max-sm:flex-wrap">
-              {(!campaign || stale) && (
+              {!safetyAction && (!campaign || stale || blocked) && (
                 <button
                   type="button"
                   className="btn-secondary px-3 py-1.5 text-xs"
-                  disabled={submitting}
+                  disabled={busy}
                   onClick={saveDraft}
                 >
                   Save Draft
                 </button>
               )}
-              {!campaign && (
+              {!safetyAction && !campaign && (
                 <button
                   type="button"
                   className="btn-secondary px-3 py-1.5 text-xs text-red-600 hover:text-red-700"
-                  disabled={submitting}
+                  disabled={busy}
                   onClick={() => void clearDraft()}
                 >
                   Clear Form
@@ -515,20 +722,22 @@ export default function DriverPromotionEditor({
                 type="button"
                 onClick={() => void close()}
                 className="btn-secondary"
-                disabled={submitting}
+                disabled={busy}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 className="btn-green"
-                disabled={submitting || stale}
+                disabled={busy || stale || blocked}
               >
                 {submitting
                   ? 'Validating…'
-                  : campaign
-                    ? 'Save Changes'
-                    : heading}
+                  : safetyAction
+                    ? 'Review Change'
+                    : campaign
+                      ? 'Save Changes'
+                      : heading}
               </button>
             </div>
           </div>

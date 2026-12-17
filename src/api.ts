@@ -7013,6 +7013,10 @@ export interface DriverPromotionCampaign {
   editable: boolean;
   enabled: boolean;
   pauseSettlement: boolean;
+  announceEnabled?: boolean | null;
+  notifyWinnerEnabled?: boolean | null;
+  reportFareThresholdMwk?: number | null;
+  reportAcceptanceMinutes?: number | null;
 }
 
 export interface DriverPromotionDraft {
@@ -7031,7 +7035,13 @@ export interface DriverPromotionDraft {
   rewardAmount: number;
   budgetAmount: number;
   exclusiveDistanceLimitMeters?: number;
+  announceEnabled?: boolean;
+  notifyWinnerEnabled?: boolean;
+  reportFareThresholdMwk?: number;
+  reportAcceptanceMinutes?: number;
 }
+
+export type DriverPromotionSafetyAction = 'stop' | 'hold';
 
 export interface DriverPromotionPreview {
   configChanges: PendingSystemConfigurationChange[];
@@ -7068,6 +7078,21 @@ export async function getDriverPromotionCampaigns(
     signal,
     ...scope,
   });
+  return response.data;
+}
+
+export async function previewDriverPromotionSafetyAction(
+  kind: DriverPromotionKind,
+  expectedRevisionId: string | null,
+  action: DriverPromotionSafetyAction,
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<DriverPromotionPreview> {
+  const response = await api.post<DriverPromotionPreview>(
+    '/admin/driver-promotions/safety-preview',
+    { kind, expectedRevisionId, action },
+    { signal, ...scope },
+  );
   return response.data;
 }
 
