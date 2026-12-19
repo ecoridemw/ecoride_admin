@@ -639,3 +639,19 @@ export function mergeAdminDriverTrackingEvent(
 function parseRouteSource(value: unknown): 'live' | 'booked' | null {
   return value === 'live' || value === 'booked' ? value : null;
 }
+
+export function formatLocationAge(
+  timestamp: string | null | undefined,
+  now: number,
+): string {
+  if (!timestamp) return 'Timestamp unavailable';
+  const ageSeconds = Math.max(
+    0,
+    Math.floor((now - Date.parse(timestamp)) / 1_000),
+  );
+  if (!Number.isFinite(ageSeconds)) return 'Timestamp unavailable';
+  if (ageSeconds < 60) return `${ageSeconds}s ago`;
+  const ageMinutes = Math.floor(ageSeconds / 60);
+  if (ageMinutes < 60) return `${ageMinutes}m ago`;
+  return `${Math.floor(ageMinutes / 60)}h ${ageMinutes % 60}m ago`;
+}
