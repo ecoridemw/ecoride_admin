@@ -448,7 +448,10 @@ function RideList({
   );
 }
 
-type Props = { cityOptions: SelectorMenuOption[] };
+type Props = {
+  cityOptions: SelectorMenuOption[];
+  onCount: (count: number | undefined) => void;
+};
 export function LiveRides(props: Props) {
   const { user } = useAuth();
   const [visible, setVisible] = useState(
@@ -469,7 +472,7 @@ export function LiveRides(props: Props) {
   );
 }
 
-function LivePage({ cityOptions, visible }: Props & { visible: boolean }) {
+function LivePage({ cityOptions, visible, onCount }: Props & { visible: boolean }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(LIVE_RIDES_PAGE_SIZE);
   const [status, setStatus] = useState('');
@@ -482,6 +485,11 @@ function LivePage({ cityOptions, visible }: Props & { visible: boolean }) {
     enabled: visible,
   });
   const { data, isError, isFetching } = query;
+  const total = visible && !isError && !status ? data?.totalCount : undefined;
+  useEffect(() => {
+    onCount(total);
+    return () => onCount(undefined);
+  }, [onCount, total]);
   const lastPage = Math.max(1, data?.totalPages ?? page);
   if (page > lastPage) setPage(lastPage);
   const refresh = () => void query.refetch();

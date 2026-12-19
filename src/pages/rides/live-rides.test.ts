@@ -1,3 +1,4 @@
+import { reportingParams } from './live-dispatch-query';
 import { describe, expect, it } from 'vitest';
 import {
   formatLocationAge,
@@ -38,6 +39,15 @@ const activeRide = {
 };
 
 describe('Live rides', () => {
+  it('leaves live mode without changing the previous history entry or Activity search', () => {
+    const current = new URLSearchParams(
+      'view=live-dispatches&scope=normal&liveMode=rides&search=Alice',
+    );
+    const activity = reportingParams(current, 'activity');
+    expect(activity.get('search')).toBe('Alice');
+    expect(activity.has('liveMode')).toBe(false);
+    expect(current.get('liveMode')).toBe('rides');
+  });
   it('requests one bounded normal page for only the five live statuses', () => {
     const statuses = [
       'accepted',
