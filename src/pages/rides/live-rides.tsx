@@ -136,10 +136,13 @@ function Tracking({
   }, [mismatch, onMismatch]);
   if (!verified || tracking.isLoading || mismatch)
     return (
-      <DataState
-        kind="loading"
-        label="Checking driver assignment…"
-      />
+      // Reserve the map and controls while the phone scrolls to this selection.
+      <div className="min-h-[34rem] xl:min-h-0">
+        <DataState
+          kind="loading"
+          label="Checking driver assignment…"
+        />
+      </div>
     );
   if (tracking.error || !snapshot)
     return (
@@ -280,7 +283,7 @@ function RideList({
   }, [selection, selected, mismatch, visible]);
   useEffect(() => {
     if (selection && window.matchMedia('(max-width: 1279px)').matches)
-      panel.current?.scrollIntoView({ block: 'nearest' });
+      panel.current?.scrollIntoView({ block: 'start' });
   }, [selection]);
   function row(ride: AdminLiveRide, mobile: boolean) {
     const { label, tone } = getRideStatusPresentation(ride.status);
