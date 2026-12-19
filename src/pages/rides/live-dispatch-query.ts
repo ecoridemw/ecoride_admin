@@ -125,6 +125,7 @@ export function reportingParams(
 ) {
   const next = new URLSearchParams(current);
   next.delete('bookingId');
+  if (view !== 'live-dispatches') next.delete('liveMode');
   if (view === 'activity') next.delete('view');
   else next.set('view', view);
   if (view === 'live-dispatches') next.set('scope', 'normal');

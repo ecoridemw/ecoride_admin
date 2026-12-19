@@ -54,6 +54,8 @@ import {
   RideLiveStatusCell,
 } from '../../components/ride-live-status-cell';
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { isCorporatePortal } from '../../config/portal-scope';
+import { LiveRides } from './live-rides';
 import { Dispatching, useDispatchBadge, useLiveDispatches } from './live-dispatches';
 import { reportingParams, reportingView } from './live-dispatch-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -2725,11 +2727,15 @@ export default function RidesActivityPage() {
     canApproveBookings,
   );
   const showLive = activityView === 'live-dispatches';
-  const dispatches = useLiveDispatches(showLive);
+  const canTrack = showLive && canCompleteRides && !isCorporatePortal;
+  const showLiveRides = canTrack && searchParams.get('liveMode') === 'rides';
+  const showDispatches = showLive && !showLiveRides;
+  const dispatches = useLiveDispatches(showDispatches);
   const dispatchCount = useDispatchBadge(
     canCompleteRides && scope === 'normal',
-    showLive ? dispatches.query : undefined,
+    showDispatches ? dispatches.query : undefined,
   );
+  const [liveRideCount, setLiveRideCount] = useState<number>();
   const [funnelStage, setFunnelStage] = useState('all');
   const [scheduleFilter, setScheduleFilter] = useState<
     'all' | 'instant' | 'scheduled'
@@ -3425,7 +3431,9 @@ export default function RidesActivityPage() {
         }
         subtitle={
           showLive
-            ? 'Rides being currently dispatched'
+            ? canTrack
+              ? 'Rides currently being dispatched or tracked'
+              : 'Rides being currently dispatched'
             : showPending
             ? 'Ride bookings with a special reward, waiting for a super administrator.'
             : showFunnel
@@ -3433,6 +3441,31 @@ export default function RidesActivityPage() {
               : 'Ride requests and estimates in the selected Malawi business period.'
         }
       />
+
+      {canTrack && (
+        <ClickableSelectorTab
+          ariaLabel="Live dispatch views"
+          activeValue={showLiveRides ? 'rides' : 'dispatch'}
+          items={[
+            {
+              value: 'dispatch',
+              label: dispatchCount == null ? 'Dispatching' : `Dispatching (${dispatchCount})`,
+            },
+            {
+              value: 'rides',
+              label: liveRideCount == null ? 'Live rides' : `Live rides (${liveRideCount})`,
+            },
+          ]}
+          onChange={(mode) => {
+            if ((mode === 'rides') === showLiveRides) return;
+            const next = reportingParams(searchParams, 'live-dispatches');
+            if (mode === 'rides') next.set('liveMode', mode);
+            else next.delete('liveMode');
+            setSearchParams(next);
+            setExpandedActivityId(null);
+          }}
+        />
+      )}
 
       {deletionNotice ? (
         <InlineNotice tone="success">{deletionNotice}</InlineNotice>
@@ -3451,7 +3484,9 @@ export default function RidesActivityPage() {
         <InlineNotice tone="error">{trackingError}</InlineNotice>
       )}
 
-      {showLive ? (
+      {showLiveRides ? (
+        <LiveRides cityOptions={cityOptions} onCount={setLiveRideCount} />
+      ) : showLive ? (
         <Dispatching
           state={dispatches}
           cityOptions={cityOptions}
