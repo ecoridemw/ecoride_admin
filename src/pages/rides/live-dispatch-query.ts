@@ -19,6 +19,42 @@ export const initialDispatchFilters: DispatchFilters = {
   offerState: 'all',
 };
 
+export type QueueState = {
+  filters: DispatchFilters;
+  selectedId?: string | null;
+};
+
+export function clampQueue(state: QueueState, totalPages: number): QueueState {
+  const page = Math.max(1, totalPages);
+  if (state.filters.page <= page) return state;
+  return { ...state, filters: { ...state.filters, page } };
+}
+
+export const badgeParams = dispatchQuery({
+  ...initialDispatchFilters,
+  pageSize: 1,
+});
+
+type BadgeSource = {
+  isError: boolean;
+  data?: { liveDispatch: { scopeCount: number } };
+};
+
+export function shouldPollBadge(enabled: boolean, active?: BadgeSource) {
+  return enabled && !active;
+}
+
+export function dispatchBadge(
+  enabled: boolean,
+  active: BadgeSource | undefined,
+  badge: BadgeSource,
+) {
+  const source = active ?? badge;
+  return enabled && !source.isError
+    ? source.data?.liveDispatch.scopeCount
+    : undefined;
+}
+
 export function dispatchQuery({
   page,
   pageSize,

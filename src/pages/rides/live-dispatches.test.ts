@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { AdminRideActivityResponse } from '../../api';
 import {
   activeOffers,
+  badgeParams,
+  shouldPollBadge,
+  dispatchBadge,
+  clampQueue,
   dispatchAge,
   dispatchQuery,
   initialDispatchFilters,
@@ -35,6 +39,43 @@ const empty: AdminRideActivityResponse = {
 };
 
 describe('Live dispatches', () => {
+  it('polls a one-row unfiltered badge on first Activity visit and resumes after leaving Live', () => {
+    expect(badgeParams).toEqual(
+      dispatchQuery({ ...initialDispatchFilters, pageSize: 1 }),
+    );
+    const badge = { isError: false, data: { liveDispatch: { scopeCount: 3 } } };
+    const live = { isError: false, data: { liveDispatch: { scopeCount: 8 } } };
+    expect(shouldPollBadge(true)).toBe(true);
+    expect(dispatchBadge(true, undefined, badge)).toBe(3);
+    expect(shouldPollBadge(true, live)).toBe(false);
+    expect(dispatchBadge(true, live, badge)).toBe(8);
+    expect(shouldPollBadge(true, undefined)).toBe(true);
+    expect(
+      dispatchBadge(true, undefined, {
+        ...badge,
+        data: { liveDispatch: { scopeCount: 0 } },
+      }),
+    ).toBe(0);
+    expect(shouldPollBadge(false)).toBe(false);
+    expect(dispatchBadge(false, undefined, badge)).toBeUndefined();
+    expect(
+      dispatchBadge(true, { ...live, isError: true }, badge),
+    ).toBeUndefined();
+    expect(
+      dispatchBadge(true, undefined, { ...badge, isError: true }),
+    ).toBeUndefined();
+  });
+  it('keeps the selected ride while fetching the replacement for a removed last page', () => {
+    const queue = {
+      filters: { ...initialDispatchFilters, page: 2 },
+      selectedId: 'assigned',
+    };
+    const clamped = clampQueue(queue, 1);
+    expect(clamped.filters.page).toBe(1);
+    expect(clamped.selectedId).toBe('assigned');
+    expect(clampQueue(clamped, 1)).toBe(clamped);
+    expect(clampQueue({ ...queue, selectedId: null }, 0).selectedId).toBeNull();
+  });
   it('requests only requested normal rides independently of Activity dates, filters and sort', () => {
     expect(
       dispatchQuery({

@@ -1,4 +1,11 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import Refresh from '@mui/icons-material/Refresh';
@@ -36,16 +43,24 @@ import {
 } from '../../utils/formatters';
 import { getRideStatusPresentation } from '../../utils/ride-status';
 import {
+  badgeParams,
+  clampQueue,
+  dispatchBadge,
   dispatchAge,
   activeOffers,
   dispatchQuery,
   initialDispatchFilters,
   liveSnapshot,
+  shouldPollBadge,
+  type QueueState,
   type DispatchFilters,
 } from './live-dispatch-query';
 
 export function useLiveDispatches(enabled: boolean) {
-  const [filters, setFilters] = useState(initialDispatchFilters);
+  const [queue, setQueue] = useState<QueueState>({
+    filters: initialDispatchFilters,
+  });
+  const { filters, selectedId } = queue;
   const params = dispatchQuery(filters);
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.list(params),
@@ -58,10 +73,38 @@ export function useLiveDispatches(enabled: boolean) {
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: 'always',
   });
-  const lastPage = Math.max(1, query.data?.totalPages ?? filters.page);
-  if (enabled && filters.page > lastPage)
-    setFilters({ ...filters, page: lastPage });
-  return { filters, setFilters, query };
+  if (enabled && query.data) {
+    const next = clampQueue(queue, query.data.totalPages);
+    if (next !== queue) setQueue(next);
+  }
+  const update = (change: Partial<DispatchFilters>) =>
+    setQueue((current) => ({
+      filters: { ...current.filters, page: 1, ...change },
+    }));
+  const select = useCallback(
+    (id: string | null) =>
+      setQueue((current) => ({ ...current, selectedId: id })),
+    [],
+  );
+  return { filters, update, query, selectedId, select };
+}
+
+export function useDispatchBadge(
+  enabled: boolean,
+  active?: ReturnType<typeof useLiveDispatches>['query'],
+) {
+  const badge = useQuery({
+    queryKey: adminQueryKeys.rideActivity.list(badgeParams),
+    queryFn: async ({ signal }) =>
+      liveSnapshot(await getRideActivity(badgeParams, signal)),
+    enabled: shouldPollBadge(enabled, active),
+    staleTime: 0,
+    retry: false,
+    refetchInterval: adminPollingTiers.frequent,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+  });
+  return dispatchBadge(enabled, active, badge);
 }
 
 type Snapshot = ReturnType<typeof liveSnapshot>;
@@ -251,6 +294,7 @@ function Selected({
 }
 
 function Queue({
+  state: { selectedId, select },
   data,
   actions,
   renderDetails,
@@ -269,15 +313,17 @@ function Queue({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const [selectedId, select] = useState<string | null>();
   const initialId = data.items[0]?.ride.id;
-  if (split && selectedId === undefined && initialId) select(initialId);
   const selected = data.items.find((item) => item.ride.id === selectedId)?.ride;
   const departed = split
     ? selectedId !== undefined && !selected
     : expandedId !== null &&
       !data.items.some((item) => item.ride.id === expandedId);
-  if (split && departed && selectedId) select(null);
+  useEffect(() => {
+    if (!split) return;
+    if (selectedId === undefined && initialId) select(initialId);
+    else if (departed && selectedId) select(null);
+  }, [split, selectedId, initialId, departed, select]);
   useEffect(() => {
     if (departed && document.activeElement === document.body)
       surface.current?.focus();
@@ -492,13 +538,11 @@ function Queue({
 }
 
 export function Dispatching(props: Props) {
-  const { query, filters, setFilters } = props.state;
+  const { query, filters, update } = props.state;
   const { data, isError, isFetching } = query;
   const summary = data?.liveDispatch;
   const offerMenu = useDropdownMenu();
   const cityMenu = useDropdownMenu();
-  const update = (change: Partial<DispatchFilters>) =>
-    setFilters((current) => ({ ...current, page: 1, ...change }));
   const refresh = () => void query.refetch();
   return (
     <>
@@ -580,7 +624,7 @@ export function Dispatching(props: Props) {
             <button
               className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground"
               onClick={() =>
-                setFilters({
+                update({
                   ...initialDispatchFilters,
                   pageSize: filters.pageSize,
                 })

@@ -54,7 +54,7 @@ import {
   RideLiveStatusCell,
 } from '../../components/ride-live-status-cell';
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Dispatching, useLiveDispatches } from './live-dispatches';
+import { Dispatching, useDispatchBadge, useLiveDispatches } from './live-dispatches';
 import { reportingParams, reportingView } from './live-dispatch-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -2726,6 +2726,10 @@ export default function RidesActivityPage() {
   );
   const showLive = activityView === 'live-dispatches';
   const dispatches = useLiveDispatches(showLive);
+  const dispatchCount = useDispatchBadge(
+    canCompleteRides && scope === 'normal',
+    showLive ? dispatches.query : undefined,
+  );
   const [funnelStage, setFunnelStage] = useState('all');
   const [scheduleFilter, setScheduleFilter] = useState<
     'all' | 'instant' | 'scheduled'
@@ -3351,7 +3355,7 @@ export default function RidesActivityPage() {
                 ? [{
                     value: 'live-dispatches' as const,
                     label: 'Live dispatches',
-                    count: dispatches.query.data?.liveDispatch.scopeCount,
+                    count: dispatchCount,
                   }]
                 : []),
               { value: 'funnel', label: 'Request funnel' },
