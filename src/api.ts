@@ -3142,6 +3142,8 @@ export type AdminLiveRide = {
   lastAssignedDriverId: string | null;
   lastAssignedDriverName: string | null;
   dispatchOffers: AdminRideDispatchOffer[];
+  dispatchStartedAt?: string | null;
+  dispatchGeneration?: number | null;
   status: LiveRideStatus | string;
   completionOutcome: 'completed' | 'ended_early' | string | null;
   rideType: string;
@@ -3406,7 +3408,18 @@ export type AdminRideActivityMetrics = {
   conversionRatePercent: number | null;
 };
 
+export type LiveDispatchSummary = {
+  observedAtUtc: string;
+  scopeCount: number;
+  withActiveOffers: number;
+  withoutActiveOffers: number;
+  neverOffered: number;
+  activeOfferCount: number;
+  oldestDispatchAtUtc: string | null;
+};
+
 export type AdminRideActivityResponse = {
+  liveDispatch?: LiveDispatchSummary | null;
   items: AdminRideActivityItem[];
   metrics: AdminRideActivityMetrics;
   totalCount: number;
@@ -3416,6 +3429,8 @@ export type AdminRideActivityResponse = {
 };
 
 export type GetRideActivityQuery = {
+  liveDispatches?: boolean;
+  offerState?: 'all' | 'active' | 'inactive' | 'none';
   activityType?: 'all' | 'ride' | 'estimate';
   funnelStage?: string;
   schedule?: 'all' | 'instant' | 'scheduled';
@@ -3930,6 +3945,10 @@ export async function getRideActivity(
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
   params.set('scope', scope);
+  if (query.liveDispatches) {
+    params.set('liveDispatches', 'true');
+    if (query.offerState) params.set('offerState', query.offerState);
+  }
   if (query.activityType && query.activityType !== 'all')
     params.set('activityType', query.activityType);
   if (query.toExclusive) params.set('toExclusive', 'true');

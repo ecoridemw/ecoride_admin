@@ -54,6 +54,8 @@ import {
   RideLiveStatusCell,
 } from '../../components/ride-live-status-cell';
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Dispatching, useLiveDispatches } from './live-dispatches';
+import { reportingParams, reportingView } from './live-dispatch-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { setSelectedRiderId } from '../../utils/common-functions';
@@ -2716,20 +2718,14 @@ export default function RidesActivityPage() {
     from: '',
     to: '',
   });
-  const [activityView, setActivityView] = useState<
-    'activity' | 'funnel' | 'pending-bookings'
-  >(() =>
-    searchParams.get('view') === 'pending-bookings'
-      ? 'pending-bookings'
-      : 'activity',
+  const activityView = reportingView(
+    searchParams.get('view'),
+    scope === 'normal',
+    canCompleteRides,
+    canApproveBookings,
   );
-  // An approval link opened on this page selects the Pending Ride Bookings tab.
-  const urlView = searchParams.get('view');
-  const [seenUrlView, setSeenUrlView] = useState(urlView);
-  if (urlView !== seenUrlView) {
-    setSeenUrlView(urlView);
-    if (urlView === 'pending-bookings') setActivityView('pending-bookings');
-  }
+  const showLive = activityView === 'live-dispatches';
+  const dispatches = useLiveDispatches(showLive);
   const [funnelStage, setFunnelStage] = useState('all');
   const [scheduleFilter, setScheduleFilter] = useState<
     'all' | 'instant' | 'scheduled'
@@ -2901,7 +2897,7 @@ export default function RidesActivityPage() {
         signal,
       ),
     enabled:
-      !bounds.error && !showPending && (!showFunnel || funnelQuery.isSuccess),
+      !bounds.error && !showLive && !showPending && (!showFunnel || funnelQuery.isSuccess),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -2928,7 +2924,7 @@ export default function RidesActivityPage() {
   const periodMetricsQuery = useRidePeriodMetrics(
     bounds,
     isCorporateScope ? 'corporate' : 'normal',
-    !showFunnel && !showPending,
+    !showLive && !showFunnel && !showPending,
     adminPollingTiers.realtime,
   );
   const periodMetrics =
@@ -3348,13 +3344,16 @@ export default function RidesActivityPage() {
           <ScrollableTabNav
             className={PAGE_TAB_NAV}
             ariaLabel="Ride reporting views"
-            activeValue={
-              activityView === 'pending-bookings' && !canApproveBookings
-                ? 'activity'
-                : activityView
-            }
+            activeValue={activityView}
             items={[
               { value: 'activity', label: 'Activity' },
+              ...(scope === 'normal'
+                ? [{
+                    value: 'live-dispatches' as const,
+                    label: 'Live dispatches',
+                    count: dispatches.query.data?.liveDispatch.scopeCount,
+                  }]
+                : []),
               { value: 'funnel', label: 'Request funnel' },
               ...(canApproveBookings
                 ? [
@@ -3367,13 +3366,11 @@ export default function RidesActivityPage() {
                 : []),
             ]}
             onChange={(value) => {
-              setActivityView(value);
-              const next = new URLSearchParams(searchParams);
-              next.delete('bookingId');
-              if (value === 'pending-bookings') next.set('view', value);
-              else next.delete('view');
-              setSearchParams(next, { replace: true });
-              setPage(1);
+              const changesLiveView = showLive || value === 'live-dispatches';
+              setSearchParams(reportingParams(searchParams, value), {
+                replace: !changesLiveView,
+              });
+              if (!changesLiveView) setPage(1);
               setExpandedActivityId(null);
             }}
           />
@@ -3423,7 +3420,9 @@ export default function RidesActivityPage() {
           scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'
         }
         subtitle={
-          showPending
+          showLive
+            ? 'Rides being currently dispatched'
+            : showPending
             ? 'Ride bookings with a special reward, waiting for a super administrator.'
             : showFunnel
               ? 'Distinct ride requests and their recorded service and payment outcomes.'
@@ -3435,7 +3434,8 @@ export default function RidesActivityPage() {
         <InlineNotice tone="success">{deletionNotice}</InlineNotice>
       ) : null}
 
-      {!showFunnel &&
+      {!showLive &&
+        !showFunnel &&
         !showPending &&
         (isCorporateScope ? (
           <MetricsGrid>{metricCards}</MetricsGrid>
@@ -3447,7 +3447,37 @@ export default function RidesActivityPage() {
         <InlineNotice tone="error">{trackingError}</InlineNotice>
       )}
 
-      {showPending ? (
+      {showLive ? (
+        <Dispatching
+          state={dispatches}
+          cityOptions={cityOptions}
+          actions={getRideActionItems}
+          expandedId={expandedActivityId}
+          toggleDetails={(id) => {
+            setLogOnly(false);
+            setSpeedLogOnly(false);
+            setExpandedActivityId((current) =>
+              current === id && !logOnly && !speedLogOnly ? null : id,
+            );
+          }}
+          renderDetails={(ride) => (
+            <RideDetailsPanel
+              ride={ride}
+              logOnly={logOnly}
+              speedLogOnly={speedLogOnly}
+            />
+          )}
+          renderRider={(item, mobile) => (
+            <RideActivityRider
+              mobile={mobile}
+              ride={item.ride}
+              display={getRidePassengerDisplay(item.passengerSummary)}
+              onSelectRider={() => handleSelectRider(item.ride.riderId)}
+              onShowPassengers={() => handleShowPassengers(item)}
+            />
+          )}
+        />
+      ) : showPending ? (
         <PendingRideBookingsSection
           query={pendingBookings}
           onOpen={openPendingBooking}
