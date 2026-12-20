@@ -142,7 +142,7 @@ export default function DriverPromotionsPage() {
   >();
   const [review, setReview] = useState<DriverPromotionReview>();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState<string[]>([]);
   const [from, setFrom] = useState('');
   const [through, setThrough] = useState('');
   const dates = driverPromotionSettlementDates(bounds);
@@ -239,7 +239,7 @@ export default function DriverPromotionsPage() {
   );
   const published = campaignRows?.filter((row) => row.status !== 'draft');
   const setupRows =
-    status === 'all' && !from && !through
+    status.length === 0 && !from && !through
       ? driverPromotionSetupRows(
           availableDefinitions ?? [],
           campaignRows ?? [],
@@ -564,6 +564,7 @@ export default function DriverPromotionsPage() {
                 <div className="max-sm:col-span-2">
                   <DataSelector
                     ariaLabel="Campaign status"
+                    multiple
                     options={statuses}
                     value={status}
                     onChange={setStatus}
@@ -590,7 +591,7 @@ export default function DriverPromotionsPage() {
                   className="btn-secondary text-xs max-sm:col-span-2"
                   onClick={() => {
                     setSearch('');
-                    setStatus('all');
+                    setStatus([]);
                     setFrom('');
                     setThrough('');
                   }}

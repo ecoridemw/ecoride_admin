@@ -210,6 +210,13 @@ describe('Driver Promotions list', () => {
   it('combines case-insensitive search, status and inclusive start-date bounds', () => {
     const campaigns = [scheduled, draft];
     expect(filterDriverPromotions(campaigns, filters)).toEqual(campaigns);
+    expect(filterDriverPromotions(campaigns, { ...filters, status: [] })).toEqual(campaigns);
+    expect(
+      filterDriverPromotions(campaigns, { ...filters, status: ['scheduled', 'draft'] }),
+    ).toEqual(campaigns);
+    expect(
+      filterDriverPromotions(campaigns, { ...filters, status: ['scheduled', 'active'] }),
+    ).toEqual([scheduled]);
     expect(
       filterDriverPromotions(campaigns, {
         search: ' TRIPS ',

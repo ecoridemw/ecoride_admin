@@ -478,17 +478,18 @@ export function LiveRides(props: Props) {
 function LivePage({ cityOptions, visible, onCount }: Props & { visible: boolean }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(LIVE_RIDES_PAGE_SIZE);
-  const [status, setStatus] = useState('');
-  const [city, setCity] = useState('');
+  const [status, setStatus] = useState<string[]>([]);
+  const [city, setCity] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const statusMenu = useDropdownMenu();
   const cityMenu = useDropdownMenu();
   const query = useQuery({
-    ...liveRidesOptions(page, pageSize, status),
+    ...liveRidesOptions(page, pageSize, status.join(',')),
     enabled: visible,
   });
   const { data, isError, isFetching } = query;
-  const total = visible && !isError && !status ? data?.totalCount : undefined;
+  const total =
+    visible && !isError && !status.length ? data?.totalCount : undefined;
   useEffect(() => {
     onCount(total);
     return () => onCount(undefined);
@@ -513,9 +514,9 @@ function LivePage({ cityOptions, visible, onCount }: Props & { visible: boolean 
             value={data.totalCount}
             label="Live rides"
             note={
-              city || search
+              city.length || search
                 ? 'Before city and search filters'
-                : status
+                : status.length
                   ? 'Matching status across all pages'
                   : 'Across all pages'
             }
@@ -544,17 +545,14 @@ function LivePage({ cityOptions, visible, onCount }: Props & { visible: boolean 
               <SelectorMenu
                 {...statusMenu}
                 ariaLabel="Filter by ride status"
+                multiple
+                allValue=""
                 selectedValue={status}
-                selectedLabel={
-                  statuses.find((item) => item.value === status)?.label ??
-                  'All ride statuses'
-                }
                 options={statuses}
                 onToggle={statusMenu.toggleMenu}
                 onSelect={(value) => {
                   setPage(1);
                   setStatus(value);
-                  statusMenu.closeMenu();
                 }}
               />
             </div>
@@ -562,15 +560,16 @@ function LivePage({ cityOptions, visible, onCount }: Props & { visible: boolean 
               <SelectorMenu
                 {...cityMenu}
                 ariaLabel="Filter by city"
+                multiple
+                allValue=""
                 selectedValue={city}
-                selectedLabel={city || 'All cities'}
                 options={cityOptions}
                 menuClassName="max-h-72 overflow-y-auto"
                 showDescriptions
                 onToggle={cityMenu.toggleMenu}
                 onSelect={(value) => {
+                  setPage(1);
                   setCity(value);
-                  cityMenu.closeMenu();
                 }}
               />
             </div>
@@ -584,8 +583,8 @@ function LivePage({ cityOptions, visible, onCount }: Props & { visible: boolean 
               type="button"
               className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground"
               onClick={() => {
-                setStatus('');
-                setCity('');
+                setStatus([]);
+                setCity([]);
                 setSearch('');
                 setPage(1);
               }}

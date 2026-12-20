@@ -1,3 +1,8 @@
+import {
+  compareFilterValues,
+  filterCombinations,
+  unionPage,
+} from '../../utils/filter-union';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -145,9 +150,9 @@ export default function AllTransactionsPage() {
   const [selectedWallet, setSelectedWallet] = useState<
     Pick<AdminWalletSearchItem, 'userId' | 'name' | 'email' | 'phone'> | null
   >(null);
-  const [inherentValue, setInherentValue] = useState<string>('non_zero');
-  const [intent, setIntent] = useState('all');
-  const [status, setStatus] = useState('all');
+  const [inherentValue, setInherentValue] = useState(['non_zero']);
+  const [intent, setIntent] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState({
     key: 'occurred_at',
@@ -192,23 +197,68 @@ export default function AllTransactionsPage() {
       toUtc,
     ],
     queryFn: ({ signal }) =>
-      getAdminTransactions(
-        {
-          rideId: contextRideId,
-          paymentId: contextPaymentId,
-          fromUtc,
-          toUtc,
-          inherentValue,
-          intent,
-          status,
-          page,
-          pageSize: 50,
-          search: searchQuery,
-          sortBy: sort.key,
-          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
-        },
+      unionPage({
+        filters: filterCombinations({ inherentValue, intent, status }),
+        page,
+        pageSize: 50,
         signal,
-      ),
+        overlapping: intent.length > 1 && intent.includes('wallet_activity'),
+        fetchPage: (filter, page, pageSize) =>
+          getAdminTransactions(
+            {
+              rideId: contextRideId,
+              paymentId: contextPaymentId,
+              fromUtc,
+              toUtc,
+              inherentValue: filter.inherentValue ?? 'all',
+              intent: filter.intent ?? 'all',
+              status: filter.status ?? 'all',
+              page,
+              pageSize,
+              search: searchQuery,
+              sortBy: sort.key,
+              sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+            },
+            signal,
+          ),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (row) => row.sourceType + ':' + row.id,
+        compare: (a, b) => {
+          const value = (row: typeof a) => {
+            switch (sort.key) {
+              case 'amount':
+                return row.amount;
+              case 'intent':
+                return row.intent;
+              case 'status':
+                return row.status;
+              case 'customer':
+                return row.userName;
+              case 'fulfilment':
+                return row.fulfilmentStatus;
+              case 'provider':
+                return row.providerCode;
+              case 'case':
+                return row.criticalityCaseId;
+              default:
+                return Date.parse(row.occurredAt);
+            }
+          };
+          return (
+            compareFilterValues(value(a), value(b), sort.direction) ||
+            a.sourceType.localeCompare(b.sourceType) ||
+            a.id.localeCompare(b.id)
+          );
+        },
+        // The API returns period totals before applying intent and status.
+        merge: (first, items, totalCount) => ({
+          ...first,
+          page,
+          items,
+          totalCount,
+        }),
+      }),
     enabled: !bounds.error,
     refetchInterval: 30000,
   });
@@ -387,17 +437,14 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={inherentValueMenu.menuRef}
                 isOpen={inherentValueMenu.isOpen}
-                selectedLabel={
-                  inherentValueOptions.find((o) => o.value === inherentValue)
-                    ?.label ?? 'All Value'
-                }
+                multiple
+                selectedValue={inherentValue}
                 options={inherentValueOptions}
                 onToggle={inherentValueMenu.toggleMenu}
                 onSelect={(val) => {
                   setInherentValue(val);
                   setPage(1);
                   setExpandedId(null);
-                  inherentValueMenu.closeMenu();
                 }}
                 wrapperClassName="w-full sm:w-40"
               />
@@ -405,17 +452,14 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={intentMenu.menuRef}
                 isOpen={intentMenu.isOpen}
-                selectedLabel={
-                  intentOptions.find((o) => o.value === intent)?.label ??
-                  'All Intents'
-                }
+                multiple
+                selectedValue={intent}
                 options={intentOptions}
                 onToggle={intentMenu.toggleMenu}
                 onSelect={(val) => {
                   setIntent(val);
                   setPage(1);
                   setExpandedId(null);
-                  intentMenu.closeMenu();
                 }}
                 wrapperClassName="w-full sm:w-44"
               />
@@ -423,17 +467,14 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
-                selectedLabel={
-                  statusOptions.find((o) => o.value === status)?.label ??
-                  'All Statuses'
-                }
+                multiple
+                selectedValue={status}
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
                 onSelect={(val) => {
                   setStatus(val);
                   setPage(1);
                   setExpandedId(null);
-                  statusMenu.closeMenu();
                 }}
                 wrapperClassName="w-full sm:w-40"
               />

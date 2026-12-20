@@ -49,9 +49,11 @@ const statusOptions = [
 
 export default function RelationsPage() {
   const [params, setParams] = useSearchParams();
-  const statusParam = params.get('status');
+  const statuses = (params.get('status') ?? '').split(',').filter(
+    (value) => value === 'active' || value === 'pending',
+  );
   const status: FavoriteRelationsQuery['status'] =
-    statusParam === 'active' || statusParam === 'pending' ? statusParam : 'all';
+    statuses.length === 1 ? statuses[0] : 'all';
   const parsedPage = Number(params.get('page'));
   const page =
     Number.isSafeInteger(parsedPage) &&
@@ -197,17 +199,13 @@ export default function RelationsPage() {
               menuRef={menu.menuRef}
               isOpen={menu.isOpen}
               onToggle={() => menu.setIsOpen(!menu.isOpen)}
-              selectedLabel={
-                statusOptions.find((option) => option.value === status)
-                  ?.label ?? 'All relations'
-              }
-              selectedValue={status}
+              multiple
+              selectedValue={statuses}
               options={statusOptions}
               wrapperClassName="w-full"
               ariaLabel="Relation status"
               onSelect={(value) => {
-                update({ status: value, page: '1' });
-                menu.setIsOpen(false);
+                update({ status: value.join(','), page: '1' });
               }}
             />
           </div>

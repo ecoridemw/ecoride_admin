@@ -1,3 +1,8 @@
+import {
+  compareFilterValues,
+  filterCombinations,
+  unionPage,
+} from '../../utils/filter-union';
 import { CoordinateLink } from '../../components/coordinate-link';
 import {
   DetailSection,
@@ -60,7 +65,7 @@ import { isCorporatePortal } from '../../config/portal-scope';
 import { LiveRides } from './live-rides';
 import { Dispatching, useDispatchBadge, useLiveDispatches } from './live-dispatches';
 import { reportingParams, reportingView } from './live-dispatch-query';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { setSelectedRiderId } from '../../utils/common-functions';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -2701,11 +2706,11 @@ export default function RidesActivityPage() {
   const isCorporateScope = scope === 'corporate';
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
-  const [status, setStatus] = useState<RideStatusFilter>('all');
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethodFilter>('all');
-  const [city, setCity] = useState('');
-  const [cityAddress, setCityAddress] = useState<CityAddressFilter>('pickup');
+  const [status, setStatus] = useState<RideStatusFilter[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodFilter[]>([]);
+  const [city, setCity] = useState<string[]>([]);
+  const [addresses, setCityAddress] = useState<CityAddressFilter[]>(['pickup']);
+  const cityAddress = addresses.length === 1 ? addresses[0] : 'either';
   const [sort, setSort] = useState<StandardTableSort>({
     key: 'activity',
     direction: 'descending',
@@ -2735,9 +2740,13 @@ export default function RidesActivityPage() {
   );
   const [liveRideCount, setLiveRideCount] = useState<number>();
   const [funnelStage, setFunnelStage] = useState('all');
-  const [scheduleFilter, setScheduleFilter] = useState<
-    'all' | 'instant' | 'scheduled'
-  >('all');
+  const [schedules, setScheduleFilter] = useState<string[]>([]);
+  const scheduleFilter =
+    schedules.length === 1 && schedules[0] === 'instant'
+      ? ('instant' as const)
+      : schedules.length === 1
+        ? ('scheduled' as const)
+        : ('all' as const);
   const scheduleMenu = useDropdownMenu();
   const showFunnel = activityView === 'funnel' && canCompleteRides;
   const showPending = activityView === 'pending-bookings' && canApproveBookings;
@@ -2843,27 +2852,39 @@ export default function RidesActivityPage() {
         : rideStatusFilterOptions,
     [isCorporateScope],
   );
-  const effectiveStatus =
-    showFunnel || (isCorporateScope && status === 'estimated') ? 'all' : status;
-
-  const funnelFilter = {
-    fromUtc,
-    toUtc,
-    toExclusive: true,
-    scope: isCorporateScope ? ('corporate' as const) : ('normal' as const),
-    paymentMethod,
-    city: city || undefined,
-    cityAddress,
-    riderId: activityRiderId || undefined,
-    search: searchTerm.trim() || undefined,
-    schedule: scheduleFilter,
-  };
-  const funnelQuery = useQuery({
-    queryKey: [...adminQueryKeys.rideActivity.all, 'funnel', funnelFilter],
-    queryFn: ({ signal }) => getRideFunnel(funnelFilter, signal),
-    enabled: showFunnel && !bounds.error,
-    refetchInterval: adminPollingTiers.realtime,
+  const effectiveStatus = showFunnel
+    ? []
+    : status.filter((value) => !isCorporateScope || value !== 'estimated');
+  const filters = filterCombinations({ city, paymentMethod });
+  // Each cohort has its own percentiles and distinct quote counts. Combining
+  // these summaries would double-count quotes and misstate durations.
+  const funnelQueries = useQueries({
+    queries: showFunnel
+      ? filters.map((filter) => {
+          const params = {
+            ...filter,
+            fromUtc,
+            toUtc,
+            toExclusive: true,
+            scope: isCorporateScope
+              ? ('corporate' as const)
+              : ('normal' as const),
+            cityAddress,
+            riderId: activityRiderId || undefined,
+            search: searchTerm.trim() || undefined,
+            schedule: scheduleFilter,
+          };
+          return {
+            queryKey: [...adminQueryKeys.rideActivity.all, 'funnel', params],
+            queryFn: ({ signal }: { signal: AbortSignal }) =>
+              getRideFunnel(params, signal),
+            enabled: !bounds.error,
+            refetchInterval: adminPollingTiers.realtime,
+          };
+        })
+      : [],
   });
+  const funnelReady = funnelQueries.every((query) => query.isSuccess);
 
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.list({
@@ -2883,29 +2904,89 @@ export default function RidesActivityPage() {
       schedule: showFunnel ? scheduleFilter : undefined,
     }),
     queryFn: ({ signal }) =>
-      getRideActivity(
-        {
-          page,
-          pageSize,
-          status: effectiveStatus,
-          paymentMethod,
-          city: city || undefined,
-          cityAddress,
-          riderId: activityRiderId || undefined,
-          funnelStage: showFunnel ? funnelStage : undefined,
-          schedule: showFunnel ? scheduleFilter : undefined,
-          fromUtc,
-          toUtc,
-          scope: isCorporateScope ? 'corporate' : 'normal',
-          toExclusive: true,
-          search: searchTerm.trim() || undefined,
-          sortBy: sort.key,
-          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
-        },
+      unionPage({
+        filters,
+        page,
+        pageSize,
         signal,
-      ),
+        overlapping: city.length > 1,
+        fetchPage: (filter, page) =>
+          getRideActivity(
+            {
+              ...filter,
+              page,
+              pageSize,
+              status: effectiveStatus.join(',') || 'all',
+              cityAddress,
+              riderId: activityRiderId || undefined,
+              funnelStage: showFunnel ? funnelStage : undefined,
+              schedule: showFunnel ? scheduleFilter : undefined,
+              fromUtc,
+              toUtc,
+              scope: isCorporateScope ? 'corporate' : 'normal',
+              toExclusive: true,
+              search: searchTerm.trim() || undefined,
+              sortBy: sort.key,
+              sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+            },
+            signal,
+          ),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (item) => item.activityType + ':' + (item.ride ?? item.estimate).id,
+        compare: (a, b) => {
+          const value = ({
+            ride,
+            estimate,
+            occurredAt,
+          }: AdminRideActivityItem) => {
+            switch (sort.key) {
+              case 'rider':
+                return (ride ?? estimate).riderName;
+              case 'driver':
+                return ride?.driverName;
+              case 'status':
+                return ride?.status ?? 'estimated';
+              case 'accepted':
+                return ride?.acceptedAt;
+              case 'cancelled':
+                return ride?.cancelledAt;
+              case 'ride_type':
+                return ride?.rideType ?? 'ecoride_fast';
+              case 'fare':
+                return (
+                  ride?.serviceFare ??
+                  ride?.originalFare ??
+                  ride?.fare ??
+                  estimate?.ecorideFastFare
+                );
+              case 'distance':
+                return (
+                  ride?.actualDistanceMeters ||
+                  (ride ?? estimate).estimatedDistanceMeters
+                );
+              default:
+                return Date.parse(occurredAt);
+            }
+          };
+          return (
+            compareFilterValues(value(a), value(b), sort.direction) ||
+            (a.ride ?? a.estimate).id.localeCompare((b.ride ?? b.estimate).id)
+          );
+        },
+        merge: (first, items, totalCount) => ({
+          ...first,
+          items,
+          totalCount,
+          page,
+          totalPages: Math.ceil(totalCount / pageSize),
+        }),
+      }),
     enabled:
-      !bounds.error && !showLive && !showPending && (!showFunnel || funnelQuery.isSuccess),
+      !bounds.error &&
+      !showLive &&
+      !showPending &&
+      (!showFunnel || funnelReady),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -2989,7 +3070,8 @@ export default function RidesActivityPage() {
         value={periodMetrics?.inProgressCount.toLocaleString() ?? '—'}
         note={
           periodMetricsNotice ??
-          (effectiveStatus === 'in_progress' ? (
+          (effectiveStatus.length === 1 &&
+          effectiveStatus[0] === 'in_progress' ? (
             <span className="block font-medium text-blue-600 dark:text-blue-400">
               Active filter (click to reset)
             </span>
@@ -2999,7 +3081,9 @@ export default function RidesActivityPage() {
         }
         onClick={() => {
           setStatus((current) =>
-            current === 'in_progress' ? 'all' : 'in_progress',
+            current.length === 1 && current[0] === 'in_progress'
+              ? []
+              : ['in_progress'],
           );
           setPage(1);
           setExpandedActivityId(null);
@@ -3025,7 +3109,9 @@ export default function RidesActivityPage() {
         }
         onClick={() => {
           setStatus((current) =>
-            current === 'completed' ? 'all' : 'completed',
+            current.length === 1 && current[0] === 'completed'
+              ? []
+              : ['completed'],
           );
           setPage(1);
           setExpandedActivityId(null);
@@ -3490,6 +3576,7 @@ export default function RidesActivityPage() {
           renderDetails={(ride) => (
             <RideDetailsPanel
               ride={ride}
+              liveRideIds={liveRideIds}
               logOnly={logOnly}
               speedLogOnly={speedLogOnly}
             />
@@ -3517,18 +3604,14 @@ export default function RidesActivityPage() {
                 menuRef={statusMenu.menuRef}
                 disabled={showFunnel}
                 isOpen={statusMenu.isOpen}
-                selectedLabel={
-                  availableStatusOptions.find(
-                    (option) => option.value === effectiveStatus,
-                  )?.label ?? 'All statuses'
-                }
+                multiple
+                selectedValue={effectiveStatus}
                 options={availableStatusOptions}
                 onToggle={statusMenu.toggleMenu}
                 onSelect={(value) => {
-                  setStatus(value as RideStatusFilter);
+                  setStatus(value as RideStatusFilter[]);
                   setPage(1);
                   setExpandedActivityId(null);
-                  statusMenu.closeMenu();
                 }}
                 wrapperClassName="w-full"
               />
@@ -3537,19 +3620,14 @@ export default function RidesActivityPage() {
                 menuRef={paymentMenu.menuRef}
                 isOpen={paymentMenu.isOpen}
                 ariaLabel="Filter by payment method"
+                multiple
                 selectedValue={paymentMethod}
-                selectedLabel={
-                  paymentMethodOptions.find(
-                    (option) => option.value === paymentMethod,
-                  )?.label ?? 'All payment methods'
-                }
                 options={paymentMethodOptions}
                 onToggle={paymentMenu.toggleMenu}
                 onSelect={(value) => {
-                  setPaymentMethod(value as PaymentMethodFilter);
+                  setPaymentMethod(value as PaymentMethodFilter[]);
                   setPage(1);
                   setExpandedActivityId(null);
-                  paymentMenu.closeMenu();
                 }}
                 wrapperClassName="w-full"
               />
@@ -3557,8 +3635,9 @@ export default function RidesActivityPage() {
                 menuRef={cityMenu.menuRef}
                 isOpen={cityMenu.isOpen}
                 ariaLabel="Filter by city"
+                multiple
+                allValue=""
                 selectedValue={city}
-                selectedLabel={city || 'All cities'}
                 options={cityOptions}
                 menuClassName="max-h-72 overflow-y-auto"
                 showDescriptions
@@ -3567,7 +3646,6 @@ export default function RidesActivityPage() {
                   setCity(value);
                   setPage(1);
                   setExpandedActivityId(null);
-                  cityMenu.closeMenu();
                 }}
                 wrapperClassName="w-full"
               />
@@ -3575,22 +3653,18 @@ export default function RidesActivityPage() {
                 menuRef={cityAddressMenu.menuRef}
                 isOpen={cityAddressMenu.isOpen}
                 ariaLabel="City address to match"
-                selectedValue={cityAddress}
-                selectedLabel={
-                  cityAddressOptions.find(
-                    (option) => option.value === cityAddress,
-                  )?.label ?? 'City in pickup'
-                }
+                multiple
+                allValue="either"
+                selectedValue={addresses}
                 options={cityAddressOptions}
-                disabled={!city}
+                disabled={!city.length}
                 onToggle={cityAddressMenu.toggleMenu}
                 onSelect={(value) => {
-                  setCityAddress(value as CityAddressFilter);
+                  setCityAddress(value as CityAddressFilter[]);
                   setPage(1);
                   setExpandedActivityId(null);
-                  cityAddressMenu.closeMenu();
                 }}
-                wrapperClassName={`w-full ${city ? '' : 'max-sm:hidden'}`}
+                wrapperClassName={`w-full ${city.length ? '' : 'max-sm:hidden'}`}
               />
 
               <SearchInputControl
@@ -3607,11 +3681,11 @@ export default function RidesActivityPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setStatus('all');
-                  setPaymentMethod('all');
-                  setCity('');
-                  setCityAddress('pickup');
-                  setScheduleFilter('all');
+                  setStatus([]);
+                  setPaymentMethod([]);
+                  setCity([]);
+                  setCityAddress(['pickup']);
+                  setScheduleFilter([]);
                   setFunnelStage('all');
                   setSearchTerm('');
                   setPeriod({
@@ -3642,13 +3716,8 @@ export default function RidesActivityPage() {
                 {...scheduleMenu}
                 onToggle={scheduleMenu.toggleMenu}
                 ariaLabel="Filter request scheduling"
-                selectedLabel={
-                  scheduleFilter === 'all'
-                    ? 'Instant and scheduled requests'
-                    : scheduleFilter === 'instant'
-                      ? 'Instant requests'
-                      : 'Scheduled requests'
-                }
+                multiple
+                selectedValue={schedules}
                 options={[
                   {
                     value: 'all',
@@ -3664,30 +3733,45 @@ export default function RidesActivityPage() {
                   },
                 ]}
                 onSelect={(value) => {
-                  setScheduleFilter(value as typeof scheduleFilter);
+                  setScheduleFilter(value);
                   setPage(1);
                   setExpandedActivityId(null);
-                  scheduleMenu.closeMenu();
                 }}
               />
             )}
           </DataCardHeader>
 
-          {showFunnel && (
-            <RideFunnelSection
-              query={funnelQuery}
-              invalidPeriod={bounds.error}
-              stage={funnelStage}
-              onStageChange={(stage) => {
-                setFunnelStage(stage);
-                setPage(1);
-                setExpandedActivityId(null);
-              }}
-            />
-          )}
+          {funnelQueries.map((funnelQuery, index) => {
+            const filter = filters[index];
+            const label = [
+              filter.city,
+              paymentMethodOptions.find(
+                (option) => option.value === filter.paymentMethod,
+              )?.label,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <div key={label}>
+                {filters.length > 1 && (
+                  <h3 className="px-4 py-2 text-sm font-semibold">{label}</h3>
+                )}
+                <RideFunnelSection
+                  query={funnelQuery}
+                  invalidPeriod={bounds.error}
+                  stage={funnelStage}
+                  onStageChange={(stage) => {
+                    setFunnelStage(stage);
+                    setPage(1);
+                    setExpandedActivityId(null);
+                  }}
+                />
+              </div>
+            );
+          })}
 
           {bounds.error ||
-          (showFunnel && !funnelQuery.isSuccess) ? null : query.isLoading ? (
+          (showFunnel && !funnelReady) ? null : query.isLoading ? (
             <DataState
               kind="loading"
               label="Loading rides activity"

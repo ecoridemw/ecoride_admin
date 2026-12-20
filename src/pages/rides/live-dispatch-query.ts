@@ -6,17 +6,17 @@ import type {
 export type DispatchFilters = {
   page: number;
   pageSize: number;
-  city: string;
+  city: string[];
   search: string;
-  offerState: NonNullable<GetRideActivityQuery['offerState']>;
+  offerState: NonNullable<GetRideActivityQuery['offerState']>[];
 };
 
 export const initialDispatchFilters: DispatchFilters = {
   page: 1,
   pageSize: 20,
-  city: '',
+  city: [],
   search: '',
-  offerState: 'all',
+  offerState: [],
 };
 
 export type QueueState = {
@@ -69,8 +69,8 @@ export function dispatchQuery({
     status: 'requested',
     page,
     pageSize,
-    offerState,
-    city: city || undefined,
+    offerState: offerState[0] ?? 'all',
+    city: city[0],
     search: search.trim() || undefined,
   };
 }

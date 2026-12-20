@@ -89,8 +89,6 @@ type RideTypeView =
   | 'ecoride_luxury'
   | 'ecoride_corporate'
   | 'all';
-type PromotionStatusFilter =
-  'all' | 'active' | 'paused' | 'stopped' | 'expired' | 'scheduled';
 
 // Data structure for the promotion form, used for both creating and editing promotions
 interface PromotionFormData {
@@ -572,8 +570,7 @@ function NormalPromotionsPage() {
   const [draftStatus, setDraftStatus] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] =
-    useState<PromotionStatusFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [sharedDraft, setSharedDraft] =
     useState<CreationDraft<PromotionFormData>>();
   const [sharedDraftId, setSharedDraftId] = useState(createRequestId);
@@ -707,16 +704,8 @@ function NormalPromotionsPage() {
         if (!searchableText.includes(normalizedSearch)) return false;
       }
 
-      if (statusFilter !== 'all') {
-        const statusText = getStatusBadge(promo).text.toLowerCase();
-        if (statusFilter === 'active' && statusText !== 'active') return false;
-        if (statusFilter === 'paused' && statusText !== 'paused') return false;
-        if (statusFilter === 'stopped' && statusText !== 'stopped')
-          return false;
-        if (statusFilter === 'expired' && statusText !== 'expired')
-          return false;
-        if (statusFilter === 'scheduled' && statusText !== 'scheduled')
-          return false;
+      if (statusFilter.length && !statusFilter.includes(getStatusBadge(promo).text.toLowerCase())) {
+        return false;
       }
 
       return true;
@@ -1340,16 +1329,8 @@ function NormalPromotionsPage() {
                 <SelectorMenu
                   menuRef={statusFilterMenu.menuRef}
                   isOpen={statusFilterMenu.isOpen}
-                  selectedLabel={
-                    {
-                      all: 'All statuses',
-                      active: 'Active',
-                      paused: 'Paused',
-                      stopped: 'Stopped',
-                      expired: 'Expired',
-                      scheduled: 'Scheduled',
-                    }[statusFilter]
-                  }
+                  multiple
+                  selectedValue={statusFilter}
                   options={[
                     { value: 'all', label: 'All statuses' },
                     { value: 'active', label: 'Active' },
@@ -1362,10 +1343,7 @@ function NormalPromotionsPage() {
                     },
                   ]}
                   onToggle={statusFilterMenu.toggleMenu}
-                  onSelect={(value) => {
-                    setStatusFilter(value as PromotionStatusFilter);
-                    statusFilterMenu.closeMenu();
-                  }}
+                  onSelect={setStatusFilter}
                   wrapperClassName="w-full"
                 />
               </div>
@@ -1390,7 +1368,7 @@ function NormalPromotionsPage() {
                 type="button"
                 onClick={() => {
                   setSearchTerm('');
-                  setStatusFilter('all');
+                  setStatusFilter([]);
                   setFromDate('');
                   setToDate('');
                 }}

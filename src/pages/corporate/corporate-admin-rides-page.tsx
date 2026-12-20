@@ -1,3 +1,4 @@
+import { filterCombinations, unionPage } from '../../utils/filter-union';
 import { CoordinateLink } from '../../components/coordinate-link';
 import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
 import { DetailItem } from '../../components/detail-item';
@@ -366,9 +367,18 @@ export default function CorporateAdminRidesPage() {
     pageSize: 20,
     sortBy: 'requested_at',
     sortOrder: 'desc',
-    department: searchParams.get('department') || undefined,
-    status: searchParams.get('status') || undefined,
   });
+  const [departments, setDepartments] = useState(() =>
+    searchParams.getAll('department').filter(Boolean),
+  );
+  const [statuses, setStatuses] = useState(() =>
+    searchParams.getAll('status').filter((value) => value && value !== 'all'),
+  );
+  const rideFilters = filterCombinations({
+    status: statuses,
+    department: departments,
+  });
+  const { page = 1, pageSize = 20 } = query;
   const [searchInput, setSearchInput] = useState('');
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
   const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
@@ -394,8 +404,77 @@ export default function CorporateAdminRidesPage() {
     isLoading,
     error,
   } = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.rides(query),
-    queryFn: () => getCorporateAdminRides(query),
+    queryKey: adminQueryKeys.corporateAdmin.rides({
+      ...query,
+      statuses,
+      departments,
+    }),
+    queryFn: ({ signal }) =>
+      unionPage({
+        filters: rideFilters,
+        page,
+        pageSize,
+        signal,
+        fetchPage: (filter, page, pageSize) =>
+          getCorporateAdminRides({ ...query, ...filter, page, pageSize }),
+        items: (response) => response.rides,
+        total: (response) => response.total,
+        id: (ride) => ride.rideId,
+        compare: (a, b) => {
+          const direction = query.sortOrder === 'asc' ? 1 : -1;
+          switch (query.sortBy) {
+            case 'completed_at':
+              return (
+                direction *
+                (Number(!a.completedAt) - Number(!b.completedAt) ||
+                  (a.completedAt ?? '').localeCompare(b.completedAt ?? ''))
+              );
+            case 'employee':
+              return direction * a.riderName.localeCompare(b.riderName);
+            case 'driver':
+              return (
+                direction *
+                (a.driverName ?? '').localeCompare(b.driverName ?? '')
+              );
+            case 'vehicle':
+              return (
+                direction *
+                (Number(!a.vehicleLicensePlate) -
+                  Number(!b.vehicleLicensePlate) ||
+                  (a.vehicleLicensePlate ?? '').localeCompare(
+                    b.vehicleLicensePlate ?? '',
+                  ))
+              );
+            case 'status':
+              return direction * a.status.localeCompare(b.status);
+            case 'distance':
+              return direction * ((a.distanceKm ?? 0) - (b.distanceKm ?? 0));
+            case 'fare':
+              return direction * ((a.fare ?? 0) - (b.fare ?? 0));
+            default:
+              return direction * a.requestedAt.localeCompare(b.requestedAt);
+          }
+        },
+        merge: (first, rides, total, responses) => ({
+          ...first,
+          rides,
+          total,
+          page,
+          totalPages: Math.ceil(total / pageSize),
+          completedRides: responses.reduce(
+            (sum, result) => sum + result.completedRides,
+            0,
+          ),
+          totalSpend: responses.reduce(
+            (sum, result) => sum + result.totalSpend,
+            0,
+          ),
+          totalDistanceKm: responses.reduce(
+            (sum, result) => sum + result.totalDistanceKm,
+            0,
+          ),
+        }),
+      }),
     staleTime: adminPollingTiers.standard,
   });
   const { data: departmentData } = useQuery({
@@ -411,12 +490,8 @@ export default function CorporateAdminRidesPage() {
     staleTime: adminPollingTiers.slow,
   });
 
-  const handleStatusFilter = (status: string | null) => {
-    setQuery((q) => ({
-      ...q,
-      page: 1,
-      status: status === 'all' || !status ? undefined : status,
-    }));
+  const resetPage = () => {
+    setQuery((current) => ({ ...current, page: 1 }));
     setExpandedRideId(null);
   };
 
@@ -470,7 +545,7 @@ export default function CorporateAdminRidesPage() {
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => void downloadCorporateAdminRidesExport(query)}
+                onClick={() => void downloadCorporateAdminRidesExport(rideFilters.map((filter) => ({ ...query, ...filter })))}
               >
                 Export CSV
               </button>
@@ -515,14 +590,20 @@ export default function CorporateAdminRidesPage() {
           <div className="grid w-full min-w-0 grid-cols-1 gap-2 lg:grid-cols-[180px_180px_minmax(0,1fr)] lg:items-end">
             <DataSelector
               label="Status"
-              value={query.status || 'all'}
+              multiple
+              value={statuses}
               options={rideStatusFilterOptions}
-              onChange={(value) => handleStatusFilter(value || null)}
+              onChange={(values) => {
+                setStatuses(values);
+                resetPage();
+              }}
             />
 
             <DataSelector
               label="Department"
-              value={query.department || ''}
+              multiple
+              allValue=""
+              value={departments}
               placeholder="All departments"
               options={[
                 { value: '', label: 'All departments' },
@@ -531,13 +612,9 @@ export default function CorporateAdminRidesPage() {
                   label: department.department,
                 })),
               ]}
-              onChange={(department) => {
-                setQuery((current) => ({
-                  ...current,
-                  department: department || undefined,
-                  page: 1,
-                }));
-                setExpandedRideId(null);
+              onChange={(values) => {
+                setDepartments(values);
+                resetPage();
               }}
             />
 

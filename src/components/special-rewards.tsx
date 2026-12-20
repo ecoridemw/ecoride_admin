@@ -2005,7 +2005,7 @@ export function SpecialRewards({
   }, []);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState<string[]>([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const statusMenu = useDropdownMenu();
@@ -2056,7 +2056,7 @@ export function SpecialRewards({
         `${item.name} ${label(item)}`
           .toLowerCase()
           .includes(search.trim().toLowerCase())) &&
-      (status === 'all' || state(item) === status) &&
+      (!status.length || status.includes(state(item))) &&
       (!from || new Date(item.startsAt) >= new Date(`${from}T00:00:00`)) &&
       (!to || new Date(item.startsAt) <= new Date(`${to}T23:59:59.999`)),
   );
@@ -2191,15 +2191,12 @@ export function SpecialRewards({
                 <SelectorMenu
                   menuRef={statusMenu.menuRef}
                   isOpen={statusMenu.isOpen}
-                  selectedLabel={
-                    statusOptions.find((option) => option.value === status)
-                      ?.label ?? 'All statuses'
-                  }
+                  multiple
+                  selectedValue={status}
                   options={statusOptions}
                   onToggle={statusMenu.toggleMenu}
                   onSelect={(value) => {
                     setStatus(value);
-                    statusMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
                 />
@@ -2227,7 +2224,7 @@ export function SpecialRewards({
                 className="btn-secondary text-xs"
                 onClick={() => {
                   setSearch('');
-                  setStatus('all');
+                  setStatus([]);
                   setFrom('');
                   setTo('');
                 }}

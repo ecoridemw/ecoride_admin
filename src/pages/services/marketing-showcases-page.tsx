@@ -183,7 +183,6 @@ function removeCreateMarketingShowcaseDraft(): void {
 }
 
 type ShowcaseStatus = 'Active' | 'Scheduled' | 'Expired' | 'Inactive';
-type StatusFilter = 'all' | 'active' | 'scheduled' | 'inactive' | 'expired';
 type AudienceFilter = 'all' | 'allRiders' | 'selectedCompanies';
 
 function statusOf(card: MarketingShowcaseCard): ShowcaseStatus {
@@ -459,7 +458,7 @@ export default function MarketingShowcasesPage() {
   }));
 
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [audienceFilter, setAudienceFilter] = useState<AudienceFilter>('all');
 
   const statusMenu = useDropdownMenu();
@@ -704,7 +703,7 @@ export default function MarketingShowcasesPage() {
       const matchesSearch = searchTarget.includes(search.toLowerCase());
       const cardStatus = statusOf(card).toLowerCase();
       const matchesStatus =
-        statusFilter === 'all' || cardStatus === statusFilter;
+        statusFilter.length === 0 || statusFilter.includes(cardStatus);
       const matchesAudience =
         audienceFilter === 'all' || card.audienceMode === audienceFilter;
       return matchesSearch && matchesStatus && matchesAudience;
@@ -882,15 +881,8 @@ export default function MarketingShowcasesPage() {
                 <SelectorMenu
                   menuRef={statusMenu.menuRef}
                   isOpen={statusMenu.isOpen}
-                  selectedLabel={
-                    {
-                      all: 'All statuses',
-                      active: 'Active',
-                      scheduled: 'Scheduled',
-                      inactive: 'Inactive',
-                      expired: 'Expired',
-                    }[statusFilter]
-                  }
+                  multiple
+                  selectedValue={statusFilter}
                   options={[
                     { value: 'all', label: 'All statuses' },
                     { value: 'active', label: 'Active' },
@@ -905,10 +897,7 @@ export default function MarketingShowcasesPage() {
                     { value: 'expired', label: 'Expired' },
                   ]}
                   onToggle={statusMenu.toggleMenu}
-                  onSelect={(val) => {
-                    setStatusFilter(val as StatusFilter);
-                    statusMenu.closeMenu();
-                  }}
+                  onSelect={setStatusFilter}
                   wrapperClassName="w-full"
                 />
               </div>
@@ -1039,13 +1028,13 @@ export default function MarketingShowcasesPage() {
             </div>
 
             {/* Clear filters row */}
-            {(search || statusFilter !== 'all' || audienceFilter !== 'all') && (
+            {(search || statusFilter.length > 0 || audienceFilter !== 'all') && (
               <div className="flex items-center justify-between pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setSearch('');
-                    setStatusFilter('all');
+                    setStatusFilter([]);
                     setAudienceFilter('all');
                   }}
                   className="btn-secondary text-xs"
@@ -1071,7 +1060,7 @@ export default function MarketingShowcasesPage() {
             kind="empty"
             title="No marketing showcases found"
             description={
-              search || statusFilter !== 'all' || audienceFilter !== 'all'
+              search || statusFilter.length > 0 || audienceFilter !== 'all'
                 ? 'Try adjusting your search criteria or filters.'
                 : 'Create your first marketing showcase card to display in the rider app carousel.'
             }

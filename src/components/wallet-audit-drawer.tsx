@@ -1,3 +1,4 @@
+import { filterCombinations, unionPage } from '../utils/filter-union';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { useState } from 'react';
@@ -77,7 +78,7 @@ export function WalletAuditDrawer({
   const [deallocationOpen, setDeallocationOpen] = useState(false);
   const [allocationOpen, setAllocationOpen] = useState(false);
   const transactionTypeMenu = useDropdownMenu();
-  const [transactionType, setTransactionType] = useState('all');
+  const [transactionType, setTransactionType] = useState<string[]>([]);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(1);
@@ -94,19 +95,31 @@ export function WalletAuditDrawer({
   const auditQuery = useQuery({
     queryKey: adminQueryKeys.wallets.audit(wallet.userId, auditFilters),
     queryFn: ({ signal }) =>
-      getAdminWalletAudit(
-        wallet.userId,
-        {
-          ...ledgerContext,
-          transactionType:
-            transactionType === 'all' ? undefined : transactionType,
-          fromUtc: auditFilters.fromUtc,
-          toUtc: auditFilters.toUtc,
-          page,
-          pageSize,
-        },
+      unionPage({
+        filters: filterCombinations({ transactionType }),
+        page,
+        pageSize,
         signal,
-      ),
+        fetchPage: (filter, page) =>
+          getAdminWalletAudit(
+            wallet.userId,
+            { ...auditFilters, ...filter, page },
+            signal,
+          ),
+        items: (response) => response.transactions,
+        total: (response) => response.totalTransactions,
+        id: (row) => row.id,
+        compare: (a, b) =>
+          Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+          b.id.localeCompare(a.id),
+        merge: (first, transactions, totalTransactions) => ({
+          ...first,
+          transactions,
+          totalTransactions,
+          page,
+          totalPages: Math.ceil(totalTransactions / pageSize),
+        }),
+      }),
     placeholderData: keepPreviousData,
   });
   const [isRiderDetailsOpen, setIsRiderDetailsOpen] = useState(false);
@@ -358,18 +371,13 @@ export function WalletAuditDrawer({
                     <SelectorMenu
                       menuRef={transactionTypeMenu.menuRef}
                       isOpen={transactionTypeMenu.isOpen}
+                      multiple
                       selectedValue={transactionType}
-                      selectedLabel={
-                        transactionTypeOptions.find(
-                          (option) => option.value === transactionType,
-                        )?.label ?? 'All transaction types'
-                      }
                       options={transactionTypeOptions}
                       onToggle={transactionTypeMenu.toggleMenu}
                       onSelect={(value) => {
                         setTransactionType(value);
                         setPage(1);
-                        transactionTypeMenu.closeMenu();
                       }}
                       wrapperClassName="w-full max-sm:col-span-2 lg:w-52"
                     />

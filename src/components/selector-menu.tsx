@@ -23,15 +23,23 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
 }
 
+export function toggleFilterValue(
+  values: readonly string[],
+  value: string,
+  allValue = 'all',
+) {
+  if (value === allValue) return [];
+  return values.includes(value)
+    ? values.filter((item) => item !== value)
+    : [...values, value];
+}
+
 export function SelectorMenu({
   menuRef,
   isOpen,
-  selectedLabel,
-  selectedValue,
   selectedColorSwatch,
   options,
   onToggle,
-  onSelect,
   variant = 'form',
   showDescriptions = false,
   disabled = false,
@@ -44,15 +52,13 @@ export function SelectorMenu({
   align,
   helpText,
   helpTitle,
+  ...selection
 }: {
   menuRef: RefObject<HTMLDivElement>;
   isOpen: boolean;
-  selectedLabel: string;
-  selectedValue?: string;
   selectedColorSwatch?: string;
   options: Array<SelectorMenuOption>;
   onToggle: () => void;
-  onSelect: (value: string) => void;
   variant?: SelectorMenuVariant;
   showDescriptions?: boolean;
   disabled?: boolean;
@@ -65,7 +71,45 @@ export function SelectorMenu({
   align?: 'left' | 'right';
   helpText?: string;
   helpTitle?: string;
-}) {
+} & (
+  | {
+      multiple?: false;
+      selectedLabel: string;
+      selectedValue?: string;
+      onSelect: (value: string) => void;
+    }
+  | {
+      multiple: true;
+      allValue?: string;
+      selectedLabel?: string;
+      selectedValue: readonly string[];
+      onSelect: (value: string[]) => void;
+    }
+)) {
+  const allValue = selection.multiple ? (selection.allValue ?? 'all') : 'all';
+  const isSelected = (value: string) =>
+    selection.multiple
+      ? value === allValue
+        ? selection.selectedValue.length === 0
+        : selection.selectedValue.includes(value)
+      : selection.selectedValue === value;
+  const selectedLabel =
+    selection.selectedLabel ??
+    (options
+      .filter((option) => isSelected(option.value))
+      .map((option) => option.label)
+      .join(', ') ||
+      'All');
+  const select = (value: string) => {
+    if (selection.multiple) {
+      selection.onSelect(
+        toggleFilterValue(selection.selectedValue, value, allValue),
+      );
+    } else {
+      selection.onSelect(value);
+      triggerRef.current?.focus();
+    }
+  };
   const [search, setSearch] = useState('');
   const [autoAlignRight, setAutoAlignRight] = useState(false);
   const visibleOptions = options.filter(
@@ -115,7 +159,7 @@ export function SelectorMenu({
       shift = window.innerWidth - margin - rect.right;
     if (rect.left + shift < margin) shift = margin - rect.left;
     if (shift !== 0) panel.style.translate = `${shift}px 0`;
-  }, [isOpen, resolvedAlign, search]);
+  }, [isOpen, resolvedAlign, search, selectedLabel]);
 
   const focusOption = (index: number, direction: 1 | -1 = 1) => {
     if (visibleOptions.length === 0) return;
@@ -183,8 +227,7 @@ export function SelectorMenu({
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onSelect(value);
-      triggerRef.current?.focus();
+      select(value);
     }
   };
 
@@ -290,6 +333,7 @@ export function SelectorMenu({
           <div
             id={menuId}
             role="listbox"
+            aria-multiselectable={selection.multiple || undefined}
             aria-label={ariaLabel ?? selectedLabel}
           >
             {visibleOptions.map((option, index) => (
@@ -301,8 +345,7 @@ export function SelectorMenu({
                 type="button"
                 onClick={() => {
                   if (option.disabled) return;
-                  onSelect(option.value);
-                  triggerRef.current?.focus();
+                  select(option.value);
                 }}
                 onKeyDown={(event) =>
                   handleOptionKeyDown(event, index, option.value)
@@ -312,7 +355,7 @@ export function SelectorMenu({
                   optionClassName,
                 )}
                 role="option"
-                aria-selected={option.value === selectedValue}
+                aria-selected={isSelected(option.value)}
                 aria-disabled={option.disabled || undefined}
                 disabled={option.disabled}
               >
@@ -327,6 +370,14 @@ export function SelectorMenu({
                 ) : null}
                 <div className="flex flex-col min-w-0 flex-1 text-left">
                   <span className="text-xs font-medium text-foreground truncate">
+                    {selection.multiple && (
+                      <span
+                        className="inline-block w-4"
+                        aria-hidden="true"
+                      >
+                        {isSelected(option.value) ? '✓' : ''}
+                      </span>
+                    )}
                     {option.label}
                   </span>
                   {showDescriptions && option.description ? (

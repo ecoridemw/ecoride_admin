@@ -1,3 +1,4 @@
+import { filterCombinations, unionPage } from '../../utils/filter-union';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import {
@@ -63,9 +64,9 @@ type EmployeeFilters = {
   pageSize: number;
   userId?: string;
   search?: string;
-  department?: string;
-  isActive?: boolean;
-  isMatched?: boolean;
+  departments: string[];
+  eligibility: string[];
+  accounts: string[];
   sortBy: string;
   sortOrder: string;
 };
@@ -304,6 +305,9 @@ export default function CorporateAdminEmployeesPage() {
     sortOrder: 'asc',
     search: initialSearch || undefined,
     userId: initialUserId,
+    departments: [],
+    eligibility: [],
+    accounts: [],
   });
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [editingEmployee, setEditingEmployee] = useState<
@@ -318,9 +322,52 @@ export default function CorporateAdminEmployeesPage() {
     staleTime: adminPollingTiers.slow,
   });
 
+  const {
+    departments: selectedDepartments,
+    eligibility,
+    accounts,
+    ...request
+  } = filters;
+  const employeeFilters = filterCombinations({
+    department: selectedDepartments,
+  }).map((filter) => ({
+    ...request,
+    ...filter,
+    isActive: eligibility.length === 1 ? eligibility[0] === 'true' : undefined,
+    isMatched: accounts.length === 1 ? accounts[0] === 'true' : undefined,
+  }));
   const employeesQuery = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.employees(filters),
-    queryFn: () => getCorporateAdminEmployees(filters),
+    queryFn: ({ signal }) =>
+      unionPage({
+        filters: employeeFilters,
+        page: filters.page,
+        pageSize: filters.pageSize,
+        signal,
+        fetchPage: (filter, page, pageSize) =>
+          getCorporateAdminEmployees({ ...filter, page, pageSize }),
+        items: (response) => response.users,
+        total: (response) => response.total,
+        id: (employee) => employee.id,
+        compare: (a, b) => {
+          const direction = filters.sortOrder === 'desc' ? -1 : 1;
+          switch (filters.sortBy) {
+            case 'total_rides':
+              return direction * (a.totalRides - b.totalRides);
+            case 'total_spend':
+              return direction * (a.totalSpend - b.totalSpend);
+            default:
+              return direction * a.lastName.localeCompare(b.lastName);
+          }
+        },
+        merge: (first, users, total) => ({
+          ...first,
+          users,
+          total,
+          page: filters.page,
+          totalPages: Math.ceil(total / filters.pageSize),
+        }),
+      }),
     staleTime: adminPollingTiers.standard,
   });
 
@@ -335,12 +382,22 @@ export default function CorporateAdminEmployeesPage() {
     () =>
       Array.from(
         new Set(
-          (employeesQuery.data?.users ?? [])
-            .map((employee) => employee.department)
-            .filter(Boolean),
+          [
+            ...selectedDepartments,
+            ...(overviewQuery.data?.departments ?? []).map(
+              (item) => item.department,
+            ),
+            ...(employeesQuery.data?.users ?? []).map(
+              (employee) => employee.department,
+            ),
+          ].filter((value): value is string => !!value),
         ),
-      ).sort() as string[],
-    [employeesQuery.data?.users],
+      ).sort(),
+    [
+      selectedDepartments,
+      overviewQuery.data?.departments,
+      employeesQuery.data?.users,
+    ],
   );
 
   const uploadMutation = useMutation({
@@ -378,7 +435,7 @@ export default function CorporateAdminEmployeesPage() {
               type="button"
               className="btn-secondary"
               onClick={() =>
-                void downloadCorporateAdminEmployeesExport(filters)
+                void downloadCorporateAdminEmployeesExport(employeeFilters)
               }
             >
               <DownloadOutlinedIcon sx={{ fontSize: 16 }} /> Export CSV
@@ -489,7 +546,9 @@ export default function CorporateAdminEmployeesPage() {
             {/* Upgraded DataSelector Primitives for UX Parity */}
             <DataSelector
               label="Department"
-              value={filters.department ?? ''}
+              multiple
+              allValue=""
+              value={filters.departments}
               options={[
                 { value: '', label: 'All departments' },
                 ...departments.map((dept) => ({
@@ -497,38 +556,34 @@ export default function CorporateAdminEmployeesPage() {
                   label: dept,
                 })),
               ]}
-              onChange={(val) => setFilter({ department: val || undefined })}
+              onChange={(values) => setFilter({ departments: values })}
               className="max-sm:col-span-2"
             />
 
             <DataSelector
               label="Account"
-              value={filters.isMatched == null ? '' : String(filters.isMatched)}
+              multiple
+              allValue=""
+              value={filters.accounts}
               options={[
                 { value: '', label: 'All accounts' },
                 { value: 'true', label: 'Linked' },
                 { value: 'false', label: 'Unlinked' },
               ]}
-              onChange={(val) =>
-                setFilter({
-                  isMatched: val === '' ? undefined : val === 'true',
-                })
-              }
+              onChange={(values) => setFilter({ accounts: values })}
             />
 
             <DataSelector
               label="Eligibility"
-              value={filters.isActive == null ? '' : String(filters.isActive)}
+              multiple
+              allValue=""
+              value={filters.eligibility}
               options={[
                 { value: '', label: 'All statuses' },
                 { value: 'true', label: 'Eligible' },
                 { value: 'false', label: 'Inactive' },
               ]}
-              onChange={(val) =>
-                setFilter({
-                  isActive: val === '' ? undefined : val === 'true',
-                })
-              }
+              onChange={(values) => setFilter({ eligibility: values })}
             />
           </div>
         </DataCardHeader>

@@ -1,3 +1,4 @@
+import { combineCorporateCsv } from './utils/corporate-csv';
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
 import type { CorporateAccountHealthResponse, DeviceIdentity } from './types';
 import type { VehicleCatalogAssets, VehicleCatalogRefresh } from './types';
@@ -5565,14 +5566,30 @@ export async function getCorporateAdminRides(
   };
 }
 
-export async function downloadCorporateAdminRidesExport(
-  query: CorporateRideHistoryQuery = {},
+async function downloadCorporateExport<T extends object>(
+  path: string,
+  query: T | T[],
+  filename: string,
 ): Promise<void> {
-  const response = await api.get('/corporate/admin/rides/export', {
-    params: query,
-    responseType: 'blob',
-  });
-  triggerBrowserDownload(response.data as Blob, 'corporate-rides.csv');
+  const parts: Blob[] = [];
+  for (const params of Array.isArray(query) ? query : [query]) {
+    const response = await api.get<Blob>(path, {
+      params,
+      responseType: 'blob',
+    });
+    parts.push(response.data);
+  }
+  triggerBrowserDownload(await combineCorporateCsv(parts), filename);
+}
+
+export async function downloadCorporateAdminRidesExport(
+  query: CorporateRideHistoryQuery | CorporateRideHistoryQuery[] = {},
+): Promise<void> {
+  return downloadCorporateExport(
+    '/corporate/admin/rides/export',
+    query,
+    'corporate-rides.csv',
+  );
 }
 
 /**
@@ -5696,19 +5713,19 @@ export async function upsertCorporateEmployee(
   return mapBackendCorporateUser(response.data);
 }
 
+type EmployeeExportQuery = Pick<
+  NonNullable<Parameters<typeof getCorporateAdminEmployees>[0]>,
+  'search' | 'department' | 'isActive' | 'isMatched'
+>;
+
 export async function downloadCorporateAdminEmployeesExport(
-  query: {
-    search?: string;
-    department?: string;
-    isActive?: boolean;
-    isMatched?: boolean;
-  } = {},
+  query: EmployeeExportQuery | EmployeeExportQuery[] = {},
 ): Promise<void> {
-  const response = await api.get('/corporate/admin/employees/export', {
-    params: query,
-    responseType: 'blob',
-  });
-  triggerBrowserDownload(response.data as Blob, 'corporate-employees.csv');
+  return downloadCorporateExport(
+    '/corporate/admin/employees/export',
+    query,
+    'corporate-employees.csv',
+  );
 }
 
 /**

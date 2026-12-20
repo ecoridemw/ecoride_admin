@@ -1,3 +1,4 @@
+import { filterCombinations, unionPage } from '../../utils/filter-union';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { DriverLeaderboard } from '../../components/driver-leaderboard';
@@ -69,7 +70,7 @@ import type {
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMK } from '../../utils/formatters';
-import { isDriverVersionOutdated } from '../../utils/version-utils';
+import { compareVersions, isDriverVersionOutdated } from '../../utils/version-utils';
 import {
   LINK_STYLE_1,
   PAGE_TAB_NAV,
@@ -282,8 +283,11 @@ export default function DriversPage() {
     sortOrder: 'desc',
     isActive: true,
     approvalStatus: 'approved',
-    versionStatus: 'all',
   });
+  const [statuses, setStatuses] = useState<string[]>([]);
+  const [corporate, setCorporate] = useState<string[]>([]);
+  const [versions, setVersions] = useState<string[]>([]);
+  const [platforms, setPlatforms] = useState<string[]>([]);
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebouncedValue(searchInput, 300);
 
@@ -327,6 +331,7 @@ export default function DriversPage() {
   );
 
   useEffect(() => {
+    setStatuses([]);
     setQuery((prev) => ({
       ...prev,
       isActive:
@@ -339,7 +344,6 @@ export default function DriversPage() {
           : isActiveView
             ? 'approved'
             : undefined,
-      status: isFlaggedView ? 'flagged' : undefined,
       isRestricted: isRestrictedView
         ? true
         : isUnrestrictedView
@@ -348,12 +352,6 @@ export default function DriversPage() {
       page: 1,
     }));
   }, [isActiveView, isFlaggedView, isRestrictedView, isUnrestrictedView]);
-
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: adminQueryKeys.drivers.list(query),
-    queryFn: () => getDrivers(query),
-    refetchInterval: adminPollingTiers.frequent,
-  });
 
   const { data: stats } = useQuery({
     queryKey: adminQueryKeys.stats.all,
@@ -373,6 +371,94 @@ export default function DriversPage() {
     () => buildVersionComplianceFilterOptions(currentDriverAppVersion),
     [currentDriverAppVersion],
   );
+
+  const { page = 1, pageSize = 100 } = query;
+  const version = versions.length === 1 ? currentDriverAppVersion : null;
+  const localFilter =
+    platforms.length > 0 ||
+    !!version ||
+    (isFlaggedView && statuses.length > 0) ||
+    query.isRestricted !== undefined;
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: adminQueryKeys.drivers.list({
+      ...query,
+      statuses,
+      platforms,
+      versions,
+      version,
+      isFlaggedView,
+    }),
+    queryFn: ({ signal }) =>
+      unionPage({
+        filters: filterCombinations({
+          status: isFlaggedView ? ['flagged'] : statuses,
+        }),
+        page,
+        pageSize,
+        signal,
+        fetchPage: (filter, page, pageSize) =>
+          getDrivers({
+            ...query,
+            ...filter,
+            page,
+            pageSize: localFilter ? 200 : pageSize,
+          }),
+        items: (response) => response.drivers,
+        total: (response) => response.totalCount,
+        id: (driver) => driver.id,
+        // The directory endpoint does not apply platform or version predicates.
+        matches: localFilter
+          ? (driver) =>
+              (!isFlaggedView ||
+                !statuses.length ||
+                statuses.includes(driver.status)) &&
+              (!platforms.length ||
+                platforms.includes(normalizeDriverPlatform(driver.platform))) &&
+              (!version ||
+                isDriverVersionOutdated(driver.appVersion, version) ===
+                  (versions[0] === 'outdated')) &&
+              (query.isRestricted === undefined ||
+                Boolean(driver.isAccessRestricted) === query.isRestricted)
+          : undefined,
+        compare: (a, b) => {
+          const direction = query.sortOrder === 'asc' ? 1 : -1;
+          switch (query.sortBy) {
+            case 'name':
+              return direction * a.fullName.localeCompare(b.fullName);
+            case 'app_version':
+              return (
+                Number(!a.appVersion) - Number(!b.appVersion) ||
+                direction * compareVersions(a.appVersion, b.appVersion)
+              );
+            case 'vehicles':
+              return direction * (a.vehicleCount - b.vehicleCount);
+            case 'trips':
+              return direction * (a.totalTrips - b.totalTrips);
+            case 'performance':
+              return (
+                direction *
+                (Math.round(a.rating * 100) * a.totalTrips -
+                  Math.round(b.rating * 100) * b.totalTrips)
+              );
+            default:
+              return direction * a.createdAt.localeCompare(b.createdAt);
+          }
+        },
+        merge: (first, drivers, totalCount) => ({
+          ...first,
+          drivers,
+          totalCount,
+          page,
+          pageSize,
+          totalPages: Math.ceil(totalCount / pageSize),
+          hasNextPage: page * pageSize < totalCount,
+          hasPreviousPage: page > 1,
+        }),
+      }),
+    refetchInterval: localFilter
+      ? adminPollingTiers.slow
+      : adminPollingTiers.frequent,
+  });
 
   const sendOfflineMutation = useMutation({
     mutationFn: sendDriverOffline,
@@ -521,58 +607,9 @@ export default function DriversPage() {
       });
     }
 
-    if (query.isCorporateDriver !== undefined) {
-      list = list.filter(
-        (driver) => driver.isCorporateDriver === query.isCorporateDriver,
-      );
-    }
-
-    if (query.platform) {
-      list = list.filter(
-        (driver) => normalizeDriverPlatform(driver.platform) === query.platform,
-      );
-    }
-
-    if (currentDriverAppVersion && query.versionStatus === 'outdated') {
-      list = list.filter((driver) =>
-        isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion),
-      );
-    } else if (
-      currentDriverAppVersion &&
-      query.versionStatus === 'up_to_date'
-    ) {
-      list = list.filter(
-        (driver) =>
-          !isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion),
-      );
-    }
-
-    if (query.isRestricted === true) {
-      list = list.filter((driver) => driver.isAccessRestricted);
-    } else if (query.isRestricted === false) {
-      list = list.filter((driver) => !driver.isAccessRestricted);
-    }
-
     return list;
-  }, [
-    data?.drivers,
-    searchInput,
-    query.search,
-    query.isCorporateDriver,
-    query.platform,
-    query.versionStatus,
-    query.isRestricted,
-    query.sortBy,
-    query.sortOrder,
-    currentDriverAppVersion,
-  ]);
-  const statusValue = query.status ?? '';
+  }, [data?.drivers, searchInput, query.search]);
   const sortValue = query.sortBy ?? 'performance';
-  const corporateValue =
-    query.isCorporateDriver === undefined
-      ? ''
-      : String(query.isCorporateDriver);
-
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setQuery((prev) => ({
@@ -815,20 +852,17 @@ export default function DriversPage() {
             <SelectorMenu
               menuRef={statusMenu.menuRef}
               isOpen={statusMenu.isOpen}
-              selectedLabel={
-                driverStatusFilterOptions.find(
-                  (option) => option.value === statusValue,
-                )?.label ?? 'All statuses'
-              }
+              multiple
+              allValue=""
+              selectedValue={statuses}
               options={driverStatusFilterOptions}
               onToggle={statusMenu.toggleMenu}
               onSelect={(value) => {
+                setStatuses(value);
                 setQuery((prev) => ({
                   ...prev,
-                  status: value || undefined,
                   page: 1,
                 }));
-                statusMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />
@@ -866,21 +900,18 @@ export default function DriversPage() {
             <SelectorMenu
               menuRef={corporateMenu.menuRef}
               isOpen={corporateMenu.isOpen}
-              selectedLabel={
-                corporateFilterOptions.find(
-                  (option) => option.value === corporateValue,
-                )?.label ?? 'All drivers'
-              }
+              multiple
+              allValue=""
+              selectedValue={corporate}
               options={corporateFilterOptions}
               onToggle={corporateMenu.toggleMenu}
               onSelect={(value) => {
+                setCorporate(value);
                 setQuery((prev) => ({
                   ...prev,
-                  isCorporateDriver:
-                    value === '' ? undefined : value === 'true',
+                  isCorporateDriver: value.length === 1 ? value[0] === 'true' : undefined,
                   page: 1,
                 }));
-                corporateMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />
@@ -888,20 +919,16 @@ export default function DriversPage() {
             <SelectorMenu
               menuRef={versionMenu.menuRef}
               isOpen={versionMenu.isOpen}
-              selectedLabel={
-                versionComplianceFilterOptions.find(
-                  (option) => option.value === (query.versionStatus || 'all'),
-                )?.label ?? 'All App Versions'
-              }
+              multiple
+              selectedValue={versions}
               options={versionComplianceFilterOptions}
               onToggle={versionMenu.toggleMenu}
               onSelect={(value) => {
+                setVersions(value);
                 setQuery((prev) => ({
                   ...prev,
-                  versionStatus: value as 'all' | 'outdated' | 'up_to_date',
                   page: 1,
                 }));
-                versionMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />
@@ -909,20 +936,17 @@ export default function DriversPage() {
             <SelectorMenu
               menuRef={platformMenu.menuRef}
               isOpen={platformMenu.isOpen}
-              selectedLabel={
-                platformFilterOptions.find(
-                  (option) => option.value === (query.platform ?? ''),
-                )?.label ?? 'All Platforms'
-              }
+              multiple
+              allValue=""
+              selectedValue={platforms}
               options={platformFilterOptions}
               onToggle={platformMenu.toggleMenu}
               onSelect={(value) => {
+                setPlatforms(value);
                 setQuery((prev) => ({
                   ...prev,
-                  platform: value || undefined,
                   page: 1,
                 }));
-                platformMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />

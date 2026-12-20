@@ -70,18 +70,21 @@ export function filterPage<
     | 'pickupLabel'
     | 'destinationLabel'
   >,
->(rides: T[], city: string, search: string) {
+>(rides: T[], city: string | string[], search: string) {
+  const cities = Array.isArray(city) ? city : city ? [city] : [];
   const term = search.trim().toLowerCase();
   return rides.filter(
     (ride) =>
-      (!city ||
+      (!cities.length ||
         [
           ride.pickupAddress,
           ride.destinationAddress,
           ride.pickupLabel,
           ride.destinationLabel,
         ].some((address) =>
-          address?.toLowerCase().includes(city.toLowerCase()),
+          cities.some((value) =>
+            address?.toLowerCase().includes(value.toLowerCase()),
+          ),
         )) &&
       (!term ||
         [ride.id, ride.riderName, ride.driverName].some((value) =>

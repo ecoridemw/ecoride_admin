@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import type { AdminDriverDisbursementItem } from '../types';
+import { compareFilterValues, filterCombinations, unionPage } from '../utils/filter-union';
 import { PayoutAccountNumber } from './payout-account-number';
 import { AdminSidePanel } from './admin-side-panel';
 import { PlatformFundingPanel } from './platform-funding-panel';
@@ -123,7 +125,7 @@ const PAGE_SIZE = 25;
 const HEADING_CLASS = 'admin-text-section mb-1';
 
 const operationQueryKeys = {
-  payouts: (status: string, method: string, source: string, page: number) =>
+  payouts: (status: string[], method: string[], source: string[], page: number) =>
     ['driverDisbursements', status, method, source, page] as const,
   batches: ['driverDisbursementBatches'] as const,
   imports: ['manualDriverDisbursementImports'] as const,
@@ -413,14 +415,14 @@ export function DriverDisbursementOperations({
   const positionMenu = useDropdownMenu();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('disbursements');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState<string[]>([]);
   const { period, setPeriod, bounds } = useAdminPeriod();
   const [payoutSort, setPayoutSort] = useState<StandardTableSort>({
     key: 'created_at',
     direction: 'descending',
   });
-  const [method, setMethod] = useState('all');
-  const [source, setSource] = useState('all');
+  const [method, setMethod] = useState<string[]>([]);
+  const [source, setSource] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [reviewPage, setReviewPage] = useState(1);
   const [positionView, setPositionView] = useState<PositionView>('owed');
@@ -526,22 +528,54 @@ export function DriverDisbursementOperations({
       payoutSort,
     ],
     queryFn: ({ signal }) =>
-      getDriverDisbursements(
-        {
-          status,
+      unionPage({
+        filters: filterCombinations({
+          // Pending already includes the provider outcomes requiring review.
+          status: status.includes('pending')
+            ? status.filter((value) => value !== 'requires_review')
+            : status,
           methodType: method,
           source,
-          kind: 'driver_payout',
-          dateBasis: 'disbursed',
-          fromUtc: bounds.fromUtc,
-          toUtc: bounds.toUtc,
-          sortBy: payoutSort.key,
-          sortOrder: payoutSort.direction === 'ascending' ? 'asc' : 'desc',
-          page,
-          pageSize: PAGE_SIZE,
-        },
+        }),
+        page,
+        pageSize: PAGE_SIZE,
         signal,
-      ),
+        fetchPage: (filter, current, pageSize) =>
+          getDriverDisbursements(
+            {
+              ...filter,
+              kind: 'driver_payout',
+              dateBasis: 'disbursed',
+              fromUtc: bounds.fromUtc,
+              toUtc: bounds.toUtc,
+              sortBy: payoutSort.key,
+              sortOrder: payoutSort.direction === 'ascending' ? 'asc' : 'desc',
+              page: current,
+              pageSize,
+            },
+            signal,
+          ),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (item) => item.id,
+        compare: (a, b) => {
+          const value = (row: AdminDriverDisbursementItem) => {
+            switch (payoutSort.key) {
+              case 'driver': return row.userName;
+              case 'method': return row.methodType;
+              case 'status': return row.status;
+              case 'reference': return row.reference;
+              case 'amount': return row.amount;
+              case 'disbursed_at': return row.disbursedAt;
+              default: return row.createdAt;
+            }
+          };
+          return compareFilterValues(value(a), value(b), payoutSort.direction)
+            || a.id.localeCompare(b.id);
+        },
+        // The API computes both succeeded totals before filtering by payout attributes.
+        merge: (first, items, totalCount) => ({ ...first, page, items, totalCount }),
+      }),
     enabled: !bounds.error,
     staleTime: 15_000,
   });
@@ -1331,13 +1365,13 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={sourceMenu.menuRef}
                   isOpen={sourceMenu.isOpen}
-                  selectedLabel={selectorLabel(sourceOptions, source)}
+                  multiple
+                  selectedValue={source}
                   options={sourceOptions}
                   onToggle={sourceMenu.toggleMenu}
                   onSelect={(value) => {
                     setSource(value);
                     setPage(1);
-                    sourceMenu.closeMenu();
                   }}
                   variant="compact"
                   showDescriptions
@@ -1345,13 +1379,13 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={statusMenu.menuRef}
                   isOpen={statusMenu.isOpen}
-                  selectedLabel={selectorLabel(statusOptions, status)}
+                  multiple
+                  selectedValue={status}
                   options={statusOptions}
                   onToggle={statusMenu.toggleMenu}
                   onSelect={(value) => {
                     setStatus(value);
                     setPage(1);
-                    statusMenu.closeMenu();
                   }}
                   variant="compact"
                   showDescriptions
@@ -1359,13 +1393,13 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={methodMenu.menuRef}
                   isOpen={methodMenu.isOpen}
-                  selectedLabel={selectorLabel(methodOptions, method)}
+                  multiple
+                  selectedValue={method}
                   options={methodOptions}
                   onToggle={methodMenu.toggleMenu}
                   onSelect={(value) => {
                     setMethod(value);
                     setPage(1);
-                    methodMenu.closeMenu();
                   }}
                   variant="compact"
                   showDescriptions

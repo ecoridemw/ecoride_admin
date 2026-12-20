@@ -874,7 +874,7 @@ export function DriverPromotionAudit({
   onClose: () => void;
 }) {
   const titleId = useId();
-  const [selectedSetting, setSelectedSetting] = useState('all');
+  const [selectedSetting, setSelectedSetting] = useState<string[]>([]);
   const kindLabel = definition?.displayName ?? driverPromotionKinds[campaign.kind];
   const loginCurrent = isStoredAdminLogin(loginSessionId, adminId);
   const requestScope = { adminLoginSessionId: loginSessionId };
@@ -887,9 +887,9 @@ export function DriverPromotionAudit({
     key,
     label: formatConfigName(key).replace(/\bMwk\b/g, 'MWK'),
   })) ?? catalogue.data?.filter(({ key }) => campaignCategory(key)?.toLowerCase() === kindLabel.toLowerCase()) ?? [];
-  const visibleFields = selectedSetting === 'all'
+  const visibleFields = selectedSetting.length === 0
     ? fields
-    : fields.filter(({ key }) => key === selectedSetting);
+    : fields.filter(({ key }) => selectedSetting.includes(key));
   const audits = useQueries({
     queries: visibleFields.map(({ key }) => ({
       queryKey: [...DRIVER_PROMOTION_AUDIT_QUERY_KEY, adminId, loginSessionId, key],
@@ -937,6 +937,7 @@ export function DriverPromotionAudit({
             ariaLabel="Filter audit by setting"
             className="mb-3"
             options={[{ value: 'all', label: 'All settings' }, ...fields.map(({ key, label }) => ({ value: key, label }))]}
+            multiple
             value={selectedSetting}
             onChange={setSelectedSetting}
           />

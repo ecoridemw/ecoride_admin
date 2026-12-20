@@ -158,6 +158,7 @@ export default function RidersPage() {
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
+  const [statuses, setStatuses] = useState<string[]>([]);
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
   const [profilePicture, setProfilePicture] = useState<{
@@ -391,26 +392,17 @@ export default function RidersPage() {
               <SelectorMenu
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
-                selectedLabel={
-                  riderStatusOptions.find(
-                    (option) =>
-                      option.value ===
-                      (query.isActive === undefined
-                        ? 'all'
-                        : query.isActive
-                          ? 'active'
-                          : 'inactive'),
-                  )?.label ?? 'All riders'
-                }
+                multiple
+                selectedValue={statuses}
                 options={riderStatusOptions}
                 onToggle={statusMenu.toggleMenu}
                 onSelect={(value) => {
                   setQuery((current) => ({
                     ...current,
-                    isActive: value === 'all' ? undefined : value === 'active',
+                    isActive: value.length === 1 ? value[0] === 'active' : undefined,
                     page: 1,
                   }));
-                  statusMenu.closeMenu();
+                  setStatuses(value);
                 }}
                 wrapperClassName="w-full"
               />

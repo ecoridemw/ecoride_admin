@@ -80,9 +80,9 @@ describe('Live dispatches', () => {
     expect(
       dispatchQuery({
         ...initialDispatchFilters,
-        city: 'Zomba',
+        city: ['Zomba'],
         search: '  Moyo ',
-        offerState: 'none',
+        offerState: ['none'],
         page: 2,
       }),
     ).toStrictEqual({

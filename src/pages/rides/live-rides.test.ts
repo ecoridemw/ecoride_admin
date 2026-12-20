@@ -138,6 +138,10 @@ describe('Live rides', () => {
     };
     for (const term of ['rider', 'DRIVER', 'a12'])
       expect(filterPage([sample], 'Lilongwe', term)).toEqual([sample]);
+    expect(filterPage([sample], ['Blantyre', 'Lilongwe'], 'rider')).toEqual([
+      sample,
+    ]);
+    expect(filterPage([sample], ['Blantyre', 'Lilongwe'], 'other')).toEqual([]);
     expect(filterPage([sample], 'Blantyre', 'rider')).toEqual([]);
     expect(filterPage([sample], 'Lilongwe', 'other')).toEqual([]);
   });

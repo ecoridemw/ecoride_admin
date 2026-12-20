@@ -182,7 +182,6 @@ type TabType =
 type ChangelogTarget =
   | { type: 'config'; key: string; title: string }
   | { type: 'pricing'; id: string; title: string };
-type ConfigCategory = 'all' | string;
 
 // The stop surcharge is held as text so an edited rule an older API returned
 // without one can stay blank and be omitted from the request.
@@ -1488,8 +1487,8 @@ function SettingsConfirmationForAdmin({
       : activeTab === 'pricing'
         ? 'pricing-rules'
         : null;
-  const [selectedConfigCategory, setSelectedConfigCategory] =
-    useState<ConfigCategory>('all');
+  const [selectedConfigCategories, setSelectedConfigCategories] =
+    useState<string[]>([]);
   const [configSearchInput, setConfigSearchInput] = useState('');
   const [sendEmailNotification, setSendEmailNotification] = useState(false);
   const [rowsRefresh, setRowsRefresh] = useState<'idle' | 'pending' | 'failed'>('idle');
@@ -2710,11 +2709,6 @@ function SettingsConfirmationForAdmin({
     })),
   ];
 
-  const selectedCategoryLabel =
-    selectedConfigCategory === 'all'
-      ? `All categories (${displayConfigs.length})`
-      : `${selectedConfigCategory} (${configCategories.find(({ category }) => category === selectedConfigCategory)?.count ?? 0})`;
-
   const filteredDisplayConfigs = useMemo(() => {
     const normalizedSearch = configSearchInput.trim().toLowerCase();
 
@@ -2724,8 +2718,8 @@ function SettingsConfirmationForAdmin({
       const category = configCategory(config.key, declared);
 
       if (
-        selectedConfigCategory !== 'all' &&
-        category !== selectedConfigCategory
+        selectedConfigCategories.length > 0 &&
+        !selectedConfigCategories.includes(category)
       ) {
         return false;
       }
@@ -2761,14 +2755,14 @@ function SettingsConfirmationForAdmin({
     campaignConfig,
     catalogueByKey,
     displayConfigs,
-    selectedConfigCategory,
+    selectedConfigCategories,
     configSearchInput,
   ]);
 
   const tableDescription = (row: SystemConfiguration) => getConfigDisplayDescription(row.key, row.description);
   const promotionSearch = configSearchInput.trim().toLowerCase();
   const showPromotionGroup =
-    (selectedConfigCategory === 'all' || selectedConfigCategory === DRIVER_PROMOTIONS_CATEGORY) &&
+    (selectedConfigCategories.length === 0 || selectedConfigCategories.includes(DRIVER_PROMOTIONS_CATEGORY)) &&
     (!promotionSearch || DRIVER_PROMOTIONS_CATEGORY.toLowerCase().includes(promotionSearch) ||
       DRIVER_PROMOTIONS_SETTINGS.some(({ key, label, description }) =>
         [key, label, description].some((text) => text.toLowerCase().includes(promotionSearch))));
@@ -3232,13 +3226,11 @@ function SettingsConfirmationForAdmin({
               <SelectorMenu
                 menuRef={configCategoryMenu.menuRef}
                 isOpen={configCategoryMenu.isOpen}
-                selectedLabel={selectedCategoryLabel}
+                multiple
+                selectedValue={selectedConfigCategories}
                 options={configCategoryOptions}
                 onToggle={configCategoryMenu.toggleMenu}
-                onSelect={(value) => {
-                  setSelectedConfigCategory(value);
-                  configCategoryMenu.closeMenu();
-                }}
+                onSelect={setSelectedConfigCategories}
                 showDescriptions
                 wrapperClassName="w-full sm:w-72"
                 menuClassName="max-h-80 overflow-y-auto"
@@ -3282,8 +3274,8 @@ function SettingsConfirmationForAdmin({
                 {filteredDisplayConfigs.length === 1 ? '' : 's'} matching
                 &ldquo;{configSearchInput.trim()}
                 &rdquo;
-                {selectedConfigCategory !== 'all'
-                  ? ` in ${selectedConfigCategory}`
+                {selectedConfigCategories.length > 0
+                  ? ` in ${selectedConfigCategories.join(', ')}`
                   : ''}
               </span>
               <button
@@ -3296,7 +3288,7 @@ function SettingsConfirmationForAdmin({
             </div>
           ) : null}
 
-          {/* {selectedConfigCategory === 'Disbursements' && disbursementMasterSwitches.length > 0 ? (
+          {/* {selectedConfigCategories === 'Disbursements' && disbursementMasterSwitches.length > 0 ? (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/20">
               <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
@@ -3347,8 +3339,8 @@ function SettingsConfirmationForAdmin({
           {(() => {
             const normalizedInlineSearch = configSearchInput.trim().toLowerCase();
             const showMapsSection =
-              (selectedConfigCategory === 'all' ||
-                selectedConfigCategory === 'Maps') &&
+              (selectedConfigCategories.length === 0 ||
+                selectedConfigCategories.includes('Maps')) &&
               (!normalizedInlineSearch ||
                 'maps stop dot ux style pinball pulsingdot marker'.includes(
                   normalizedInlineSearch,
@@ -3357,8 +3349,8 @@ function SettingsConfirmationForAdmin({
                   normalizedInlineSearch,
                 ));
             const showChainedSection =
-              (selectedConfigCategory === 'all' ||
-                selectedConfigCategory === 'Dispatch') &&
+              (selectedConfigCategories.length === 0 ||
+                selectedConfigCategories.includes('Dispatch')) &&
               (!normalizedInlineSearch ||
                 'dispatch chained ride enabled min progress percent queue'.includes(
                   normalizedInlineSearch,
@@ -3650,7 +3642,7 @@ function SettingsConfirmationForAdmin({
               kind="empty"
               title={
                 configSearchInput.trim()
-                  ? `No configurations match "${configSearchInput.trim()}"${selectedConfigCategory !== 'all' ? ` in ${selectedConfigCategory}` : ''}.`
+                  ? `No configurations match "${configSearchInput.trim()}"${selectedConfigCategories.length > 0 ? ` in ${selectedConfigCategories.join(', ')}` : ''}.`
                   : 'No configurations are persisted in this category.'
               }
               action={

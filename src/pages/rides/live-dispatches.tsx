@@ -1,3 +1,4 @@
+import { filterCombinations, unionPage } from '../../utils/filter-union';
 import {
   Fragment,
   useCallback,
@@ -61,11 +62,71 @@ export function useLiveDispatches(enabled: boolean) {
     filters: initialDispatchFilters,
   });
   const { filters, selectedId } = queue;
-  const params = dispatchQuery(filters);
+  const combinations = filterCombinations({
+    city: filters.city,
+    offerState: filters.offerState,
+  });
+  const requests = combinations.map((choice) => ({
+    ...dispatchQuery(filters),
+    city: choice.city,
+    offerState: choice.offerState ?? 'all',
+  }));
   const query = useQuery({
-    queryKey: adminQueryKeys.rideActivity.list(params),
-    queryFn: async ({ signal }) =>
-      liveSnapshot(await getRideActivity(params, signal)),
+    queryKey: adminQueryKeys.rideActivity.list(
+      requests.length === 1 ? requests[0] : { requests },
+    ),
+    queryFn: ({ signal }) =>
+      unionPage({
+        filters: requests,
+        page: filters.page,
+        pageSize: filters.pageSize,
+        signal,
+        overlapping: filters.city.length > 1,
+        fetchPage: async (params, page) =>
+          liveSnapshot(await getRideActivity({ ...params, page }, signal)),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (item) => item.ride.id,
+        compare: (a, b) =>
+          Date.parse(a.ride.dispatchStartedAt ?? a.occurredAt) -
+            Date.parse(b.ride.dispatchStartedAt ?? b.occurredAt) ||
+          a.ride.id.localeCompare(b.ride.id),
+        merge: (first, items, totalCount, responses, loaded) => {
+          const liveDispatch = { ...first.liveDispatch };
+          const counts = loaded.map((item) =>
+            activeOffers(item.ride.dispatchOffers),
+          );
+          const complete = loaded.length === totalCount;
+          const sum = (
+            key: 'withActiveOffers' | 'neverOffered' | 'activeOfferCount',
+          ) =>
+            responses.reduce(
+              (total, response) => total + response.liveDispatch[key],
+              0,
+            );
+          liveDispatch.withActiveOffers = complete
+            ? counts.filter(Boolean).length
+            : sum('withActiveOffers');
+          liveDispatch.withoutActiveOffers =
+            totalCount - liveDispatch.withActiveOffers;
+          liveDispatch.activeOfferCount = complete
+            ? counts.reduce((a, b) => a + b, 0)
+            : sum('activeOfferCount');
+          liveDispatch.neverOffered = complete
+            ? loaded.filter((item) => !item.ride.dispatchOffers.length).length
+            : sum('neverOffered');
+          liveDispatch.oldestDispatchAtUtc =
+            loaded[0]?.ride.dispatchStartedAt ?? loaded[0]?.occurredAt ?? null;
+          return {
+            ...first,
+            items,
+            totalCount,
+            liveDispatch,
+            page: filters.page,
+            totalPages: Math.ceil(totalCount / filters.pageSize),
+          };
+        },
+      }),
     enabled,
     staleTime: 0,
     retry: false,
@@ -123,7 +184,7 @@ type Props = {
 };
 
 const offerOptions: Array<{
-  value: DispatchFilters['offerState'];
+  value: DispatchFilters['offerState'][number];
   label: string;
 }> = [
   { value: 'all', label: 'All offer states' },
@@ -584,18 +645,14 @@ export function Dispatching(props: Props) {
               <SelectorMenu
                 {...offerMenu}
                 ariaLabel="Filter by offer state"
+                multiple
                 selectedValue={filters.offerState}
-                selectedLabel={
-                  offerOptions.find((o) => o.value === filters.offerState)!
-                    .label
-                }
                 options={offerOptions}
                 onToggle={offerMenu.toggleMenu}
                 onSelect={(value) => {
                   update({
                     offerState: value as DispatchFilters['offerState'],
                   });
-                  offerMenu.closeMenu();
                 }}
               />
             </div>
@@ -603,15 +660,15 @@ export function Dispatching(props: Props) {
               <SelectorMenu
                 {...cityMenu}
                 ariaLabel="Filter by city"
+                multiple
+                allValue=""
                 selectedValue={filters.city}
-                selectedLabel={filters.city || 'All cities'}
                 options={props.cityOptions}
                 menuClassName="max-h-72 overflow-y-auto"
                 showDescriptions
                 onToggle={cityMenu.toggleMenu}
                 onSelect={(city) => {
                   update({ city });
-                  cityMenu.closeMenu();
                 }}
               />
             </div>

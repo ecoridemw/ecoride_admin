@@ -155,7 +155,7 @@ export function driverPromotionDateLabel(value: string | null): string {
 
 export interface DriverPromotionFilters {
   search: string;
-  status: string;
+  status: string | readonly string[];
   from: string;
   through: string;
 }
@@ -165,8 +165,9 @@ export function filterDriverPromotions(
   { search, status, from, through }: DriverPromotionFilters,
 ): DriverPromotionCampaign[] {
   const term = search.trim().toLowerCase();
+  const statuses = typeof status === 'string' ? (status === 'all' ? [] : [status]) : status;
   return campaigns.filter((campaign) => {
-    if (status !== 'all' && campaign.status !== status) return false;
+    if (statuses.length && !statuses.includes(campaign.status)) return false;
     const start = campaign.startsOn;
     if (from && (!start || start < from)) return false;
     if (through && (!start || start > through)) return false;

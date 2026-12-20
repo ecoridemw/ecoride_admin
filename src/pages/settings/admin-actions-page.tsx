@@ -31,6 +31,7 @@ import {
   type AdminActionLogEntry,
   type GetAdminActionsQuery,
 } from '../../api';
+import { filterCombinations, unionPage } from '../../utils/filter-union';
 import { formatDate } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 
@@ -318,7 +319,7 @@ function ActionDetailsPanel({ action }: { action: AdminActionLogEntry }) {
 export default function AdminActionsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [entityType, setEntityType] = useState('');
+  const [entityTypes, setEntityTypes] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [sort, setSort] = useState<StandardTableSort>({
     key: 'actedAt',
@@ -342,7 +343,6 @@ export default function AdminActionsPage() {
   const filters: GetAdminActionsQuery = {
     page,
     pageSize,
-    entityType: entityType || undefined,
     search: searchTerm.trim() || undefined,
     fromUtc,
     toUtc,
@@ -350,8 +350,37 @@ export default function AdminActionsPage() {
     direction: sort.direction === 'ascending' ? 'asc' : 'desc',
   };
   const query = useQuery({
-    queryKey: adminQueryKeys.adminActions.list(filters),
-    queryFn: ({ signal }) => getAdminActions(filters, signal),
+    queryKey: adminQueryKeys.adminActions.list({ ...filters, entityTypes }),
+    queryFn: ({ signal }) =>
+      unionPage({
+        filters: filterCombinations({ entityType: entityTypes }),
+        page,
+        pageSize,
+        signal,
+        fetchPage: (filter, page, pageSize) =>
+          getAdminActions({ ...filters, ...filter, page, pageSize }, signal),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (row) => `${row.source}:${row.id}`,
+        compare: (a, b) => {
+          const time = Date.parse(a.actedAt) - Date.parse(b.actedAt);
+          const key = filters.sort ?? 'actedAt';
+          const primary =
+            key === 'actedAt' ? time : a[key].localeCompare(b[key]);
+          return (
+            (filters.direction === 'desc' ? -primary : primary) ||
+            -time ||
+            b.id.localeCompare(a.id)
+          );
+        },
+        merge: (first, items, totalCount) => ({
+          ...first,
+          items,
+          totalCount,
+          page,
+          pageSize,
+        }),
+      }),
     enabled: !bounds.error,
     refetchInterval: adminPollingTiers.standard,
   });
@@ -381,18 +410,15 @@ export default function AdminActionsPage() {
               menuRef={entityMenu.menuRef}
               isOpen={entityMenu.isOpen}
               ariaLabel="Filter by entity"
-              selectedValue={entityType}
-              selectedLabel={
-                entityTypeOptions.find((option) => option.value === entityType)
-                  ?.label ?? 'All entities'
-              }
+              multiple
+              allValue=""
+              selectedValue={entityTypes}
               options={entityTypeOptions}
               menuClassName="max-h-72 overflow-y-auto"
               onToggle={entityMenu.toggleMenu}
               onSelect={(value) => {
-                setEntityType(value);
+                setEntityTypes(value);
                 resetView();
-                entityMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />
@@ -409,7 +435,7 @@ export default function AdminActionsPage() {
             <button
               type="button"
               onClick={() => {
-                setEntityType('');
+                setEntityTypes([]);
                 setSearchTerm('');
                 setPeriod({
                   preset: 'month',
