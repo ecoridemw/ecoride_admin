@@ -33,7 +33,10 @@ api.defaults.adapter=async config=>{window.requests.push(config.url);let data={}
  if(config.url.startsWith('/admin/rides/activity?')){const params=new URLSearchParams(config.url.split('?')[1]);const matches=params.get('status')==='all'||params.get('status')===window.ride.status;data={items:matches?[{activityType:'ride',occurredAt:window.ride.requestedAt,ride:{...window.ride},estimate:null}]:[],metrics:{requestedRideCount:1,estimatedIntentCount:0,conversionRatePercent:100},totalCount:matches?1:0,page:Number(params.get('page')),pageSize:Number(params.get('pageSize')),totalPages:1};}
  else if(config.url.endsWith('/speed-log'))data=structuredClone(window.log);
  else if(config.url.startsWith('/admin/rides/live-locations'))data=structuredClone(window.live);
- else if(config.url.endsWith('/history'))data={timeline:[],ratings:[]};
+ else if(config.url.endsWith('/history'))data={timeline:[{
+   id:'pickup-1',eventType:'ride_started',occurredAt:now,actorType:'driver',actorId:'driver-user',
+   driverId:'driver-fixture',actorName:'Audit Driver',description:'Passenger picked up.',
+ }],ratings:[]};
  return {data,status:200,statusText:'OK',headers:{},config};};
 const client=new QueryClient({defaultOptions:{queries:{retry:false}}});window.queryClient=client;
 createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(AuthContext.Provider,{value:{user:{id:'admin-fixture',role:'admin',adminRole:'super_admin',accountContext:'admin'}}},h(MemoryRouter,{initialEntries:['/']},h(RidesActivityPage)))));
@@ -61,7 +64,14 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.setRequestInterception(true);
-  page.on('request', request => new URL(request.url()).origin === new URL(base).origin ? request.continue() : request.abort());
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin === new URL(base).origin) return request.continue();
+    if (url.hostname.endsWith('.tile.openstreetmap.org')) {
+      return request.respond({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' });
+    }
+    return request.abort();
+  });
   await page.evaluateOnNewDocument(() => {
     localStorage.setItem('ecoride_admin_token', 'fixture');
     localStorage.setItem('ecoride_admin_refresh_token', 'fixture-refresh');
@@ -92,6 +102,29 @@ try {
     await page.waitForSelector('tbody tr .sticky-actions-cell button[aria-haspopup="menu"]');
   };
 
+  if (process.argv.includes('--timeline')) {
+    for (const width of [1440, 390]) {
+      await page.setViewport({ width, height: 900 });
+      for (const status of ['in_progress', 'completed']) {
+        await page.goto(base + '__speed_log_check?status=' + status);
+        const selector = width === 390 ? '.admin-mobile-data-card .admin-mobile-stat-label' : 'tbody tr';
+        await page.waitForSelector(selector, { visible: true });
+        await page.click(selector);
+        await page.waitForFunction(() => [...document.querySelectorAll('a[href="/drivers/driver-fixture"]')]
+          .some(link => link.textContent === 'Audit Driver' && link.getClientRects().length), { timeout: 5000 });
+        const text = await page.evaluate(() => document.body.innerText);
+        assert.match(text, /Ride Audit Timeline/);
+        assert.equal(text.includes('Ride Ratings'), status === 'completed');
+        assert.equal(await page.evaluate(() => window.requests.filter(url => url.endsWith('/history')).length), 1);
+      }
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS: desktop and mobile details link the driver in the live timeline and reserve ratings for completed rides.');
+  } else {
+    await checkSpeedLog();
+  }
+
+  async function checkSpeedLog() {
   // In progress: open the speed log directly from the row actions.
   await step('in_progress direct', async () => {
     await open('in_progress');
@@ -169,6 +202,7 @@ try {
 
   assert.deepEqual(errors, []);
   console.log('PASS: speed log renders for in-progress (direct, after details, growing, empty then first sample), approach-only, completed and empty completed rides without blanking the page.');
+  }
 } finally {
   if (browser) await browser.close();
   await server.close();

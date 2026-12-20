@@ -7,17 +7,10 @@ import {
 } from '../api';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatDistance, formatDistanceNoUnit } from '../utils/formatters';
-import { getRideStatusPresentation } from '../utils/ride-status';
+import { getRideStatusPresentation, RIDE_LIVE_STATUSES } from '../utils/ride-status';
 import { StatusPill } from './status-pill';
 
-/** Accepted family and in progress: the only statuses that show live speed. */
-export const RIDE_LIVE_STATUSES = new Set([
-  'accepted',
-  'driver_en_route',
-  'driver_arriving',
-  'driver_arrived',
-  'in_progress',
-]);
+export { RIDE_LIVE_STATUSES } from '../utils/ride-status';
 
 /** Above this speed the cell shows speed and heading instead of the status label. */
 export const RIDE_LIVE_SPEED_THRESHOLD_KMH = 5;
