@@ -64,14 +64,27 @@ export function useRideLiveTelemetry(
     fresh(row?.timestamp) &&
     Number.isFinite(row?.latitude) &&
     Number.isFinite(row?.longitude);
-  const recorded = row?.travelledDistanceMeters;
+  const passenger =
+    ride.status?.toLowerCase() === 'in_progress' && row?.status === 'in_progress';
+  const recorded = passenger ? row.travelledDistanceMeters : null;
+  const measured = validDistance(recorded);
+  const counter = row?.progressSource === 'telemetry_counter';
+  const hasProgress =
+    passenger &&
+    (counter
+      ? measured
+      : row.progressSource === 'route_remaining' &&
+        hasFix &&
+        fresh(row.etaUpdatedAt));
   const lastRecorded =
     !hasFix ||
     (row?.travelledDistanceUpdatedAt != null &&
       !fresh(row.travelledDistanceUpdatedAt));
   return {
     location: hasFix ? row : undefined,
-    distance: validDistance(recorded)
+    progress: hasProgress ? row.progressPercent : null,
+    counter,
+    distance: measured
       ? {
           meters: recorded,
           lastRecorded,
@@ -101,73 +114,79 @@ export function RideLiveStatusCell({
   const { label: statusLabel, tone } = getRideStatusPresentation(status);
   const label = labelOverride ?? statusLabel;
   const isLiveStatus = RIDE_LIVE_STATUSES.has(status.toLowerCase());
-  const { location } = useRideLiveTelemetry(
+  const { location, progress, counter, distance } = useRideLiveTelemetry(
     ride,
     liveRideIds,
     enabled && isLiveStatus,
   );
-  const live = location && {
-    kmh: location.speed == null ? null : location.speed * 3.6,
-    heading: location.heading == null ? null : Math.round(location.heading),
-  };
-  const percent = location?.progressPercent;
-  const progress =
-    percent != null && Number.isFinite(percent)
-      ? `${Math.round(Math.min(100, Math.max(0, percent)))}%`
-      : null;
-  if (
-    !isLiveStatus ||
-    !live ||
-    live.kmh == null ||
-    !(live.kmh > RIDE_LIVE_SPEED_THRESHOLD_KMH)
-  ) {
-    return progress ? (
-      <StatusPill
-        tone={tone}
-        className="whitespace-nowrap"
-        title={`${label} · ${progress} of route`}
-        aria-label={`${label} · ${progress} of route`}
-      >
-        {label} · {progress}
-      </StatusPill>
-    ) : (
-      <StatusPill
-        tone={tone}
-        className="sm:whitespace-nowrap"
-      >
+  const kmh = (location?.speed ?? 0) * 3.6;
+  const speed = Number.isFinite(kmh) && kmh > RIDE_LIVE_SPEED_THRESHOLD_KMH
+    ? `${kmh.toFixed(1)} km/hr`
+    : null;
+  const heading = location?.heading != null && Number.isFinite(location.heading)
+    ? `${Math.round(location.heading)}°`
+    : null;
+  const percent = progress != null && Number.isFinite(progress) && progress >= 0 && progress <= 100
+    ? `${Math.round(progress)}%`
+    : null;
+  const recorded = percent && counter ? distance : null;
+  const basis = counter ? 'of estimated passenger distance recorded' : 'of route';
+  const description = `${label}${speed ? ` · ${speed}${heading ? ` · heading ${heading}` : ''}` : ''}${
+    percent ? ` · ${percent} ${basis}` : ''
+  }`;
+  if (!percent && !speed) {
+    return (
+      <StatusPill tone={tone} className="sm:whitespace-nowrap">
         {label}
       </StatusPill>
     );
   }
 
-  const speed = `${live.kmh.toFixed(1)} km/hr`;
-  const heading = live.heading == null ? null : `${live.heading}°`;
-  const description = `${label} · ${speed}${
-    heading ? ` · heading ${heading}` : ''
-  }${progress ? ` · ${progress} of route` : ''}`;
   return (
     <span
       className="inline-flex max-w-full flex-col items-start gap-0.5"
       title={description}
     >
-      <StatusPill tone={tone}>{label}</StatusPill>
-      <span className="text-xs tabular-nums text-muted-foreground">
-        {speed}
-        {heading && (
-          <>
-            {' '}
-            · <span className="sr-only">heading </span>
-            {heading}
-          </>
-        )}
-        {progress && (
-          <>
-            {' '}
-            · {progress}
-            <span className="sr-only"> of route</span>
-          </>
-        )}
-      </span>
+      {speed ? (
+        <>
+          <StatusPill tone={tone}>{label}</StatusPill>
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {speed}
+            {heading && (
+              <>
+                {' '}
+                · <span className="sr-only">heading </span>
+                {heading}
+              </>
+            )}
+            {percent && (
+              <>
+                {' '}
+                · {percent}
+                <span className="sr-only"> {basis}</span>
+              </>
+            )}
+          </span>
+        </>
+      ) : (
+        <StatusPill
+          tone={tone}
+          className="whitespace-nowrap"
+          title={description}
+          aria-label={description}
+        >
+          {label} · {percent}
+        </StatusPill>
+      )}
+      {percent && !counter && (
+        <span className="text-xs text-muted-foreground">Route estimate</span>
+      )}
+      {recorded?.lastRecorded && (
+        <span className="text-xs text-muted-foreground">Last recorded</span>
+      )}
+      {recorded?.partial && (
+        <span className="text-xs text-muted-foreground">Partial tracking</span>
+      )}
     </span>
   );
 }
