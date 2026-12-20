@@ -566,7 +566,15 @@ export default function DriverDetailPage() {
   const [showRevokeBlockDialog, setShowRevokeBlockDialog] = useState(false);
   const [showSmsDialog, setShowSmsDialog] = useState(false);
   const [showPendingVehiclePanel, setShowPendingVehiclePanel] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toast, setToastMsg] = useState<
+    string | { profileId: string; message: string } | null
+  >(null);
+  const toastMsg =
+    typeof toast === 'string'
+      ? toast
+      : toast && toast.profileId === id
+        ? toast.message
+        : null;
 
   const {
     data: driver,
@@ -2312,6 +2320,9 @@ export default function DriverDetailPage() {
                 vehicle={vehicle}
                 primaryDriverId={primaryDriverId}
                 profileDriverId={driver.id}
+                onGuestDeactivated={(message) =>
+                  setToastMsg({ profileId: driver.id, message })
+                }
               />
             ))}
           </div>
@@ -2690,10 +2701,12 @@ function VehicleCard({
   vehicle,
   primaryDriverId,
   profileDriverId,
+  onGuestDeactivated,
 }: {
   vehicle: Vehicle;
   primaryDriverId: string;
   profileDriverId: string;
+  onGuestDeactivated: (message: string) => void;
 }) {
   const dialog = useAdminDialog();
   const queryClient = useQueryClient();
@@ -2746,9 +2759,12 @@ function VehicleCard({
     },
     onSuccess: async (_, active) => {
       await refreshVehicle();
-      setActionMessage(
-        active ? 'Vehicle reactivated.' : 'Vehicle deactivated.',
-      );
+      const message = active ? 'Vehicle reactivated.' : 'Vehicle deactivated.';
+      if (!active && profileDriverId !== primaryDriverId) {
+        onGuestDeactivated(message);
+      } else {
+        setActionMessage(message);
+      }
     },
   });
   const changeStatus = async () => {
