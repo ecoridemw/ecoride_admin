@@ -2496,8 +2496,16 @@ function PendingVehicleRequestPanel({
   const [previewFailures, setPreviewFailures] = useState<
     Record<string, boolean>
   >({});
-  const vehicleDetails: Array<[string, string]> = [
-    ['License plate', request.licensePlate || '—'],
+  const vehicleDetails: Array<[string, React.ReactNode]> = [
+    [
+      'License plate',
+      <LicensePlateDisplay
+        key="plate"
+        compact
+        licensePlate={request.licensePlate}
+        licensePlateColor={request.licensePlateColor}
+      />,
+    ],
     [
       'Make / model',
       [request.make, request.model].filter(Boolean).join(' ') || '—',

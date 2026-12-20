@@ -4846,6 +4846,7 @@ type VehicleRequestsListResponse = {
     year?: number | null;
     color?: string | null;
     licensePlate?: string | null;
+    licensePlateColor?: string | null;
     vehicleType?: string | null;
     capacity?: number | null;
     notes?: string | null;
@@ -4870,7 +4871,7 @@ type VehicleRequestsListResponse = {
   totalPages: number;
 };
 
-function mapVehicleRequestToUi(
+export function mapVehicleRequestToUi(
   request: VehicleRequestsListResponse['requests'][number],
 ): DriverVehicleRequest {
   return {
@@ -4888,6 +4889,7 @@ function mapVehicleRequestToUi(
     year: request.year ?? undefined,
     color: request.color ?? undefined,
     licensePlate: request.licensePlate ?? undefined,
+    licensePlateColor: request.licensePlateColor,
     vehicleType: request.vehicleType ?? undefined,
     capacity: request.capacity ?? undefined,
     notes: request.notes ?? undefined,

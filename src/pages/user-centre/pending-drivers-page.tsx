@@ -3790,11 +3790,13 @@ export default function PendingDriversPage() {
                                     {request.licensePlate && (
                                       <div>
                                         <span className="text-muted-foreground">
-                                          Driver&apos;s License:
+                                          License plate:
                                         </span>{' '}
-                                        <span className="font-medium text-foreground">
-                                          {request.licensePlate}
-                                        </span>
+                                        <LicensePlateDisplay
+                                          compact
+                                          licensePlate={request.licensePlate}
+                                          licensePlateColor={request.licensePlateColor}
+                                        />
                                       </div>
                                     )}
                                     {request.vehicleType && (
