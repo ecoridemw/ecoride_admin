@@ -1,4 +1,4 @@
-import type { SyntheticEvent } from 'react';
+import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { contactPhone, emailLink } from '../utils/contact-links';
 import {
   ContactCell,
@@ -11,10 +11,18 @@ function stop(event: SyntheticEvent) {
   event.stopPropagation();
 }
 
+export function stopContactActivation(
+  event: Pick<KeyboardEvent, 'key' | 'stopPropagation'>,
+) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.stopPropagation();
+  }
+}
+
 const action = {
   className: `relative z-10 whitespace-normal [overflow-wrap:anywhere] ${LINK_STYLE_1}`,
   onClick: stop,
-  onKeyDown: stop,
+  onKeyDown: stopContactActivation,
   onPointerDown: stop,
 };
 
