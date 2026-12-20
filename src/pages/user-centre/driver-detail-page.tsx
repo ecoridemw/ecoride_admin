@@ -2717,6 +2717,9 @@ function VehicleCard({
         queryKey: adminQueryKeys.drivers.all,
       }),
       queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.register,
+      }),
+      queryClient.invalidateQueries({
         queryKey: adminQueryKeys.vehicles.activity(vehicle.id),
       }),
       queryClient.invalidateQueries({

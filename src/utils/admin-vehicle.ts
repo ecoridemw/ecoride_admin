@@ -1,5 +1,16 @@
 import axios from 'axios';
 import type { Vehicle, VehicleRequest } from '../types';
+import { dateInBusinessTimezone } from './corporate-reporting';
+import { formatDate } from './formatters';
+
+export function registerDate(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return formatDate(`${dateInBusinessTimezone(date)}T00:00:00`, {
+    mode: 'date',
+  });
+}
 
 export function vehicleEditRequest(vehicle: Vehicle): VehicleRequest {
   return {

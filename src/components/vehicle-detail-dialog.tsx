@@ -242,7 +242,7 @@ export function VehicleDetailDialog({
       onClose={() => {
         if (!mutation.isPending) onClose();
       }}
-      size="md"
+      size="lg"
       closeDisabled={mutation.isPending}
     >
       <div

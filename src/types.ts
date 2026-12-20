@@ -842,6 +842,26 @@ export interface Vehicle {
   hasValidInsurance?: boolean;
 }
 
+export interface VehicleRegisterDriver {
+  driverId: string;
+  name: string;
+  role: 'primary' | 'guest';
+  phoneNumber?: string | null;
+  email?: string | null;
+  profilePhotoUrl?: string | null;
+}
+
+export interface VehicleRegisterItem extends Vehicle {
+  driverId: string;
+  updatedAt: string | null;
+  isShared: boolean;
+  isFleetVehicle: boolean;
+  fleetId?: string | null;
+  rideCount: number;
+  updateCount: number;
+  drivers: VehicleRegisterDriver[];
+}
+
 export interface VehicleActivityPage<T> {
   items: T[];
   page: number;
@@ -1183,6 +1203,7 @@ export interface AdminShellSummary {
   unreadMessages: number;
   upcomingCalendar: number;
   totalDrivers: number;
+  totalVehicles?: number;
   totalRiders: number;
   totalAdminUsers?: number | null;
   /** Unexpired login sessions across all apps; super admins only (null otherwise). */
