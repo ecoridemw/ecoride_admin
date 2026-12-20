@@ -1537,6 +1537,7 @@ export interface MarketingShowcaseCard {
   textColorToken?: string;
   action?: MarketingShowcaseAction;
   displayOrder: number;
+  isEmergency?: boolean;
   startsAt?: string;
   endsAt?: string;
   isActive: boolean;

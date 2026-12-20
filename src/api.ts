@@ -1,3 +1,4 @@
+import { validEmergencyOrder } from './utils/showcase-emergency';
 import { combineCorporateCsv } from './utils/corporate-csv';
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
 import type { CorporateAccountHealthResponse, DeviceIdentity } from './types';
@@ -4676,6 +4677,17 @@ export async function getPromoStats(
   return response.data;
 }
 
+export async function getShowcaseEmergencyOrder(signal?: AbortSignal) {
+  const { data } = await api.get<{ showcaseEmergencyDisplayOrder?: number }>(
+    '/config/client', { signal },
+  );
+  const order = data?.showcaseEmergencyDisplayOrder;
+  if (!validEmergencyOrder(order)) {
+    throw new UserFacingError('Emergency order is unavailable.');
+  }
+  return order;
+}
+
 export async function getMarketingShowcases(
   includeInactive = true,
 ): Promise<MarketingShowcaseCard[]> {
@@ -4729,6 +4741,17 @@ export async function updateMarketingShowcase(
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
+    if (axios.isAxiosError(error) && error.response?.status === 409 &&
+        error.response.data?.code === 'showcase_emergency_conflict') {
+      const name = error.response.data.existingCardName;
+      const holder = typeof name === 'string' && name.trim()
+        ? name.trim()
+        : 'Another showcase';
+      throw new UserFacingError(
+        `${holder} already has emergency priority. Remove its priority before choosing another showcase.`,
+        409,
+      );
+    }
     if (axios.isAxiosError(error) && error.response?.status === 404)
       throw new UserFacingError(
         'This showcase no longer exists. Refresh the page and try again.',
