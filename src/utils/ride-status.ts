@@ -55,3 +55,12 @@ export const rideStatusFilterOptions: { value: RideStatusFilter; label: string }
       label: rideStatuses[status].label,
     })),
 ];
+
+/** Accepted family and in progress: the only statuses that show live speed. */
+export const RIDE_LIVE_STATUSES = new Set([
+  'accepted',
+  'driver_en_route',
+  'driver_arriving',
+  'driver_arrived',
+  'in_progress',
+]);
