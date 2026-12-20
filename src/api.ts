@@ -3661,17 +3661,19 @@ export interface AdminRideLiveLocation {
   rideId: string;
   driverId: string;
   status: string;
-  latitude: number;
-  longitude: number;
+  /** Distance-only responses omit the GPS fix. */
+  latitude?: number | null;
+  longitude?: number | null;
   heading?: number | null;
   speed?: number | null;
-  timestamp: string;
+  timestamp?: string | null;
   /** In-progress rides only (7Nov26 live telemetry contract §1); metres and seconds. */
   remainingDistanceMeters?: number | null;
   etaSeconds?: number | null;
   /** Snapshot time; data older than 120 seconds is stale. */
   etaUpdatedAt?: string | null;
   travelledDistanceMeters?: number | null;
+  travelledDistanceUpdatedAt?: string | null;
   /** False when tracking had gaps: the travelled distance is partial. */
   travelledDistanceHealthy?: boolean | null;
   /** 0–100: route remaining when fresh, else the raw counter. */
@@ -3901,7 +3903,7 @@ export async function getAdminRideLiveLocations(
   rideIds: string[],
   signal?: AbortSignal,
 ): Promise<AdminRideLiveLocation[]> {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ includeDistanceOnly: 'true' });
   rideIds.slice(0, 100).forEach((id) => params.append('rideId', id));
   const response = await api.get<AdminRideLiveLocation[]>(
     `/admin/rides/live-locations?${params.toString()}`,
