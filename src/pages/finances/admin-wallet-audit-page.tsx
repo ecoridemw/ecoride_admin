@@ -1,3 +1,4 @@
+import { ActiveContactDetails } from '../../components/active-contact-details';
 import { WalletAllocationPanel } from '../../components/wallet-allocation-panel';
 import {
   AdminPeriodSelector,
@@ -12,7 +13,6 @@ import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
 import { searchAdminWallets } from '../../api';
 import {
-  ContactCell,
   DataCard,
   DataCardHeader,
   DataPagination,
@@ -310,7 +310,7 @@ export default function AdminWalletAuditPage() {
                         {wallet.walletHandle}
                       </button>
                       {walletNameLink(wallet)}
-                      <ContactCell
+                      <ActiveContactDetails
                         email={wallet.email}
                         phone={wallet.phone}
                         primaryClassName="break-all text-xs text-muted-foreground"
@@ -459,7 +459,7 @@ export default function AdminWalletAuditPage() {
                             {walletNameLink(wallet)}
                           </td>
                           <td className="px-4 py-2 text-xs text-muted-foreground">
-                            <ContactCell
+                            <ActiveContactDetails
                               email={wallet.email}
                               phone={wallet.phone}
                               primaryClassName="truncate text-xs text-muted-foreground max-w-[180px]"

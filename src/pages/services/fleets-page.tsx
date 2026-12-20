@@ -1,3 +1,4 @@
+import { ContactEmail, ContactPhone } from '../../components/active-contact-details';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
@@ -910,7 +911,11 @@ function FleetDetailModal({
                             {driver.firstName} {driver.lastName}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {driver.phone || driver.email}
+                            {driver.phone ? (
+                              <ContactPhone phone={driver.phone} />
+                            ) : (
+                              <ContactEmail email={driver.email} />
+                            )}
                           </p>
                         </div>
                       </div>

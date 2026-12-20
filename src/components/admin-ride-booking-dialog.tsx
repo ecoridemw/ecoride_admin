@@ -1,3 +1,4 @@
+import { ContactPhone } from './active-contact-details';
 import { AdminSidePanel } from './admin-side-panel';
 import {
   useEffect,
@@ -596,7 +597,7 @@ function PassengerField({
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm max-sm:text-xs">
           <span>
             {value.name}
-            {value.phone ? ` · ${value.phone}` : ''}
+            {value.phone && <> · <ContactPhone phone={value.phone} /></>}
           </span>
           <button
             className="btn-secondary"
@@ -1222,7 +1223,7 @@ export function AdminRideBookingDialog({
               <>
                 <p>
                   {review.kind} · {review.passengers.length + 1} passenger(s) ·
-                  Lead: {review.leadPassenger.name || review.leadPassenger.phone}
+                  Lead: {review.leadPassenger.name || <ContactPhone phone={review.leadPassenger.phone} />}
                 </p>
                 <p>
                   Pickup time:{' '}

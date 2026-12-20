@@ -1,4 +1,5 @@
 import { filterCombinations, unionPage } from '../utils/filter-union';
+import { ContactEmail, ContactPhone } from './active-contact-details';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { useState } from 'react';
@@ -193,8 +194,8 @@ export function WalletAuditDrawer({
                 {audit?.name || wallet.name || 'Unknown rider'}
               </button>
               {' · '}
-              {audit?.email ?? wallet.email ?? 'No email'} ·{' '}
-              {audit?.phone ?? wallet.phone ?? 'No phone'}
+              <ContactEmail email={audit?.email ?? wallet.email} fallbackText="No email" /> ·{' '}
+              <ContactPhone phone={audit?.phone ?? wallet.phone} fallbackText="No phone" />
             </p>
           </div>
           <button

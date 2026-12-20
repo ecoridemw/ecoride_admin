@@ -1,3 +1,4 @@
+import { ContactPhone } from '../../components/active-contact-details';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getAdminReferrals } from '../../api';
@@ -151,7 +152,7 @@ export default function ReferralsPage() {
         {name || '—'}
       </div>
       <div className="text-xs text-muted-foreground">
-        {handle || phone || '—'}
+        {handle || <ContactPhone phone={phone} fallbackText="—" />}
       </div>
     </div>
   );
@@ -290,7 +291,7 @@ export default function ReferralsPage() {
               <div
                 key={item.id}
                 className="admin-mobile-data-card cursor-pointer"
-                role="button"
+                role="group"
                 tabIndex={0}
                 aria-label={`View referral ${item.code} for ${item.referredName}`}
                 onClick={() => setSelected(item)}
@@ -412,7 +413,6 @@ export default function ReferralsPage() {
                       <tr
                         key={item.id}
                         className="cursor-pointer hover:bg-muted/40"
-                        role="button"
                         tabIndex={0}
                         aria-label={`View referral ${item.code} for ${item.referredName}`}
                         onClick={() => setSelected(item)}
@@ -538,7 +538,7 @@ export default function ReferralsPage() {
               </button> */}
             {/* </div> */}
             <dl className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 border-t border-border mt-4 mb-4 -mx-4 px-4 pt-4">
-              {[
+              {([
                 ['Referral Code', selected.code],
                 ['Code Status', selected.codeIsActive ? 'Active' : 'Inactive'],
                 ['Status', referralStatusLabel(selected.status)],
@@ -556,18 +556,18 @@ export default function ReferralsPage() {
                   ),
                 ],
                 ['Referrer', selected.referrerName],
-                ['Referrer Phone', selected.referrerPhone ?? '—'],
+                ['Referrer Phone', <ContactPhone phone={selected.referrerPhone} fallbackText="—" />],
                 ['Referrer Wallet', selected.referrerWalletHandle ?? '—'],
                 ['Referrer Reward', formatMoney(selected.referrerReward)],
                 ['Referred Rider', selected.referredName],
-                ['Rider Phone', selected.referredPhone ?? '—'],
+                ['Rider Phone', <ContactPhone phone={selected.referredPhone} fallbackText="—" />],
                 ['Rider Wallet', selected.referredWalletHandle ?? '—'],
                 ['Rider Reward', formatMoney(selected.referredReward)],
                 ['Referral ID', selected.id],
                 ['Referral Code ID', selected.referralCodeId],
                 ['Referrer User ID', selected.referrerUserId],
                 ['Referred User ID', selected.referredUserId],
-              ].map(([label, value]) => (
+              ] as const).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted-foreground mb-1">
                     {label}

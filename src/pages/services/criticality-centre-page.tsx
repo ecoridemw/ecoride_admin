@@ -1,3 +1,4 @@
+import { ContactEmail, ContactPhone } from '../../components/active-contact-details';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import {
   PaymentInvestigationPanel,
@@ -202,11 +203,6 @@ export default function CriticalityCentrePage() {
   });
   const location = isSafetyPing ? pingLocation(detail.data) : null;
   const phone = pingDriver.data?.phone?.trim();
-  const dialNumber = phone?.replace(/[\s().-]/g, '');
-  const phoneHref =
-    dialNumber && /^\+?[0-9]{5,15}$/.test(dialNumber)
-      ? `tel:${dialNumber}`
-      : null;
   const liveRide = useMutation({
     mutationFn: (rideId: string) =>
       openExternalTrackingLink(() => createAdminRideTrackingLink(rideId)),
@@ -589,7 +585,7 @@ export default function CriticalityCentrePage() {
             displayedCases.map((item) => (
               <div
                 key={item.id}
-                role="button"
+                role="group"
                 tabIndex={0}
                 aria-label={`Open case CR-${item.caseNumber}`}
                 onClick={() =>
@@ -628,7 +624,7 @@ export default function CriticalityCentrePage() {
                   <div className="col-span-2 min-w-0">
                     <p className="admin-mobile-stat-label">Customer</p>
                     <p className="admin-mobile-stat-value truncate font-medium">
-                      {item.userName || item.userEmail}
+                      {item.userName || <ContactEmail email={item.userEmail} />}
                     </p>
                     <p className="admin-mobile-stat-label truncate">
                       {item.maskedPhone || 'No phone'} ·{' '}
@@ -716,7 +712,7 @@ export default function CriticalityCentrePage() {
                       </td>
                       <td className="px-4 py-2">
                         <div className="font-medium text-foreground">
-                          {item.userName || item.userEmail}
+                          {item.userName || <ContactEmail email={item.userEmail} />}
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {item.maskedPhone || 'No phone'} ·{' '}
@@ -898,13 +894,8 @@ export default function CriticalityCentrePage() {
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <div>
                     <p className="text-muted-foreground">Driver phone</p>
-                    {phoneHref ? (
-                      <a
-                        className="mt-1 inline-block underline underline-offset-2"
-                        href={phoneHref}
-                      >
-                        {phone}
-                      </a>
+                    {phone ? (
+                      <ContactPhone phone={phone} />
                     ) : (
                       <p className="mt-1">
                         {pingDriver.isLoading && pingDriverId

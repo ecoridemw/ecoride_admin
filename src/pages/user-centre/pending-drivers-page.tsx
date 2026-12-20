@@ -1,3 +1,5 @@
+import { LicensePlateDisplay } from '../../components/license-plate-display';
+import { ContactEmail, ContactPhone } from '../../components/active-contact-details';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
@@ -2289,13 +2291,13 @@ export default function PendingDriversPage() {
                       <div className="col-span-2 min-w-0">
                         <p className="admin-mobile-stat-label">Email Address</p>
                         <p className="admin-mobile-stat-value break-all font-mono">
-                          {driver.email}
+                          <ContactEmail email={driver.email} />
                         </p>
                       </div>
                       <div className="min-w-0">
                         <p className="admin-mobile-stat-label">Phone No.</p>
                         <p className="admin-mobile-stat-value break-all font-mono">
-                          {driver.phone}
+                          <ContactPhone phone={driver.phone} />
                         </p>
                       </div>
                       <div className="min-w-0">
@@ -2506,10 +2508,10 @@ export default function PendingDriversPage() {
                               </td>
                               <td className="px-4 py-2 align-top">
                                 <p className="break-all font-mono text-foreground">
-                                  {driver.email}
+                                  <ContactEmail email={driver.email} />
                                 </p>
                                 <p className="mt-1 break-all font-mono text-foreground">
-                                  {driver.phone}
+                                  <ContactPhone phone={driver.phone} />
                                 </p>
                               </td>
                               <td className="px-4 py-2 align-top">
@@ -3184,7 +3186,7 @@ export default function PendingDriversPage() {
                                 Email Address
                               </p>
                               <p className="admin-mobile-stat-value break-all">
-                                {request.driverEmail}
+                                <ContactEmail email={request.driverEmail} />
                               </p>
                             </div>
                           ) : null}
@@ -3194,7 +3196,7 @@ export default function PendingDriversPage() {
                                 Phone No.
                               </p>
                               <p className="admin-mobile-stat-value break-all">
-                                {request.driverPhone}
+                                <ContactPhone phone={request.driverPhone} />
                               </p>
                             </div>
                           ) : null}
@@ -3358,10 +3360,10 @@ export default function PendingDriversPage() {
                                 </td>
                                 <td className="px-4 py-2 align-top">
                                   <p className="break-all font-mono text-foreground">
-                                    {request.driverPhone || '—'}
+                                    <ContactPhone phone={request.driverPhone} fallbackText="—" />
                                   </p>
                                   <p className="mt-1 break-all font-mono text-foreground">
-                                    {request.driverEmail || '—'}
+                                    <ContactEmail email={request.driverEmail} fallbackText="—" />
                                   </p>
                                 </td>
                                 <td className="px-4 py-2 align-top break-all font-mono text-foreground">
@@ -3662,6 +3664,22 @@ export default function PendingDriversPage() {
                             <p className="text-xs text-muted-foreground mt-0.5">
                               Submitted {formatDateTime(request.createdAt)}
                             </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 text-xs">
+                            <LicensePlateDisplay
+                              compact
+                              licensePlate={request.licensePlate}
+                              licensePlateColor={request.licensePlateColor}
+                            />
+                            <div className="min-w-0 break-words">
+                              <div className="font-medium">
+                                {[request.year, request.make, request.model].filter(Boolean).join(' ')}
+                              </div>
+                              <p className="text-muted-foreground mt-1">
+                                {[request.color, request.capacity != null && `${request.capacity} passengers`].filter(Boolean).join(' · ')}
+                              </p>
+                            </div>
                           </div>
 
                           {request.notes && (
@@ -4381,8 +4399,8 @@ export default function PendingDriversPage() {
                   subtitle={
                     contextDriver && (
                       <p className="">
-                        {contextDriver.email} •{' '}
-                        {contextDriver.phone || 'No phone'}
+                        <ContactEmail email={contextDriver.email} /> •{' '}
+                        <ContactPhone phone={contextDriver.phone} fallbackText="No phone" />
                       </p>
                     )
                   }

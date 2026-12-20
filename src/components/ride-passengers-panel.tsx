@@ -1,10 +1,10 @@
+import { ActiveContactDetails } from './active-contact-details';
 import { useEffect, useId, useRef, useState } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { useQuery } from '@tanstack/react-query';
 import { getAdminRidePassengers, type AdminRidePassenger } from '../api';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
 import { AdminSidePanel } from './admin-side-panel';
-import { ContactCell } from './contact-cell';
 import { DataState } from './data-state';
 import { LINK_STYLE_1, TITLE_STYLE_1 } from './shared-classes-2';
 
@@ -13,7 +13,7 @@ function PassengerContact({
   phone,
 }: Pick<AdminRidePassenger, 'email' | 'phone'>) {
   return (
-    <ContactCell
+    <ActiveContactDetails
       email={email}
       phone={phone}
       showEmail={Boolean(email?.trim())}

@@ -809,6 +809,7 @@ export interface DriverSummary {
 }
 
 export interface Vehicle {
+  isShared?: boolean;
   id: string;
   make: string;
   model: string;
@@ -1616,6 +1617,7 @@ export type VehicleRequestType = 'add' | 'update' | 'remove' | 'link_fleet';
 export type VehicleRequestStatus = 'pending' | 'approved' | 'rejected';
 
 export interface DriverVehicleRequest {
+  licensePlateColor?: string | null;
   id: string;
   driverId: string;
   driverName?: string;
