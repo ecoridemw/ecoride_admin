@@ -1,4 +1,5 @@
 import type {
+  DriverPromotionAwardCadence,
   DriverPromotionCampaign,
   DriverPromotionDefinition,
   DriverPromotionDraft,
@@ -537,6 +538,32 @@ export function validateDriverPromotion(
   };
 }
 
+export const awardCadenceOptions: { value: DriverPromotionAwardCadence; label: string }[] = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+];
+
+export function awardScheduleLabel(terms: Pick<DriverPromotionCampaign, 'awardCadence' | 'awardDay' | 'awardMonth'>) {
+  const { awardCadence, awardDay, awardMonth } = terms;
+  if (awardCadence == null || awardCadence === 'daily') return 'Daily';
+  const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  if (awardCadence === 'weekly' && awardDay && weekdays[awardDay - 1])
+    return `Weekly · ${weekdays[awardDay - 1]}`;
+  if (awardCadence === 'monthly' && awardDay)
+    return `Monthly · Day ${awardDay}`;
+  if (awardCadence === 'yearly' && awardDay && awardMonth && months[awardMonth - 1])
+    return `Yearly · ${awardDay} ${months[awardMonth - 1]}`;
+  return 'Schedule unavailable';
+}
+
+export function awardSettlementLabel(local: string) {
+  // Keep the server's Blantyre wall time regardless of the browser timezone.
+  return local.replace(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}).*$/, '$3-$2-$1, $4');
+}
+
 export function driverPromotionPublicationCopy(
   form: DriverPromotionForm,
   now = new Date(),
@@ -553,7 +580,9 @@ export function driverPromotionPublicationCopy(
   ) return;
   const amount = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(prize);
   const distanceText = form.kind === 'shortRidesChampion' ? ` under ${distance} km` : '';
-  let body = `Compete for MWK ${amount} each day. Complete at least ${rides} ${rides === 1 ? 'ride' : 'rides'}${distanceText} to qualify.`;
+  const period = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' }[form.awardCadence];
+  if (!period) return;
+  let body = `Compete for MWK ${amount} each ${period}. Complete at least ${rides} ${rides === 1 ? 'ride' : 'rides'}${distanceText} to qualify.`;
   const start = new Date(`${form.startsOn}T12:00:00Z`);
   if (form.startsOn > dateInBusinessTimezone(now) && Number.isFinite(start.getTime())) {
     const date = new Intl.DateTimeFormat('en-GB', {
@@ -569,7 +598,7 @@ export interface DriverPromotionReview {
   loginSessionId: string | null;
   draft: Pick<
     DriverPromotionDraft,
-    'kind' | 'title' | 'enabled' | 'pauseSettlement'
+    'kind' | 'title' | 'enabled' | 'pauseSettlement' | 'awardCadence' | 'awardDay' | 'awardMonth'
   >;
   safetyAction?: DriverPromotionSafetyAction;
   expectedRevisionId: string | null;

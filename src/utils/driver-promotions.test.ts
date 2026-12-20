@@ -6,6 +6,8 @@ import type {
 import { getAdminPeriodBounds } from './admin-periods';
 import { getSearchItems } from './search-registry';
 import {
+  awardScheduleLabel,
+  awardSettlementLabel,
   changeDriverPromotionKind,
   canCreateDriverPromotion,
   driverPromotionEditorFields,
@@ -106,6 +108,17 @@ describe('daily winner count', () => {
 });
 
 describe('Driver Promotion launch push preview', () => {
+  it.each([
+    ['weekly', 'week', 'Weekly · Friday'],
+    ['monthly', 'month', 'Monthly · Day 5'],
+    ['yearly', 'year', 'Yearly · 5 February'],
+  ] as const)('uses %s in the launch copy and confirmation', (awardCadence, period, label) => {
+    const campaign = { ...scheduled, awardCadence, awardDay: 5, awardMonth: awardCadence === 'yearly' ? 2 : null };
+    expect(driverPromotionPublicationCopy(driverPromotionForm(campaign))?.body).toContain(`each ${period}.`);
+    expect(awardScheduleLabel(campaign)).toBe(label);
+    expect(awardSettlementLabel('2028-02-29T19:00:00+02:00')).toBe('29-02-2028, 19:00');
+  });
+
   it('matches the proposed short-trip push copy', () => {
     const form = { ...driverPromotionForm(scheduled), rewardAmount: '15000' };
     expect(driverPromotionPublicationCopy(form, new Date('2026-12-16T12:00:00Z')))

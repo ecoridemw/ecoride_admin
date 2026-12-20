@@ -90,6 +90,9 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
 import {
   DRIVER_PROMOTION_AUDIT_QUERY_KEY,
+  awardScheduleLabel,
+  awardSettlementLabel,
+  supportsAwardCadence,
   finishDriverPromotionAttempt,
   hasDriverPromotionAttempt,
   rememberDriverPromotionAttempt,
@@ -1687,6 +1690,8 @@ function SettingsConfirmationForAdmin({
     promotionDefinitionsQuery.isFetching || promotionDefinitionsQuery.isError ||
     !reviewDefinition?.managementAvailable ||
     reviewDefinition.currentRevisionId !== driverPromotionReview.expectedRevisionId ||
+    (!requestedSafetyAction && driverPromotionReview.draft.awardCadence != null &&
+      driverPromotionReview.draft.awardCadence !== 'daily' && !supportsAwardCadence(reviewDefinition)) ||
     ((requestedSafetyAction === 'stop' || requestedSafetyAction === 'hold') &&
       !reviewDefinition.actions.includes(requestedSafetyAction))
   ));
@@ -3080,6 +3085,14 @@ function SettingsConfirmationForAdmin({
                   <>Admission {driverPromotionReview.draft.enabled ? 'enabled' : 'disabled'} · Settlement {driverPromotionReview.draft.pauseSettlement ? 'paused' : 'scheduled'}</>
                 )}
             </p>
+            {!requestedSafetyAction && (
+              <p className="text-xs text-muted-foreground">
+                {awardScheduleLabel(driverPromotionReview.draft)}
+                {driverPromotionReview.preview.awardCount != null && (
+                  <> · {driverPromotionReview.preview.awardCount} award {driverPromotionReview.preview.awardCount === 1 ? 'period' : 'periods'}</>
+                )}
+              </p>
+            )}
             {driverPromotionReview.preview.maximumLiabilityMwk != null && (
               <p className="text-xs text-muted-foreground">
                 Maximum campaign spend {formatMoney(driverPromotionReview.preview.maximumLiabilityMwk)}
@@ -3094,9 +3107,9 @@ function SettingsConfirmationForAdmin({
             )}
             {driverPromotionReview.preview.firstSettlementLocal && (
               <p className="text-xs text-muted-foreground">
-                Settlement (CAT) {driverPromotionReview.preview.firstSettlementLocal}
-                {driverPromotionReview.preview.lastSettlementLocal !== driverPromotionReview.preview.firstSettlementLocal
-                  ? ` to ${driverPromotionReview.preview.lastSettlementLocal}`
+                Settlement (CAT) {awardSettlementLabel(driverPromotionReview.preview.firstSettlementLocal)}
+                {driverPromotionReview.preview.lastSettlementLocal && driverPromotionReview.preview.lastSettlementLocal !== driverPromotionReview.preview.firstSettlementLocal
+                  ? ` to ${awardSettlementLabel(driverPromotionReview.preview.lastSettlementLocal)}`
                   : ''}
               </p>
             )}
