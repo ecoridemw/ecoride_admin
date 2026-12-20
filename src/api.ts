@@ -73,6 +73,8 @@ import type {
   UpdateDriverRequest,
   VehicleRequest,
   Vehicle,
+  VehicleActivityPage,
+  VehicleRegisterItem,
   VehicleActivity,
   ListDriversQuery,
   ListRidersQuery,
@@ -3007,6 +3009,29 @@ export async function activateVehicle(vehicleId: string): Promise<Vehicle> {
   const response = await api.post<Vehicle>(
     `/admin/vehicles/${encodeURIComponent(vehicleId)}/activate`,
   );
+  return response.data;
+}
+
+export type VehicleRegisterQuery = {
+  page: number;
+  pageSize: number;
+  search: string;
+  status: 'active' | 'inactive' | 'all';
+  sharing: 'shared' | 'private' | 'fleet' | 'all';
+  sortBy: 'licensePlate' | 'createdAt' | 'updatedAt';
+  sortDirection: 'asc' | 'desc';
+};
+
+type VehicleRegisterPage = VehicleActivityPage<VehicleRegisterItem> & {
+  sharedCount: number;
+};
+
+export async function getVehicleRegister(
+  params: VehicleRegisterQuery,
+): Promise<VehicleRegisterPage> {
+  const response = await api.get<VehicleRegisterPage>('/admin/vehicles', {
+    params,
+  });
   return response.data;
 }
 

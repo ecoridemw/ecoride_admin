@@ -113,7 +113,7 @@ import {
   type VehicleDialogView,
 } from '../../components/vehicle-detail-dialog';
 import { RowActionsMenu } from '../../components/row-actions-menu';
-import { vehicleActionError } from '../../utils/admin-vehicle';
+import { driverVehicleCards, vehicleActionError } from '../../utils/admin-vehicle';
 import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import {
   EcorideBackButtonIcon,
@@ -566,7 +566,15 @@ export default function DriverDetailPage() {
   const [showRevokeBlockDialog, setShowRevokeBlockDialog] = useState(false);
   const [showSmsDialog, setShowSmsDialog] = useState(false);
   const [showPendingVehiclePanel, setShowPendingVehiclePanel] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toast, setToastMsg] = useState<
+    string | { profileId: string; message: string } | null
+  >(null);
+  const toastMsg =
+    typeof toast === 'string'
+      ? toast
+      : toast && toast.profileId === id
+        ? toast.message
+        : null;
 
   const {
     data: driver,
@@ -898,6 +906,7 @@ export default function DriverDetailPage() {
     );
   }
 
+  const vehicleCards = driverVehicleCards(driver);
   const isRegistrationFeePaid = driver.registrationFeeStatus === 'paid';
   const activeCorporatePreferences = (driver.corporatePreferences ?? []).filter(
     (preference) => preference.status.toLowerCase() === 'approved',
@@ -2303,13 +2312,17 @@ export default function DriverDetailPage() {
           </div>
         </div>
 
-        {driver.vehicles.length > 0 ? (
+        {vehicleCards.length > 0 ? (
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-            {driver.vehicles.map((vehicle) => (
+            {vehicleCards.map(({ vehicle, primaryDriverId }) => (
               <VehicleCard
                 key={vehicle.id}
                 vehicle={vehicle}
-                driverId={driver.id}
+                primaryDriverId={primaryDriverId}
+                profileDriverId={driver.id}
+                onGuestDeactivated={(message) =>
+                  setToastMsg({ profileId: driver.id, message })
+                }
               />
             ))}
           </div>
@@ -2686,10 +2699,14 @@ function PendingVehicleRequestPanel({
 
 function VehicleCard({
   vehicle,
-  driverId,
+  primaryDriverId,
+  profileDriverId,
+  onGuestDeactivated,
 }: {
   vehicle: Vehicle;
-  driverId: string;
+  primaryDriverId: string;
+  profileDriverId: string;
+  onGuestDeactivated: (message: string) => void;
 }) {
   const dialog = useAdminDialog();
   const queryClient = useQueryClient();
@@ -2710,11 +2727,16 @@ function VehicleCard({
 
   const refreshVehicle = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.drivers.byId(driverId),
-      }),
+      ...Array.from(new Set([profileDriverId, primaryDriverId]), (id) =>
+        queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.drivers.byId(id),
+        }),
+      ),
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.drivers.all,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.register,
       }),
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.vehicles.activity(vehicle.id),
@@ -2737,9 +2759,12 @@ function VehicleCard({
     },
     onSuccess: async (_, active) => {
       await refreshVehicle();
-      setActionMessage(
-        active ? 'Vehicle reactivated.' : 'Vehicle deactivated.',
-      );
+      const message = active ? 'Vehicle reactivated.' : 'Vehicle deactivated.';
+      if (!active && profileDriverId !== primaryDriverId) {
+        onGuestDeactivated(message);
+      } else {
+        setActionMessage(message);
+      }
     },
   });
   const changeStatus = async () => {
@@ -3259,7 +3284,7 @@ function VehicleCard({
       {dialogView && (
         <VehicleDetailDialog
           vehicle={vehicle}
-          driverId={driverId}
+          driverId={primaryDriverId}
           initialView={dialogView}
           onClose={() => setDialogView(null)}
           onUpdated={refreshVehicle}

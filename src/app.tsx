@@ -30,6 +30,7 @@ const DashboardPage = lazy(() => import('./pages/root/dashboard-page'));
 const LiveChatPage = lazy(() => import('./pages/live-chat/live-chat-page'));
 const AnalyticsPage = lazy(() => import('./pages/analytics/analytics-page'));
 const CalendarPage = lazy(() => import('./pages/rides/calendar-page'));
+const VehiclesPage = lazy(() => import('./pages/user-centre/vehicles-page'));
 const DriversPage = lazy(() => import('./pages/user-centre/drivers-page'));
 const RidersPage = lazy(() => import('./pages/user-centre/riders-page'));
 const RelationsPage = lazy(() => import('./pages/user-centre/relations-page'));
@@ -360,6 +361,14 @@ function AppRoutes() {
             <OperationsPortalRoute>
               <DriversPage />
             </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="vehicles"
+          element={
+            <AdminTierRoute>
+              <VehiclesPage />
+            </AdminTierRoute>
           }
         />
         <Route

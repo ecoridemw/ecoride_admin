@@ -678,6 +678,17 @@ export default function Layout() {
                       {renderNavIcon(Person)}
                       {!isCollapsed && <span>Drivers</span>}
                     </SidebarNavLink>
+                    {isAdminTier && (
+                      <SidebarNavLink
+                        to="/vehicles"
+                        badge={shellSummary?.totalVehicles}
+                        collapsed={isCollapsed}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        {renderNavIcon(LocalTaxiRoundedIcon)}
+                        {!isCollapsed && <span>Vehicles</span>}
+                      </SidebarNavLink>
+                    )}
                     <SidebarNavLink
                       to="/riders"
                       collapsed={isCollapsed}
