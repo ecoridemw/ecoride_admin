@@ -14,6 +14,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
+import Listing from '/src/pages/services/driver-promotions-page.tsx';
 import Editor from '/src/pages/services/driver-promotion-editor.tsx';
 import {DriverPromotionConfirmation} from '/src/pages/settings/system-configs-page.tsx';
 import {AuthContext} from '/src/context/auth-context-state.ts';
@@ -26,7 +27,9 @@ localStorage.setItem('ecoride_admin_user',JSON.stringify(user));
 localStorage.setItem('ecoride_admin_refresh_token','fixture');
 localStorage.setItem('ecoride_admin_expires_at',new Date(Date.now()+3600000).toISOString());
 const loginSessionId=getStoredAdminLoginSessionId();
-const kind=new URLSearchParams(location.search).get('kind');
+const params=new URLSearchParams(location.search);
+const kind=params.get('kind');
+const listing=params.has('listing');
 const campaign={
   campaignId:'TEST',kind,status:'draft',title:'Sample',description:'Synthetic campaign',icon:'route',
   startsOn:'2026-12-04',endsOn:'2026-12-16',cutoffLocalTime:'18:00',paymentLocalTime:'19:00',
@@ -38,16 +41,26 @@ const definition={
   kind,displayName:kind,keyPrefix,managementAvailable:true,managementUnavailableReason:null,
   setupStatus:'configured',admissionStatus:'enabled',settlementStatus:'available',currentRevisionId:'revision-1',
   currentCampaignId:'TEST',currentCampaignTitle:'Sample',hasPastRevisions:false,actions:['manage','stop','hold'],
-  multipleWinnersEnabled:true,awardCadenceEnabled:true,
+  multipleWinnersEnabled:true,awardCadenceEnabled:!listing,
   fields:['awardCadence','awardDay','awardMonth','winnerCount'].map(name=>({name,key:keyPrefix+name[0].toUpperCase()+name.slice(1),dataType:name==='awardCadence'?'string':'int'}))
 };
 const definitions=[definition];
+const current={...campaign,status:'active',awardCadence:'weekly',awardDay:5,awardCount:3,
+  firstSettlementLocal:'2026-12-04 19:00',lastSettlementLocal:'2026-12-18 19:00',
+  postedAwards:4,creditedAmount:100000,periodPostedAwards:2,periodCreditedAmount:50000};
+const historical={...campaign,campaignId:'OLD',title:'Legacy',revisionId:'old',status:'ended',editable:false,
+  postedAwards:6,creditedAmount:150000,periodPostedAwards:1,periodCreditedAmount:25000};
 window.requests=[];
 api.defaults.adapter=async config=>{
   const body=config.data?JSON.parse(config.data):undefined;
   const {url,method}=config;
-  window.requests.push({url,body,method});
+  window.requests.push({url,body,method,params:config.params});
   let data=[];
+  if(url==='/admin/driver-promotions') data=[current,historical];
+  if(url==='/admin/driver-promotions/safety-preview'){
+    const stop=body.action==='stop';
+    data={revisionId:'revision-1',configChanges:[{operation:'update',key:keyPrefix+(stop?'Enabled':'PauseSettlement'),value:String(!stop),dataType:'bool'}]};
+  }
   if(url==='/admin/driver-promotions/definitions') data={definitions,sharedPreferences:[]};
   if(url.endsWith('/capability')) data={attemptResolution:true};
   if(url==='/admin/driver-promotions/preview'){
@@ -64,13 +77,14 @@ const h=React.createElement;
 const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
 function Fixture(){
   const [review,setReview]=React.useState();
+  if(listing) return h(Listing);
   if(review) return h(DriverPromotionConfirmation,{review,onClose:()=>{}});
   return h(Editor,{campaign,initialKind:kind,adminId:user.id,loginSessionId,definitions,
     publicationPushAvailable:true,creationKinds:[kind],canEditCampaign:true,onClose:()=>{},onReview:setReview});
 }
 createRoot(document.getElementById('root')).render(
   h(QueryClientProvider,{client},h(AuthContext.Provider,{value:{user,isAuthenticated:true}},
-  h(MemoryRouter,null,h(AdminDialogProvider,null,h(Fixture))))));
+  h(MemoryRouter,{initialEntries:['/'+location.search]},h(AdminDialogProvider,null,h(Fixture))))));
 </script></body></html>`;
 
 const server=await createServer({
@@ -149,8 +163,48 @@ try {
       assert.deepEqual(confirmed.configChanges.map(c=>[c.key.split(':').at(-1),c.value]),[['AwardCadence','weekly'],['AwardDay','5']]);
       await page.evaluate(()=>localStorage.clear());
     }
+    for(const width of [1440,390]){
+      await page.setViewport({width,height:1000});
+      await page.goto(base+'__cadence?listing&kind=mostRides');
+      const row=title=>(width===390?'.admin-mobile-data-card':'tbody tr')+'[aria-label="View '+title+'"]';
+      await page.waitForSelector(row('Sample'),{visible:true});
+      assert.match(await page.$eval(row('Sample'),el=>el.innerText),/Weekly · Friday/);
+      assert.match(await page.$eval(row('Legacy'),el=>el.innerText),/Daily/);
+      const totals=await page.evaluate(()=>document.body.innerText);
+      assert.ok(totals.includes('75,000'),'selected credits include both campaigns');
+      assert.ok(totals.includes('1,750,000'),'remaining budget uses lifetime credits');
+      const range=await page.evaluate(()=>window.requests.find(r=>r.url==='/admin/driver-promotions').params);
+      assert.ok(range.settledFrom&&range.settledThrough);
+      for(const title of ['Sample','Legacy']){
+        await page.click(row(title));
+        await page.waitForSelector('[role="dialog"] dl');
+        const facts=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('dl dt')].map(el=>[el.textContent,el.nextElementSibling.textContent])));
+        const weekly=title==='Sample';
+        assert.equal(facts['Award cadence'],weekly?'Weekly · Friday':'Daily');
+        assert.equal(facts['Award periods'],weekly?'3':'13');
+        assert.equal(facts['Last scheduled payment (CAT)'],weekly?'18-12-2026, 19:00':'16-12-2026, 19:00');
+        assert.equal(facts['Posted awards (campaign)'],weekly?'4':'6');
+        assert.equal(facts['Posted awards (selected settlement period)'],weekly?'2':'1');
+        await click('Close');
+        await page.waitForSelector('[role="dialog"] dl',{hidden:true});
+      }
+    }
+    // The rollout gate is off. A safety action may still change its one setting.
+    for(const action of ['stop','hold']){
+      await page.goto(base+'__cadence?listing&kind=mostRides&action='+action);
+      await click('Review Change');
+      await text(action==='stop'?'Stop campaign admission.':'Hold campaign settlement.');
+      assert.ok(!await page.evaluate(()=>document.body.innerText.includes('Daily')));
+      await click('Confirm Changes');
+      await page.waitForFunction(()=>window.requests.some(r=>r.url.endsWith('/confirm-changes')));
+      const [safety,confirmed]=await page.evaluate(()=>['/safety-preview','/confirm-changes'].map(s=>window.requests.find(r=>r.url.endsWith(s)).body));
+      assert.deepEqual(safety,{kind:'mostRides',action,expectedRevisionId:'revision-1'});
+      assert.equal(confirmed.configChanges.length,1);
+      assert.equal(confirmed.configChanges[0].key,'MostRidesCampaign:'+(action==='stop'?'Enabled':'PauseSettlement'));
+      assert.ok(!confirmed.sendPushWhenPublished);
+    }
     assert.deepEqual(errors,[]);
-    console.log('PASS Driver promotion cadence, award dates, validation and confirmed schedule for both campaign types');
+    console.log('PASS Driver promotion cadence, award dates, validation confirmed schedule, both listings and gated safety actions');
   } catch(error) {
     console.error(errors,await page.evaluate(()=>[document.body.innerText.slice(-750),window.requests?.map(r=>r.url)]));
     throw error;
