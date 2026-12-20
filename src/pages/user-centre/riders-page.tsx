@@ -1,3 +1,4 @@
+import { ActiveContactDetails } from '../../components/active-contact-details';
 import { FavoriteDriversPanel } from '@/components/favorite-drivers-panel';
 import {
   acquisitionDays,
@@ -21,7 +22,6 @@ import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import { getRiders } from '../../api';
 import {
-  ContactCell,
   DataCard,
   DataCardHeader,
   DataPagination,
@@ -502,24 +502,22 @@ export default function RidersPage() {
                             {getInitials(rider.fullName)}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className="admin-touch-target min-w-0 flex-1 text-left"
-                          onClick={() => setSelectedRiderId(riderId)}
-                        >
-                          <span
-                            className={`block max-w-full [overflow-wrap:anywhere] ${LINK_STYLE_1}`}
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className={`admin-touch-target block max-w-full text-left [overflow-wrap:anywhere] ${LINK_STYLE_1}`}
+                            onClick={() => setSelectedRiderId(riderId)}
                           >
                             {rider.fullName}
-                          </span>
-                          <ContactCell
+                          </button>
+                          <ActiveContactDetails
                             email={rider.email}
                             phone={rider.phone}
                             primaryClassName="admin-text-caption [overflow-wrap:anywhere]"
                             secondaryClassName="admin-text-caption [overflow-wrap:anywhere]"
                             fallbackText="-"
                           />
-                        </button>
+                        </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <StatusPill
@@ -721,7 +719,7 @@ export default function RidersPage() {
                                   >
                                     {rider.fullName}
                                   </button>
-                                  <ContactCell
+                                  <ActiveContactDetails
                                     email={rider.email}
                                     phone={rider.phone}
                                     primaryClassName="truncate text-xs text-muted-foreground"

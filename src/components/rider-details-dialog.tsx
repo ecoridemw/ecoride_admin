@@ -1,3 +1,4 @@
+import { ContactEmail, ContactPhone } from './active-contact-details';
 import { AdminSidePanel } from './admin-side-panel';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -19,7 +20,6 @@ import {
   riderDetailsQueryOptions,
 } from '../utils/rider-details-query';
 import { formatAppVersion } from '../utils/version-utils';
-import { formatContactValue } from './contact-cell';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
 import { DataState } from './data-state';
 import { InlineNotice } from './inline-notice';
@@ -206,13 +206,13 @@ export function RiderDetailsDialog({
                   <div className="flex flex-row items-start gap-1 max-sm:flex-wrap max-sm:gap-y-0">
                     {riderQuery.data?.email && (
                       <span>
-                        {formatContactValue(riderQuery.data?.email, '-')}
+                        <ContactEmail email={riderQuery.data.email} />
                       </span>
                     )}
                     {riderQuery.data?.phone && <span>·</span>}
                     {riderQuery.data?.phone && (
                       <span>
-                        {formatContactValue(riderQuery.data?.phone, '-')}
+                        <ContactPhone phone={riderQuery.data.phone} />
                       </span>
                     )}
                   </div>

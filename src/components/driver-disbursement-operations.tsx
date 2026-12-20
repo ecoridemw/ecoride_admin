@@ -1,3 +1,4 @@
+import { ContactEmail, ContactPhone } from './active-contact-details';
 import { useId } from 'react';
 import type { AdminDriverDisbursementItem } from '../types';
 import { compareFilterValues, filterCombinations, unionPage } from '../utils/filter-union';
@@ -1865,7 +1866,11 @@ export function DriverDisbursementOperations({
                           'block truncate text-sm max-sm:text-xs font-medium text-foreground',
                         )}
                         <p className="truncate text-xs text-muted-foreground">
-                          {driver.email ?? driver.phone ?? 'No contact detail'}
+                          {driver.email ? (
+                            <ContactEmail email={driver.email} />
+                          ) : (
+                            <ContactPhone phone={driver.phone} fallbackText="No contact detail" />
+                          )}
                         </p>
                       </div>
                       <StatusPill status={driver.position} />
@@ -2046,7 +2051,11 @@ export function DriverDisbursementOperations({
                                 driver.driverName,
                               )}
                               <div className="truncate text-xs text-muted-foreground">
-                                {driver.email ?? driver.phone ?? '—'}
+                                {driver.email ? (
+                                  <ContactEmail email={driver.email} />
+                                ) : (
+                                  <ContactPhone phone={driver.phone} fallbackText="—" />
+                                )}
                               </div>
                             </td>
                             <td className="px-4 py-2">

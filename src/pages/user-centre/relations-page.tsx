@@ -1,3 +1,4 @@
+import { ActiveContactDetails } from '../../components/active-contact-details';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
@@ -9,7 +10,6 @@ import {
 } from '@tanstack/react-query';
 import {
   AdminSidePanel,
-  ContactCell,
   DataCard,
   DataCardHeader,
   DataPagination,
@@ -149,7 +149,7 @@ export default function RelationsPage() {
       >
         {name}
       </Link>
-      <ContactCell
+      <ActiveContactDetails
         phone={phone}
         email={email}
         primaryClassName="truncate text-xs text-muted-foreground max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]"
