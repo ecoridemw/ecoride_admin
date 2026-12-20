@@ -568,6 +568,7 @@ export interface Driver {
   createdAt: string;
   updatedAt: string;
   vehicles: Vehicle[];
+  guestVehicles?: (Vehicle & { primaryDriverId: string })[];
   // New fields for approval workflow and statistics
   nationalId?: string;
   approvalStatus: 'pending_approval' | 'approved' | 'rejected' | 'suspended';

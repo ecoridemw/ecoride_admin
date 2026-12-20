@@ -3,10 +3,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getVehicleRegister, type VehicleRegisterQuery } from '../../api';
 import type { VehicleRegisterItem as Vehicle } from '../../types';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../../utils/admin-query';
-import { ActionSnackbar } from '../../components/action-snackbar';
+import {
+  ActionSnackbar,
+  type ActionSnackbarMessage,
+} from '../../components/action-snackbar';
 import {
   reconcileVehicleRegister,
   registerDate,
+  registerUpdateNotice,
 } from '../../utils/admin-vehicle';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import {
@@ -212,8 +216,8 @@ export default function VehiclesPage() {
   const client = useQueryClient();
   const [query, setQuery] = useState(defaults);
   const [search, setSearch] = useState('');
-  const [notice, setNotice] = useState('');
-  const dismiss = useCallback(() => setNotice(''), []);
+  const [notice, setNotice] = useState<ActionSnackbarMessage | null>(null);
+  const dismiss = useCallback(() => setNotice(null), []);
   const [panel, setPanel] = useState<{ id: string; view: View } | null>(null);
   useEffect(() => {
     if (search.trim() === query.search) return;
@@ -268,20 +272,21 @@ export default function VehiclesPage() {
     const state = client.getQueryState<
       Awaited<ReturnType<typeof getVehicleRegister>>
     >(adminQueryKeys.vehicles.registerPage(query));
-    if (
-      state?.status !== 'success' ||
-      !reconcileVehicleRegister(query, state.data, vehicle.id).selected
-    ) {
-      setNotice(message);
-    }
+    setNotice(
+      registerUpdateNotice(
+        message,
+        state?.status === 'success',
+        Boolean(
+          reconcileVehicleRegister(query, state?.data, vehicle.id).selected,
+        ),
+      ),
+    );
   }
   return (
     <div className="space-y-4">
       {notice && (
         <ActionSnackbar
-          tone="success"
-          title={notice}
-          description="The vehicle is no longer visible on this page."
+          {...notice}
           onDismiss={dismiss}
         />
       )}
