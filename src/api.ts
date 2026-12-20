@@ -3102,6 +3102,12 @@ export interface AdminRideDriverAssignment {
   pickupAt?: string | null;
   pickupLatitude?: number | null;
   pickupLongitude?: number | null;
+  /** A driver observation at an admin start does not establish pickup coordinates. */
+  startedByAdmin?: boolean | null;
+  driverAtStartLatitude?: number | null;
+  driverAtStartLongitude?: number | null;
+  driverAtStartCapturedAt?: string | null;
+  driverAtStartSource?: string | null;
   automaticPickup?: boolean;
   completedLatitude?: number | null;
   completedLongitude?: number | null;

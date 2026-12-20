@@ -4,6 +4,7 @@ import {
   buildDispatchOfferLifecycle,
   formatDispatchLifecycleEventTime,
   matchDispatchOfferAssignments,
+  observedWaitSeconds,
 } from './dispatch-queue-lifecycle';
 
 function makeOffer(
@@ -340,6 +341,77 @@ describe('buildDispatchOfferLifecycle', () => {
       pickupAt: '2026-12-11T08:25:00Z',
     }));
     expect(events.map(({ key }) => key)).toEqual(['accept', 'arrived', 'pickup']);
+  });
+});
+
+describe('admin start evidence', () => {
+  const start = makeAssignment({
+    status: 'active',
+    startedByAdmin: true,
+    pickupAt: '2026-12-11T08:25:00Z',
+    pickupLatitude: -13.99,
+    pickupLongitude: 33.79,
+    driverWaitSeconds: 0,
+  });
+  const fix = {
+    driverAtStartLatitude: -13.983,
+    driverAtStartLongitude: 33.791,
+    driverAtStartCapturedAt: '2026-12-11T08:24:58Z',
+    driverAtStartSource: 'hub',
+  };
+
+  it('separates the driver observation from the start and ignores the booked pin', () => {
+    const { events } = buildDispatchOfferLifecycle({ ...start, ...fix });
+    expect(events.slice(1)).toEqual([
+      {
+        key: 'admin-start',
+        label: 'Started by admin',
+        at: start.pickupAt,
+        latitude: null,
+        longitude: null,
+        automatic: false,
+      },
+      {
+        key: 'driver-position',
+        label: 'Driver position (hub)',
+        at: fix.driverAtStartCapturedAt,
+        latitude: fix.driverAtStartLatitude,
+        longitude: fix.driverAtStartLongitude,
+        automatic: false,
+      },
+    ]);
+    expect(observedWaitSeconds(start)).toBeNull();
+  });
+
+  it.each([
+    {},
+    { ...fix, driverAtStartLongitude: null },
+    { ...fix, driverAtStartLatitude: 91 },
+    { ...fix, driverAtStartCapturedAt: 'invalid' },
+    { ...fix, driverAtStartCapturedAt: '2026-12-11T08:00:00Z' },
+    { ...fix, driverAtStartCapturedAt: '2026-12-11T08:25:01Z' },
+  ])('keeps the start without borrowing a position for missing or invalid evidence %j', (observation) => {
+    const { events } = buildDispatchOfferLifecycle({ ...start, ...observation });
+    expect(events.map(event => event.key)).toEqual(['accept', 'admin-start']);
+  });
+
+  it.each(['2026-12-11T08:23:00Z', '2026-12-11T08:25:00Z'])(
+    'preserves an observed arrival at %s even when the wait is zero',
+    driverArrivedAt => {
+      const assignment = { ...start, ...fix, driverAtStartSource: 'rest', driverArrivedAt };
+      const { events } = buildDispatchOfferLifecycle(assignment);
+      expect(events[1]).toMatchObject({ key: 'arrived', at: driverArrivedAt });
+      expect(events[3].label).toBe('Driver position (REST)');
+      expect(observedWaitSeconds(assignment)).toBe(0);
+    },
+  );
+
+  it('keeps a historical driver pickup when the admin flag is absent', () => {
+    const legacy = { ...start, startedByAdmin: undefined, ...fix };
+    const { events } = buildDispatchOfferLifecycle(legacy);
+    expect(events.map(event => event.key)).toEqual(['accept', 'pickup']);
+    expect(events[1].latitude).toBe(legacy.pickupLatitude);
+    expect(observedWaitSeconds(legacy)).toBe(0);
   });
 });
 

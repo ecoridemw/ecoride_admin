@@ -123,6 +123,7 @@ import {
   buildDispatchOfferLifecycle,
   formatDispatchLifecycleEventTime,
   matchDispatchOfferAssignments,
+  observedWaitSeconds,
   type DispatchLifecycleEvent,
   type DispatchOfferLifecycle,
 } from '../../utils/dispatch-queue-lifecycle';
@@ -1044,7 +1045,7 @@ function DispatchLifecycleEvents({
           <span className="mr-1 font-mono">
             {formatDispatchLifecycleEventTime(event.at)}
           </span>{' '}
-          {event.key !== 'arrived' && (
+          {event.key !== 'arrived' && event.key !== 'admin-start' && (
             <span className="font-mono">
               <CoordinateLink
                 latitude={event.latitude}
@@ -1476,6 +1477,10 @@ function RideDetailsPanel({
   const driver = resolvedDriver(ride);
   const driverAssignments = normalizeDriverAssignments(ride);
   const isMultiDriver = driverAssignments.length > 1;
+  const waitSeconds = observedWaitSeconds(
+    isMultiDriver ? undefined : driverAssignments[0],
+    ride.driverWaitSeconds ?? null,
+  );
   const previousAssignment = selectPreviousDriverAssignment(ride);
   const withdrawal = selectWithdrawalSegment(
     resolvedRouteSnapshot,
@@ -1989,7 +1994,7 @@ function RideDetailsPanel({
           <>
             <DetailItem
               label="Waited at Pickup"
-              value={formatDuration(ride.driverWaitSeconds ?? null)}
+              value={formatDuration(waitSeconds)}
             />
             {ride.approachDistanceMeters != null && (
               <DetailItem
@@ -2030,7 +2035,11 @@ function RideDetailsPanel({
           <MultiDriverDetailItem
             label="Waited at Pickup"
             assignments={driverAssignments}
-            renderValue={(assignment) => formatDriverWaitAtPickup(assignment)}
+            renderValue={(assignment) =>
+              formatDriverWaitAtPickup({
+                driverWaitSeconds: observedWaitSeconds(assignment),
+              })
+            }
           />
           <MultiDriverDetailItem
             label="Assignment End Coordinates"
@@ -2120,7 +2129,7 @@ function RideDetailsPanel({
               value={formatDate(previousAssignment.driverArrivedAt)}
             />
           )}
-          {previousAssignment.driverWaitSeconds != null && (
+          {observedWaitSeconds(previousAssignment) != null && (
             <DetailItem
               label="Waited at Pickup"
               value={formatDriverWaitAtPickup(previousAssignment)}
@@ -2149,10 +2158,10 @@ function RideDetailsPanel({
             label="Cancellation Reason"
             value={rideCancellationReason(ride)}
           />
-          {!isMultiDriver && ride.driverWaitSeconds != null && (
+          {!isMultiDriver && waitSeconds != null && (
             <DetailItem
               label="Waited at Pickup"
-              value={formatDuration(ride.driverWaitSeconds)}
+              value={formatDuration(waitSeconds)}
             />
           )}
           <DetailItem
