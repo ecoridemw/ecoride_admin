@@ -1,3 +1,20 @@
+export const DRIVER_PROMOTIONS_CATEGORY = 'Driver Promotions';
+
+export const DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY =
+  'DriverPromotions:ShowSubscriptionPreference';
+export const DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY =
+  'DriverPromotions:WinnerNotificationAudience';
+
+export const DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT = 'all';
+
+export const DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS = [
+  { value: DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT, label: 'All drivers' },
+  { value: 'winner', label: 'Winner only' },
+  { value: 'top5', label: 'Top 5' },
+  { value: 'top10', label: 'Top 10' },
+  { value: 'top20', label: 'Top 20' },
+];
+
 export const MAPS_STOP_DOT_UX_STYLE_KEY = 'Maps:StopDotUxStyle';
 export const DISPATCH_CHAINED_RIDE_ENABLED_KEY = 'Dispatch:ChainedRideEnabled';
 export const DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY =
@@ -75,6 +92,116 @@ export const TRACK2_SYSTEM_CONFIG_METADATA: Readonly<
   },
 };
 
+const DRIVER_PROMOTIONS_METADATA: Readonly<
+  Record<string, KnownSystemConfigMetadata>
+> = {
+  'DriverPromotions:Enabled': {
+    key: 'DriverPromotions:Enabled',
+    label: 'Driver Promotions Enabled',
+    description: 'Controls whether Driver Promotions is available to drivers.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
+  'DriverPromotions:PauseSettlement': {
+    key: 'DriverPromotions:PauseSettlement',
+    label: 'Pause Award Settlement',
+    description: 'Holds award settlement across Driver Promotions.',
+    dataType: 'bool',
+    defaultValue: 'false',
+  },
+  'DriverPromotions:WinnerNotificationsEnabled': {
+    key: 'DriverPromotions:WinnerNotificationsEnabled',
+    label: 'Winner Notifications Enabled',
+    description: 'Allows winner notifications when enabled for a campaign.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
+  'DriverPromotions:ShowPreviousWinners': {
+    key: 'DriverPromotions:ShowPreviousWinners',
+    label: 'Show Previous Winners',
+    description: 'Shows previous winners in the Driver app.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
+  [DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY]: {
+    key: DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
+    label: 'Show Subscribe to Driver Promotions',
+    description:
+      'Shows the subscription setting in the Driver app. Hiding it preserves each driver’s saved choice.',
+    dataType: 'bool',
+    defaultValue: 'true',
+  },
+  [DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY]: {
+    key: DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
+    label: 'Notification to Drivers of Campaign Winners',
+    description:
+      'Sets who receives winner announcements among subscribed drivers. Mark inactive to turn optional winner announcements off.',
+    dataType: 'string',
+    defaultValue: DRIVER_PROMOTIONS_WINNER_AUDIENCE_DEFAULT,
+  },
+};
+
+export const DRIVER_PROMOTIONS_SETTINGS = Object.values(DRIVER_PROMOTIONS_METADATA);
+
+function getKnownMetadata(key: string): KnownSystemConfigMetadata | undefined {
+  return TRACK2_SYSTEM_CONFIG_METADATA[key] ?? DRIVER_PROMOTIONS_METADATA[key];
+}
+
+export function isDriverPromotionsConfig(key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(DRIVER_PROMOTIONS_METADATA, key);
+}
+
+type ConfigRevision = { id: string; updatedAt: string };
+
+export function isCatalogueConfig(row: ConfigRevision): boolean {
+  return row.id.startsWith('catalogue:');
+}
+
+export function isStagedConfigCreate(row: ConfigRevision): boolean {
+  return row.id.startsWith('pending:');
+}
+
+export function getDriverPromotionsConfigEdit(
+  editing: ConfigRevision | null,
+  current: ConfigRevision | undefined,
+): { operation: 'create' | 'update'; expectedUpdatedAt?: string } | null {
+  const reviewed =
+    editing && !isCatalogueConfig(editing) && !isStagedConfigCreate(editing)
+      ? editing
+      : undefined;
+  if (
+    reviewed?.id !== current?.id ||
+    reviewed?.updatedAt !== current?.updatedAt
+  ) {
+    return null;
+  }
+  return reviewed
+    ? { operation: 'update', expectedUpdatedAt: reviewed.updatedAt }
+    : { operation: 'create' };
+}
+
+export function validateDriverPromotionsConfig(
+  key: string,
+  value: string,
+): string | null {
+  const trimmed = value.trim();
+  if (
+    DRIVER_PROMOTIONS_METADATA[key]?.dataType === 'bool' &&
+    !['true', 'false'].includes(trimmed)
+  ) {
+    return 'Choose true or false.';
+  }
+  if (
+    key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
+    !DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS.some(
+      (option) => option.value === trimmed,
+    )
+  ) {
+    return 'Choose All drivers, Winner only, Top 5, Top 10 or Top 20.';
+  }
+  return null;
+}
+
 export function isTrack2ConfigKey(key: string): boolean {
   return Object.prototype.hasOwnProperty.call(
     TRACK2_SYSTEM_CONFIG_METADATA,
@@ -85,7 +212,7 @@ export function isTrack2ConfigKey(key: string): boolean {
 /** Human-readable label only; never use this in place of a persisted configuration key. */
 export function formatConfigName(name: string): string {
   const trimmed = name.trim();
-  const known = TRACK2_SYSTEM_CONFIG_METADATA[trimmed];
+  const known = getKnownMetadata(trimmed);
   if (known) {
     return known.label;
   }
@@ -98,13 +225,40 @@ export function formatConfigName(name: string): string {
     .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
+export function campaignCategory(key: string): string | undefined {
+  const normalized = key.trim().toLowerCase();
+  if (normalized.startsWith('shortrideschampion:')) return 'Short Rides Champion';
+  if (normalized.startsWith('mostridescampaign:')) return 'Most Rides';
+}
+
+export function configCategory(key: string, category?: string | null): string {
+  return isDriverPromotionsConfig(key) ? DRIVER_PROMOTIONS_CATEGORY : category ?? 'Other';
+}
+
+export function isDriverPromotionCampaignConfig(
+  key: string,
+  campaignManaged?: boolean,
+): boolean {
+  return campaignManaged === true || Boolean(campaignCategory(key));
+}
+
+export function configOptionLabel(entry: {key: string; label: string; category: string}) {
+  const label = getConfigDisplayLabel(entry.key, entry.label);
+  return campaignCategory(entry.key) ? label : `${configCategory(entry.key, entry.category)} · ${label}`;
+}
+
 export function getConfigDisplayLabel(
   key: string,
   label?: string | null,
 ): string {
-  const known = TRACK2_SYSTEM_CONFIG_METADATA[key.trim()];
+  const known = getKnownMetadata(key.trim());
   if (known) {
     return known.label;
+  }
+  const campaign = campaignCategory(key);
+  if (campaign) {
+    // Older catalogues supply only the leaf label.
+    return label?.startsWith(campaign + ' · ') ? label : `${campaign} · ${formatConfigName(label || key)}`;
   }
   return formatConfigName(label || key);
 }
@@ -117,7 +271,7 @@ export function getConfigDisplayDescription(
   if (trimmed) {
     return trimmed;
   }
-  return TRACK2_SYSTEM_CONFIG_METADATA[key.trim()]?.description ?? '';
+  return getKnownMetadata(key.trim())?.description ?? '';
 }
 
 export function normalizeStopDotUxStyle(
@@ -170,6 +324,14 @@ export function validateChainedRideMinProgressPercent(
 export function formatConfigDisplayValue(key: string, value: string): string {
   const trimmedKey = key.trim();
   const trimmedValue = value.trim();
+
+  if (trimmedKey === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY) {
+    return (
+      DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS.find(
+        (option) => option.value === trimmedValue,
+      )?.label ?? value
+    );
+  }
 
   if (trimmedKey === MAPS_STOP_DOT_UX_STYLE_KEY) {
     const matched = STOP_DOT_UX_STYLE_OPTIONS.find(

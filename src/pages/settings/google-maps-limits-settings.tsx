@@ -47,7 +47,7 @@ const limitKey = (limit: GoogleMapsQuotaLimit) =>
   `${limit.serviceName}:${limit.limitName}:${JSON.stringify(limit.dimensions ?? {})}`;
 
 export function GoogleMapsLimitsSettings() {
-  const [serviceFilter, setServiceFilter] = useState('all');
+  const [serviceFilter, setServiceFilter] = useState<string[]>([]);
   const serviceMenu = useDropdownMenu();
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: adminQueryKeys.configs.mapsLimits,
@@ -74,14 +74,14 @@ export function GoogleMapsLimitsSettings() {
       })),
     ];
   }, [snapshot]);
-  const filter = services.some((service) => service.value === serviceFilter)
-    ? serviceFilter
-    : 'all';
+  const filter = serviceFilter.filter((value) =>
+    services.some((service) => service.value === value),
+  );
   const usage = (snapshot?.usage ?? []).filter(
-    (item) => filter === 'all' || item.serviceName === filter,
+    (item) => filter.length === 0 || filter.includes(item.serviceName),
   );
   const limits = (snapshot?.limits ?? []).filter(
-    (item) => filter === 'all' || item.serviceName === filter,
+    (item) => filter.length === 0 || filter.includes(item.serviceName),
   );
   const measured = usage.filter((item) => item.requests != null);
   const totalRequests = measured.length
@@ -240,16 +240,11 @@ export function GoogleMapsLimitsSettings() {
         <SelectorMenu
           menuRef={serviceMenu.menuRef}
           isOpen={serviceMenu.isOpen}
-          selectedLabel={
-            services.find((service) => service.value === filter)?.label ??
-            'All Maps Services'
-          }
+          multiple
+          selectedValue={filter}
           options={services}
           onToggle={serviceMenu.toggleMenu}
-          onSelect={(value) => {
-            setServiceFilter(value);
-            serviceMenu.closeMenu();
-          }}
+          onSelect={setServiceFilter}
           wrapperClassName="w-full"
         />
       </div>

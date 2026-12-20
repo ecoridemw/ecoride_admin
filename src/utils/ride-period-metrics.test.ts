@@ -33,13 +33,45 @@ describe('Ride Activity and dashboard period metrics', () => {
       requestedCount: 5,
       completedCount: 1,
       inProgressCount: 1,
+      unresolvedCount: 3,
       totalSpend: 1200,
+      unresolvedSpend: 3600,
       cancelledSpend: 1200,
     });
     expect(ridePeriodSeries(metrics, today, true, now.getTime())[0]).toEqual({
       date: '2026-12-12T00:00:00+02:00',
       requested: 5,
       value: 1,
+    });
+  });
+
+  it('counts all unresolved rides and fares while keeping the activity filter exact', () => {
+    const metrics = createRidePeriodMetrics();
+    for (const [status, serviceFare] of [
+      ['IN_PROGRESS', 1250],
+      ['awaiting_payment', null],
+      ['awaiting_additional_payment', 800],
+      ['awaiting_payment', 0],
+      ['accepted', 400],
+      ['requested', 100],
+      ['scheduled', 250],
+      ['matching', 100],
+      ['driver_arrived', 600],
+      ['driver_arriving', 300],
+      [' ESTIMATED ', 9000],
+      ['cancelled', 350],
+      ['completed', 500],
+    ] as const) {
+      addPeriodRide(metrics, { ...ride, status, serviceFare }, today);
+    }
+    expect(metrics).toMatchObject({
+      requestedCount: 12,
+      completedCount: 1,
+      inProgressCount: 1,
+      unresolvedCount: 10,
+      unresolvedSpend: 5300,
+      cancelledSpend: 350,
+      totalSpend: 500,
     });
   });
 

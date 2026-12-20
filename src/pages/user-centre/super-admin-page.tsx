@@ -1,3 +1,4 @@
+import { filterCombinations, unionPage } from '../../utils/filter-union';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
@@ -14,7 +15,7 @@ import {
   SearchInputControl,
   TextInputField,
 } from '../../components/form-controls';
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
@@ -52,6 +53,7 @@ import type {
   AdminCredentialAction,
   AdminCredentialOtpResponse,
   AdminUserSummary,
+  AdminUsersListResponse,
   ListAdminUsersQuery,
 } from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
@@ -83,6 +85,12 @@ function hasAdminRole(
   role: AdminUserSummary['adminRole'],
 ) {
   return user.adminRole === role || user.adminRoles?.includes(role) === true;
+}
+
+function adminCategory(user: AdminUserSummary) {
+  if (user.adminRole === 'fleet_manager') return 'fleet';
+  if (user.adminRole === 'corporate_admin') return 'corporate';
+  return 'normal';
 }
 
 export default function SuperAdminPage() {
@@ -119,58 +127,101 @@ export default function SuperAdminPage() {
     canApproveDocumentRequests: false,
   });
   const adminRoleMenu = useDropdownMenu();
-  const adminUsersQueryKey = ['adminUsers', query] as const;
+  const [roles, setRoles] = useState<AdminUserSummary['adminRole'][]>([]);
+  const adminUsersQueryKey = [
+    'adminUsers',
+    query,
+    roles,
+    activeCategory,
+  ] as const;
+  const { page = 1, pageSize = 25 } = query;
 
   const { data, isLoading, error } = useQuery({
     queryKey: adminUsersQueryKey,
-    queryFn: () => getAdminUsers(query),
+    queryFn: async ({ signal }) => {
+      const counts = { all: 0, normal: 0, fleet: 0, corporate: 0 };
+      const seen = new Set<string>();
+      const result: AdminUsersListResponse = await unionPage({
+        filters: filterCombinations({ adminRole: roles }),
+        page,
+        pageSize,
+        signal,
+        overlapping: true, // A user can hold multiple admin roles.
+        matches:
+          activeCategory === 'all'
+            ? undefined
+            : (user: AdminUserSummary) => adminCategory(user) === activeCategory,
+        fetchPage: async (filter, page, pageSize) => {
+          const response = await getAdminUsers({
+            ...query,
+            ...filter,
+            page,
+            pageSize,
+          });
+          for (const user of response.users) {
+            if (!seen.has(user.id)) {
+              seen.add(user.id);
+              counts.all++;
+              counts[adminCategory(user)]++;
+            }
+          }
+          return response;
+        },
+        items: (response) => response.users,
+        total: (response) => response.totalCount,
+        id: (user) => user.id,
+        compare: (a, b) => {
+          const direction = query.sortOrder === 'asc' ? 1 : -1;
+          switch (query.sortBy) {
+            case 'name':
+              return direction * a.fullName.localeCompare(b.fullName);
+            case 'role':
+              return (
+                direction *
+                ((a.adminRoles?.join(',') ?? a.adminRole).localeCompare(
+                  b.adminRoles?.join(',') ?? b.adminRole,
+                ) || a.fullName.localeCompare(b.fullName))
+              );
+            case 'status':
+              return direction * (Number(a.isActive) - Number(b.isActive));
+            case 'last_session':
+              return (
+                Number(!a.lastSessionAt) - Number(!b.lastSessionAt) ||
+                direction *
+                  (a.lastSessionAt ?? '').localeCompare(b.lastSessionAt ?? '')
+              );
+            default:
+              return direction * a.createdAt.localeCompare(b.createdAt);
+          }
+        },
+        merge: (first, users, totalCount) => ({
+          ...first,
+          users,
+          page,
+          pageSize,
+          totalCount,
+          totalPages: Math.ceil(totalCount / pageSize),
+          hasNextPage: page * pageSize < totalCount,
+          hasPreviousPage: page > 1,
+        }),
+      });
+      if (activeCategory === 'all') counts.all = result.totalCount;
+      return { ...result, counts };
+    },
     enabled: isSuperAdmin,
   });
 
-  const filteredUsers = useMemo(() => {
-    const users = data?.users ?? [];
-    return users.filter((u) => {
-      if (activeCategory === 'normal') {
-        return u.adminRole === 'super_admin' || u.adminRole === 'admin';
-      }
-      if (activeCategory === 'fleet') {
-        return u.adminRole === 'fleet_manager';
-      }
-      if (activeCategory === 'corporate') {
-        return u.adminRole === 'corporate_admin';
-      }
-      return true;
-    });
-  }, [data?.users, activeCategory]);
+  const filteredUsers = data?.users ?? [];
 
   const tabs: ScrollableTabNavItem<'all' | 'normal' | 'fleet' | 'corporate'>[] =
     [
-      {
-        value: 'all',
-        label: 'All Admins',
-        count: data?.users.length ?? 0,
-      },
-      {
-        value: 'normal',
-        label: 'Normal',
-        count:
-          data?.users.filter(
-            (u) => u.adminRole === 'super_admin' || u.adminRole === 'admin',
-          ).length ?? 0,
-      },
-      {
-        value: 'fleet',
-        label: 'Fleet',
-        count:
-          data?.users.filter((u) => u.adminRole === 'fleet_manager').length ??
-          0,
-      },
+      { value: 'all', label: 'All Admins', count: data?.counts.all ?? 0 },
+      { value: 'normal', label: 'Normal', count: data?.counts.normal ?? 0 },
+      { value: 'fleet', label: 'Fleet', count: data?.counts.fleet ?? 0 },
       {
         value: 'corporate',
         label: 'Corporate',
-        count:
-          data?.users.filter((u) => u.adminRole === 'corporate_admin').length ??
-          0,
+        count: data?.counts.corporate ?? 0,
       },
     ];
 
@@ -204,26 +255,11 @@ export default function SuperAdminPage() {
     );
   }
 
-  const adminRoleFilterLabel =
-    adminRoleFilterOptions.find(
-      (option) => option.value === (query.adminRole ?? ''),
-    )?.label ?? 'All admin tiers';
-
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
     setQuery((previous) => ({
       ...previous,
       search: searchInput.trim() || undefined,
-      page: 1,
-    }));
-  };
-
-  const handleAdminRoleFilter = (value: string) => {
-    setQuery((previous) => ({
-      ...previous,
-      adminRole: value
-        ? (value as ListAdminUsersQuery['adminRole'])
-        : undefined,
       page: 1,
     }));
   };
@@ -306,9 +342,10 @@ export default function SuperAdminPage() {
           activeValue={activeCategory}
           onChange={(val) => {
             setActiveCategory(val);
+            setRoles([]);
             setQuery((prev) => ({
               ...prev,
-              adminRole: undefined,
+              page: 1,
             }));
           }}
         />
@@ -357,12 +394,16 @@ export default function SuperAdminPage() {
                 <SelectorMenu
                   menuRef={adminRoleMenu.menuRef}
                   isOpen={adminRoleMenu.isOpen}
-                  selectedLabel={adminRoleFilterLabel}
+                  multiple
+                  allValue=""
+                  selectedValue={roles}
                   options={adminRoleFilterOptions}
                   onToggle={adminRoleMenu.toggleMenu}
                   onSelect={(value) => {
-                    handleAdminRoleFilter(value);
-                    adminRoleMenu.closeMenu();
+                    setRoles(value.filter((role): role is AdminUserSummary['adminRole'] =>
+                      adminRoleFilterOptions.some((option) => option.value === role && role !== ''),
+                    ));
+                    setQuery((current) => ({ ...current, page: 1 }));
                   }}
                   wrapperClassName="w-full"
                 />
@@ -615,7 +656,7 @@ export default function SuperAdminPage() {
                 kind="empty"
                 title="No admin users found"
                 description={
-                  query.search || query.adminRole || activeCategory !== 'all'
+                  query.search || roles.length || activeCategory !== 'all'
                     ? 'Try adjusting your search or filters.'
                     : 'Grant admin access to see accounts listed here.'
                 }

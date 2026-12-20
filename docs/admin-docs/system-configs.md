@@ -23,6 +23,7 @@ This reference covers every setting on the **General Settings** tab of the Syste
     - [2.1 Resolution order](#21-resolution-order)
     - [2.2 Staged changes and confirmation](#22-staged-changes-and-confirmation)
     - [2.3 When apps pick up a change](#23-when-apps-pick-up-a-change)
+    - [2.4 Short Rides Champion](#24-short-rides-champion)
   - [3. Rider App](#3-rider-app)
     - [3.1 Features:FavoriteDriversEnabled](#31-featuresfavoritedriversenabled)
     - [3.2 Features:FavoriteDriverConsentRequired](#32-featuresfavoritedriverconsentrequired)
@@ -200,6 +201,15 @@ Edits on this tab are staged, not saved one by one. **Confirm changes** applies 
 ### 2.3 When apps pick up a change
 
 Server-side behaviour changes on the next request that reads the key. The rider and driver apps read a public configuration payload (`GET /api/config/client`, plus `GET /api/config/dispatch` for dispatch timing) when they start or resume, so app-facing changes reach a phone at its next refresh. Several settings are copied onto a ride when it is created or when the driver arrives. Rides already in progress keep the copied value. Each entry notes when this applies.
+
+### 2.4 Short Rides Champion
+
+Admins can review the saved revision and staged terms in the **Short Rides Champion** category. Super admins can stage changes with the existing editor and **Confirm Changes** action. Activation requires a complete set of active database rows and a budget that covers every configured day. The advance notice preview does not send a driver message.
+
+- `ShortRidesChampion:CountingCutoffLocalTime` is a required string in 24-hour `HH:mm` Central Africa Time (CAT). Counting opens at midnight on each labeled date and ends at the cutoff, exclusive. A `00:00` cutoff means the following midnight.
+- `ShortRidesChampion:PaymentLocalTime` is a required string in the same format. The scheduled payment is the first occurrence at or after counting closes, including an equal time. A payment may fall on the following calendar date.
+
+Both values must be set explicitly in System Configs. For example, a Wednesday cutoff of `22:00` and a payment time of `00:30` close Wednesday counting at 22:00 CAT and schedule payment for Thursday at 00:30 CAT.
 
 <div class="page-break"></div>
 

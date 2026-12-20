@@ -72,7 +72,6 @@ import { SelectorMenu } from '../../components/selector-menu';
 import type {
   DeviceIdentity,
   DriverVehicleRequest,
-  DriverFinancialPositionCandidate,
   DriverRegistrationCorrectionCode,
   UpdateDriverRequest,
   Vehicle,
@@ -113,6 +112,7 @@ import {
 } from '../../components/vehicle-detail-dialog';
 import { RowActionsMenu } from '../../components/row-actions-menu';
 import { vehicleActionError } from '../../utils/admin-vehicle';
+import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import {
   EcorideBackButtonIcon,
   EcorideForwardIcon,
@@ -123,7 +123,6 @@ import { DriverPerformanceCards } from '../../components/driver-performance-card
 import { toTitleCase } from '../../components/data-page-primitives';
 import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
 
-const DRIVER_POSITION_THRESHOLD_MWK = 100;
 const registrationCorrectionOptions = [
   { value: 'licence', label: "Driver's licence" },
   { value: 'profile', label: 'Driver profile' },
@@ -133,14 +132,6 @@ const registrationCorrectionOptions = [
     label: 'Support-assisted correction',
   },
 ];
-
-function isDriverOwed(balance: number | null | undefined) {
-  return (balance ?? 0) >= DRIVER_POSITION_THRESHOLD_MWK;
-}
-
-function isDriverOwing(balance: number | null | undefined) {
-  return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
-}
 
 const plateColorLookup: Record<string, string> = {
   black: '#111827',
@@ -1057,36 +1048,10 @@ export default function DriverDetailPage() {
   const activeCorporatePreferences = (driver.corporatePreferences ?? []).filter(
     (preference) => preference.status.toLowerCase() === 'approved',
   );
-  const disbursementIneligibility = !isDriverOwed(driver.currentNetBalance)
-    ? 'This driver is not currently owed money.'
-    : driver.matureAvailableBalance <= 0
-      ? 'No mature balance is currently available.'
-      : !driver.defaultPayoutMethodMasked
-        ? 'A verified default payout method is required.'
-        : driver.disbursementHoldUntil
-          ? 'An active disbursement hold is applied.'
-          : driver.pendingDisbursementAmount > 0
-            ? 'A payout is already pending.'
-            : null;
-  const disbursementCandidate: DriverFinancialPositionCandidate = {
-    driverId: driver.id,
-    driverName: driver.fullName,
-    email: driver.email,
-    phone: driver.phone,
-    currentNetBalance: driver.currentNetBalance,
-    matureAvailableBalance: driver.matureAvailableBalance,
-    pendingReservedAmount: driver.pendingDisbursementAmount,
-    position: isDriverOwed(driver.currentNetBalance)
-      ? 'owed'
-      : isDriverOwing(driver.currentNetBalance)
-        ? 'owing'
-        : 'settled',
-    eligibleForDisbursement: disbursementIneligibility == null,
-    ineligibilityReason: disbursementIneligibility,
-    payoutMethodType: driver.defaultPayoutMethodType,
-    payoutMethodMasked: driver.defaultPayoutMethodMasked,
-    disbursementHoldUntil: driver.disbursementHoldUntil,
-  };
+  const disbursementCandidate = targetedDriverDisbursementCandidate(
+    driver,
+    !driver.defaultPayoutMethodMasked,
+  );
 
   return (
     <div className="mx-auto">

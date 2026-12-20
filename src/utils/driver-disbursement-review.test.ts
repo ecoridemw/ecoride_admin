@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ownsPayoutDialog,
+  payoutResendSeconds,
   clampReviewPage,
   payoutAwaitingVerification,
   reviewQueueParams,
@@ -66,5 +68,24 @@ describe('driver disbursement detail refresh', () => {
     for (const status of ['requires_review', 'failed', 'succeeded', 'cancelled', 'reversed']) {
       expect(payoutAwaitingVerification({ status })).toBe(false);
     }
+  });
+});
+
+describe('manual payout verification', () => {
+  it('keeps cleanup scoped to the submitting drawer even after reopening the same payout', () => {
+    const origin = { kind: 'resolve', id: 'a' };
+    expect(ownsPayoutDialog(origin, origin)).toBe(true);
+    expect(ownsPayoutDialog(origin)).toBe(false);
+    expect(ownsPayoutDialog({ ...origin, id: 'b' }, origin)).toBe(false);
+    expect(ownsPayoutDialog({ ...origin }, origin)).toBe(false);
+    expect(ownsPayoutDialog(null, origin)).toBe(false);
+  });
+
+  it('enforces the full resend cooldown from the last successful request', () => {
+    expect(payoutResendSeconds(undefined, 0)).toBe(0);
+    expect(payoutResendSeconds(1000, 1000)).toBe(60);
+    expect(payoutResendSeconds(1000, 60999)).toBe(1);
+    expect(payoutResendSeconds(1000, 61000)).toBe(0);
+    expect(payoutResendSeconds(1000, 70000)).toBe(0);
   });
 });

@@ -1,4 +1,24 @@
 import type { AdminRideAuditEntry } from '../api.ts';
+import type { RideStatus } from './ride-status.ts';
+
+const rideAuditStatuses = new Map<string, RideStatus>([
+  ['ride_requested', 'requested'],
+  ['ride_scheduled', 'scheduled'],
+  ['ride_accepted', 'accepted'],
+  ['driver_arriving', 'driver_arriving'],
+  ['driver_en_route', 'driver_en_route'],
+  ['driver_arrived', 'driver_arrived'],
+  ['trip_started', 'in_progress'],
+  ['awaiting_payment', 'awaiting_payment'],
+  ['awaiting_additional_payment', 'awaiting_additional_payment'],
+  ['trip_completed', 'completed'],
+  ['ride_completed', 'completed'],
+  ['ride_cancelled', 'cancelled'],
+]);
+
+export function getRideAuditStatus(eventType: string): RideStatus | undefined {
+  return rideAuditStatuses.get(eventType);
+}
 
 export const AUTOMATIC_TRIP_ATTEMPT_EVENT = 'automatic_trip_attempt';
 
@@ -95,6 +115,76 @@ export function getRideAuditEntryLocation(
     return null;
   }
   return { latitude, longitude };
+}
+
+type AuditDescriptionCoordinates = {
+  start: number;
+  end: number;
+  latitude: number;
+  longitude: number;
+};
+
+const coordinateNumber = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?`;
+const coordinatePair = new RegExp(
+  String.raw`(?<![\p{L}\p{N}\p{Pd}_.,+/−])(${coordinateNumber}),[ \t]*(${coordinateNumber})(?![\p{L}\p{N}\p{Pd}_+/−]|\.[\p{L}\p{N}])`,
+  'giu',
+);
+const numericListBefore = /\d\s*,\s*$/;
+const numericListAfter = /^\s*,\s*[+-]?(?:\d|\.\d)/;
+const currencyOrReferenceBefore =
+  /(?:[$€£#]|\b(?:MWK|MK|USD|EUR|GBP|ZAR|amount|fare|price|fees?|IDs?|refs?|references?)\s*[:=#]?)\s*[(\[]?\s*$/i;
+const currencyOrUnitAfter =
+  /^\s*(?:[$€£%]|\b(?:MWK|MK|USD|EUR|GBP|ZAR|km|m|minutes?|seconds?)\b)/i;
+const locationCue =
+  /\b(?:at|from|to|coordinates?|GPS|location|position|pin|point|destination|pickup|drop-?off)(?:\s*(?:is|was|of|at|from|to)\b)?\s*[:=(\[]?\s*$/i;
+
+/** Finds map links while retaining the offsets of the surrounding audit prose. */
+export function findRideAuditDescriptionCoordinates(
+  description: string,
+  recordedLocation: ReturnType<typeof getRideAuditEntryLocation> = null,
+): AuditDescriptionCoordinates[] {
+  const coordinates: AuditDescriptionCoordinates[] = [];
+  for (const match of description.matchAll(coordinatePair)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const latitudeText = match[1];
+    const longitudeText = match[2];
+    const location = getRideAuditEntryLocation({
+      latitude: Number(latitudeText),
+      longitude: Number(longitudeText),
+    });
+    if (!location) continue;
+
+    const before = description.slice(0, start);
+    const after = description.slice(end);
+    if (
+      currencyOrReferenceBefore.test(before) ||
+      currencyOrUnitAfter.test(after) ||
+      numericListBefore.test(before) ||
+      numericListAfter.test(after)
+    ) {
+      continue;
+    }
+
+    // Bare whole numbers in prose can be a count or an ID list. Use a
+    // location cue or the entry's recorded point to disambiguate them.
+    const hasDecimalPrecision =
+      /[.e]/i.test(latitudeText) && /[.e]/i.test(longitudeText);
+    const matchesRecordedLocation =
+      location.latitude === recordedLocation?.latitude &&
+      location.longitude === recordedLocation?.longitude;
+    if (
+      !hasDecimalPrecision &&
+      !matchesRecordedLocation &&
+      !locationCue.test(before) &&
+      (before.trim() !== '' || !/^[.!?\s]*$/.test(after))
+    ) {
+      continue;
+    }
+
+    coordinates.push({ start, end, ...location });
+  }
+  return coordinates;
 }
 
 /**

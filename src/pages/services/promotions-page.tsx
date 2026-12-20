@@ -1,10 +1,14 @@
 import { CreationDrafts } from '../../components/creation-drafts';
-import { useNavigate } from 'react-router-dom';
+import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
+import { matchesPromotionRevision, promotionDraftFolder } from './promotion-drafts';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AdminPeriodSelector,
   useAdminPeriod,
 } from '../../components/admin-period-selector';
 import {
+  deleteCreationDraft,
+  getCreationDrafts,
   saveCreationDraft,
   creationDraftError,
   type CreationDraft,
@@ -37,6 +41,7 @@ import {
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
+  ScrollableTabNav,
   SearchInputControl,
   SelectorMenu,
   SplitDateTimeField,
@@ -84,8 +89,6 @@ type RideTypeView =
   | 'ecoride_luxury'
   | 'ecoride_corporate'
   | 'all';
-type PromotionStatusFilter =
-  'all' | 'active' | 'paused' | 'stopped' | 'expired' | 'scheduled';
 
 // Data structure for the promotion form, used for both creating and editing promotions
 interface PromotionFormData {
@@ -533,6 +536,22 @@ function PromotionSummary({ promotion }: { promotion: Promotion }) {
 
 // The main promotions management page component
 function NormalPromotionsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'drafts' ? 'drafts' : 'active';
+  const drafts = useQuery({
+    queryKey: ['adminCreationDrafts', 'promotion'],
+    queryFn: ({ signal }) =>
+      getCreationDrafts<PromotionFormData>('promotion', signal),
+    refetchInterval: adminPollingTiers.standard,
+  });
+  const [recovery, setRecovery] = useState(readCreatePromotionDraft);
+  const { browserDraft, count: draftCount } = promotionDraftFolder(
+    drafts.isError ? undefined : drafts.data,
+    recovery,
+  );
+  // The browser has one autosave slot. Editing another shared draft must
+  // leave an independent recovery intact, even after Clear Form.
+  const [preserveRecovery, setPreserveRecovery] = useState(false);
   const desktopLayout = useMediaQuery('(min-width: 640px)');
   const panelTitleId = useId();
   const [expandedId, setExpandedId] = useState<string>();
@@ -551,8 +570,7 @@ function NormalPromotionsPage() {
   const [draftStatus, setDraftStatus] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] =
-    useState<PromotionStatusFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [sharedDraft, setSharedDraft] =
     useState<CreationDraft<PromotionFormData>>();
   const [sharedDraftId, setSharedDraftId] = useState(createRequestId);
@@ -567,6 +585,9 @@ function NormalPromotionsPage() {
       ),
     onSuccess: (value) => {
       setSharedDraft(value);
+      if (!preserveRecovery && writeCreatePromotionDraft(formData, value)) {
+        setRecovery(readCreatePromotionDraft());
+      }
       setDraftStatus('Draft saved and shared with administrators.');
       void queryClient.invalidateQueries({
         queryKey: ['adminCreationDrafts'],
@@ -583,7 +604,7 @@ function NormalPromotionsPage() {
   const statusFilterMenu = useDropdownMenu();
 
   useEffect(() => {
-    if (modalMode !== 'create') return;
+    if (modalMode !== 'create' || preserveRecovery) return;
 
     const timer = window.setTimeout(() => {
       if (hasPromotionDraftContent(formData)) {
@@ -594,7 +615,7 @@ function NormalPromotionsPage() {
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [formData, modalMode, sharedDraft]);
+  }, [formData, modalMode, sharedDraft, preserveRecovery]);
 
   // Derive labels for the currently selected options to display in the UI
   const rideTypeLabel =
@@ -683,16 +704,8 @@ function NormalPromotionsPage() {
         if (!searchableText.includes(normalizedSearch)) return false;
       }
 
-      if (statusFilter !== 'all') {
-        const statusText = getStatusBadge(promo).text.toLowerCase();
-        if (statusFilter === 'active' && statusText !== 'active') return false;
-        if (statusFilter === 'paused' && statusText !== 'paused') return false;
-        if (statusFilter === 'stopped' && statusText !== 'stopped')
-          return false;
-        if (statusFilter === 'expired' && statusText !== 'expired')
-          return false;
-        if (statusFilter === 'scheduled' && statusText !== 'scheduled')
-          return false;
+      if (statusFilter.length && !statusFilter.includes(getStatusBadge(promo).text.toLowerCase())) {
+        return false;
       }
 
       return true;
@@ -705,7 +718,8 @@ function NormalPromotionsPage() {
   };
 
   const clearDraft = () => {
-    removeCreatePromotionDraft();
+    if (!preserveRecovery) removeCreatePromotionDraft();
+    setRecovery(readCreatePromotionDraft());
     setFormData(defaultFormData);
     setSharedDraft(undefined);
     setSharedDraftId(createRequestId());
@@ -715,7 +729,8 @@ function NormalPromotionsPage() {
   const createMutation = useMutation({
     mutationFn: createPromotion,
     onSuccess: () => {
-      removeCreatePromotionDraft();
+      if (!preserveRecovery) removeCreatePromotionDraft();
+      setRecovery(readCreatePromotionDraft());
       void queryClient.invalidateQueries({
         queryKey: ['adminActions', 'campaign'],
       });
@@ -725,7 +740,7 @@ function NormalPromotionsPage() {
       queryClient.invalidateQueries({
         queryKey: ['adminCreationDrafts'],
       });
-      closeModal();
+      resetModal();
     },
     onError: (err: Error) => {
       setFormError(creationDraftError(err));
@@ -784,8 +799,7 @@ function NormalPromotionsPage() {
   });
 
   // Close the create/edit/view modal and reset all related state to default values
-  const closeModal = () => {
-    if (saveDraft.isPending) return;
+  const resetModal = () => {
     setModalMode('closed');
     setSelectedPromotion(null);
     setFormData(defaultFormData);
@@ -793,7 +807,22 @@ function NormalPromotionsPage() {
     setFormError(null);
   };
 
+  const closeModal = () => {
+    if (saveDraft.isPending || createMutation.isPending) return;
+    if (modalMode === 'create' && !preserveRecovery) {
+      // Flush edits made during the last 300 ms before closing.
+      if (hasPromotionDraftContent(formData)) {
+        writeCreatePromotionDraft(formData, sharedDraft);
+      } else {
+        removeCreatePromotionDraft();
+      }
+      setRecovery(readCreatePromotionDraft());
+    }
+    resetModal();
+  };
+
   const openCreateModal = () => {
+    setPreserveRecovery(false);
     const draft = readCreatePromotionDraft();
     setSharedDraft(draft?.sharedDraft);
     setSharedDraftId(draft?.sharedDraft?.id ?? createRequestId());
@@ -1073,21 +1102,6 @@ function NormalPromotionsPage() {
       lifecycle.mutate({ promo, action: 'stop' });
   };
 
-  if (error) {
-    return (
-      <div className="space-y-4">
-        <PageHeader
-          title="Promotions & Discounts"
-          subtitle="Manage promotional codes and ride discounts."
-        />
-        <DataState
-          kind="error"
-          message="Failed to load promotions"
-        />
-      </div>
-    );
-  }
-
   const activeCount = filteredPromotions.filter(
     (p) => getStatusBadge(p).text === 'Active',
   ).length;
@@ -1166,21 +1180,8 @@ function NormalPromotionsPage() {
       setExpandedId((current) => (current === promo.id ? undefined : promo.id)),
   });
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Promotions & Discounts"
-        subtitle="Manage promotional codes and ride discounts."
-        right={
-          <button
-            onClick={openCreateModal}
-            className="btn-green flex items-center gap-2 max-sm:w-full max-sm:justify-center"
-          >
-            <EcorideAddIcon sx={{ fontSize: 16 }} />
-            Create New Promotion
-          </button>
-        }
-      />
+  const renderActive = () => (
+    <>
       <MetricsGrid>
         <MetricCard
           label="Visible Promotions"
@@ -1328,16 +1329,8 @@ function NormalPromotionsPage() {
                 <SelectorMenu
                   menuRef={statusFilterMenu.menuRef}
                   isOpen={statusFilterMenu.isOpen}
-                  selectedLabel={
-                    {
-                      all: 'All statuses',
-                      active: 'Active',
-                      paused: 'Paused',
-                      stopped: 'Stopped',
-                      expired: 'Expired',
-                      scheduled: 'Scheduled',
-                    }[statusFilter]
-                  }
+                  multiple
+                  selectedValue={statusFilter}
                   options={[
                     { value: 'all', label: 'All statuses' },
                     { value: 'active', label: 'Active' },
@@ -1350,10 +1343,7 @@ function NormalPromotionsPage() {
                     },
                   ]}
                   onToggle={statusFilterMenu.toggleMenu}
-                  onSelect={(value) => {
-                    setStatusFilter(value as PromotionStatusFilter);
-                    statusFilterMenu.closeMenu();
-                  }}
+                  onSelect={setStatusFilter}
                   wrapperClassName="w-full"
                 />
               </div>
@@ -1378,7 +1368,7 @@ function NormalPromotionsPage() {
                 type="button"
                 onClick={() => {
                   setSearchTerm('');
-                  setStatusFilter('all');
+                  setStatusFilter([]);
                   setFromDate('');
                   setToDate('');
                 }}
@@ -1782,24 +1772,144 @@ function NormalPromotionsPage() {
           />
         )}
       </DataCard>
+    </>
+  );
 
-      <CreationDrafts<PromotionFormData>
-        kind="promotion"
-        onOpen={(draft) => {
-          setSharedDraft(draft);
-          setSharedDraftId(draft.id);
-          setFormData({
-            ...defaultFormData,
-            ...draft.payload,
-          });
-          setFormError(null);
-          setDraftStatus(
-            'Shared draft opened. Save changes before handing it to another administrator.',
-          );
-          setModalMode('create');
-        }}
+  return (
+    <div className="space-y-4">
+      <div className={PAGE_TAB_WRAPPER}>
+        <ScrollableTabNav<'active' | 'drafts'>
+          className={PAGE_TAB_NAV}
+          ariaLabel="Promotion folders"
+          items={[
+            {
+              value: 'active',
+              label: 'Active',
+              count: error || isLoading ? undefined : promotions.length,
+            },
+            { value: 'drafts', label: 'Drafts', count: draftCount },
+          ]}
+          activeValue={tab}
+          onChange={(value) =>
+            setSearchParams(
+              (current) => {
+                const next = new URLSearchParams(current);
+                next.set('tab', value);
+                return next;
+              },
+              { replace: true },
+            )
+          }
+          showZeroCount
+        />
+      </div>
+      <PageHeader
+        title="Promotions & Discounts"
+        subtitle="Manage promotional codes and ride discounts."
+        right={
+          <button
+            onClick={openCreateModal}
+            className="btn-green flex items-center gap-2 max-sm:w-full max-sm:justify-center"
+          >
+            <EcorideAddIcon sx={{ fontSize: 16 }} />
+            Create New Promotion
+          </button>
+        }
       />
+      {tab === 'active' ? (
+        error ? (
+          <DataState
+            kind="error"
+            message="Failed to load promotions"
+          />
+        ) : (
+          renderActive()
+        )
+      ) : (
+        <>
+          <CreationDrafts<PromotionFormData>
+            kind="promotion"
+            emptyMessage={browserDraft ? undefined : 'No promotion drafts yet.'}
+            onDelete={async (draft) => {
+              await deleteCreationDraft('promotion', draft.id);
+              if (matchesPromotionRevision(readCreatePromotionDraft(), draft)) {
+                removeCreatePromotionDraft();
+                setRecovery(readCreatePromotionDraft());
+              }
+              await queryClient.invalidateQueries({
+                queryKey: ['adminCreationDrafts', 'promotion'],
+              });
+            }}
+            onOpen={(draft) => {
+              const local = readCreatePromotionDraft();
+              if (matchesPromotionRevision(local, draft)) {
+                openCreateModal();
+                return;
+              }
+              // A different revision can contain unsynced browser edits.
+              setPreserveRecovery(Boolean(local));
+              setSharedDraft(draft);
+              setSharedDraftId(draft.id);
+              setFormData({
+                ...defaultFormData,
+                ...draft.payload,
+              });
+              setFormError(null);
+              setDraftStatus(
+                'Shared draft opened. Save changes before handing it to another administrator.',
+              );
+              setModalMode('create');
+            }}
+          />
 
+          {browserDraft && (
+            <DataCard>
+              <h3 className="px-4 py-3 text-sm font-medium">Browser drafts</h3>
+              <TableSurface>
+                <StandardTable>
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell>Draft</StandardHeadCell>
+                      <StandardHeadCell>Source</StandardHeadCell>
+                      <StandardHeadCell>Last saved</StandardHeadCell>
+                      <StandardHeadCell className="text-right">
+                        Actions
+                      </StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    <tr>
+                      <td className="px-4 py-2 text-sm font-medium">
+                        {browserDraft.formData.title ||
+                          browserDraft.formData.code ||
+                          'Untitled promotion'}
+                        <p className="text-xs text-muted-foreground">
+                          Saved in this browser
+                        </p>
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusPill status="pending">Browser draft</StatusPill>
+                      </td>
+                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                        {formatDate(browserDraft.savedAt)}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        <button
+                          type="button"
+                          className="btn-secondary whitespace-nowrap"
+                          onClick={openCreateModal}
+                        >
+                          Continue draft
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            </DataCard>
+          )}
+        </>
+      )}
       {/* Modal/Edit or Add Promotion Overlay */}
       {modalMode !== 'closed' && (
         <AdminSidePanel

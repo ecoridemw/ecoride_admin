@@ -1,4 +1,9 @@
 import {
+  compareFilterValues,
+  filterCombinations,
+  unionPage,
+} from '../../utils/filter-union';
+import {
   AdminPeriodSelector,
   useAdminPeriod,
 } from '../../components/admin-period-selector';
@@ -7,7 +12,7 @@ import { useId } from 'react';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { FORM_LABEL_CLASS } from '../../components/form-controls';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -357,7 +362,7 @@ export default function FinancesPage() {
     useState<FinanceDiscountView>('amount');
   const [ledgerCategory, setLedgerCategory] =
     useState<FinanceLedgerCategory>('rides');
-  const [ledgerFilter, setLedgerFilter] = useState('all');
+  const [ledgerFilter, setLedgerFilter] = useState<string[]>([]);
   const [ledgerSearchTerm, setLedgerSearchTerm] = useState('');
   const [ledgerPage, setLedgerPage] = useState(1);
   const [ledgerSort, setLedgerSort] = useState({
@@ -372,19 +377,6 @@ export default function FinancesPage() {
   const ledgerFilterMenu = useDropdownMenu();
 
   const availableLedgerFilters = ledgerFilters[ledgerCategory];
-  const ledgerFilterLabel =
-    availableLedgerFilters.find((option) => option.value === ledgerFilter)
-      ?.label ?? 'All';
-
-  // Reset ledger filter to 'all' if the current filter is not valid for the newly selected category
-  useEffect(() => {
-    if (
-      !availableLedgerFilters.some((option) => option.value === ledgerFilter)
-    ) {
-      setLedgerFilter(availableLedgerFilters[0]?.value ?? 'all');
-    }
-  }, [availableLedgerFilters, ledgerFilter]);
-
   const { fromUtc, toUtc } = bounds;
   const unboundedFrom = !fromUtc;
 
@@ -406,7 +398,7 @@ export default function FinancesPage() {
     queryKey: [
       ...adminQueryKeys.finances.ledger(
         ledgerCategory,
-        ledgerFilter,
+        ledgerFilter.join(',') || 'all',
         fromUtc,
         toUtc,
         ledgerPage,
@@ -416,17 +408,54 @@ export default function FinancesPage() {
       ledgerSort,
     ],
     queryFn: () =>
-      getAdminFinanceLedger({
-        category: ledgerCategory,
-        filter: ledgerFilter,
-        fromUtc,
-        toUtc,
-        unboundedFrom,
+      unionPage({
+        filters: filterCombinations({ filter: ledgerFilter }),
         page: ledgerPage,
-        search: ledgerSearchTerm,
-        sortBy: ledgerSort.key,
-        sortOrder: ledgerSort.direction === 'ascending' ? 'asc' : 'desc',
         pageSize: 12,
+        fetchPage: ({ filter }, page, pageSize) =>
+          getAdminFinanceLedger({
+            category: ledgerCategory,
+            filter: filter ?? 'all',
+            fromUtc,
+            toUtc,
+            unboundedFrom,
+            page,
+            search: ledgerSearchTerm,
+            sortBy: ledgerSort.key,
+            sortOrder: ledgerSort.direction === 'ascending' ? 'asc' : 'desc',
+            pageSize,
+          }),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (row) => row.id,
+        compare: (a, b) => {
+          const value = (row: typeof a) => {
+            switch (ledgerSort.key) {
+              case 'amount':
+                return row.amount;
+              case 'subject':
+                return row.subject;
+              case 'status':
+                return row.status;
+              case 'type':
+                return row.type;
+              case 'payment_type':
+                return row.paymentType;
+              default:
+                return Date.parse(row.createdAt);
+            }
+          };
+          return (
+            compareFilterValues(value(a), value(b), ledgerSort.direction) ||
+            a.id.localeCompare(b.id)
+          );
+        },
+        merge: (first, items, totalCount) => ({
+          ...first,
+          items,
+          totalCount,
+          page: ledgerPage,
+        }),
       }),
     enabled: isAdminTier && !bounds.error,
     staleTime: 15_000,
@@ -1101,8 +1130,7 @@ export default function FinancesPage() {
                       onSelect={(value) => {
                         setLedgerCategory(value as FinanceLedgerCategory);
                         setLedgerFilter(
-                          ledgerFilters[value as FinanceLedgerCategory][0]
-                            ?.value ?? 'all',
+                          value === 'drivers' ? ['due_owing'] : [],
                         );
                         setLedgerPage(1);
                         ledgerCategoryMenu.closeMenu();
@@ -1135,13 +1163,13 @@ export default function FinancesPage() {
                     <SelectorMenu
                       menuRef={ledgerFilterMenu.menuRef}
                       isOpen={ledgerFilterMenu.isOpen}
-                      selectedLabel={ledgerFilterLabel}
+                      multiple
+                      selectedValue={ledgerFilter}
                       options={availableLedgerFilters}
                       onToggle={ledgerFilterMenu.toggleMenu}
                       onSelect={(value) => {
                         setLedgerFilter(value);
                         setLedgerPage(1);
-                        ledgerFilterMenu.closeMenu();
                       }}
                       wrapperClassName="w-full"
                     />
@@ -1173,11 +1201,11 @@ export default function FinancesPage() {
                     mobile={filteredLedgerItems.map((item) => (
                       <div
                         key={item.id}
-                        className={`admin-mobile-data-card ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-muted/40 transition-colors' : ''}`}
+                        className={`admin-mobile-data-card ${ledgerCategory === 'drivers' && item.paymentType === 'due_owing' ? 'cursor-pointer hover:bg-muted/40 transition-colors' : ''}`}
                         onClick={() => {
                           if (
                             ledgerCategory === 'drivers' &&
-                            ledgerFilter === 'due_owing'
+                            item.paymentType === 'due_owing'
                           ) {
                             setDriverLedgerTarget(item);
                           }
@@ -1296,11 +1324,11 @@ export default function FinancesPage() {
                             {filteredLedgerItems.map((item) => (
                               <tr
                                 key={item.id}
-                                className={`${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer transition-colors hover:bg-muted/40' : 'hover:bg-muted/40'}`}
+                                className={`${ledgerCategory === 'drivers' && item.paymentType === 'due_owing' ? 'cursor-pointer transition-colors hover:bg-muted/40' : 'hover:bg-muted/40'}`}
                                 onClick={() => {
                                   if (
                                     ledgerCategory === 'drivers' &&
-                                    ledgerFilter === 'due_owing'
+                                    item.paymentType === 'due_owing'
                                   ) {
                                     setDriverLedgerTarget(item);
                                   }

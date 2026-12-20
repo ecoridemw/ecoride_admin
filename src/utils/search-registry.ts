@@ -1,3 +1,5 @@
+import { hasAdminTier } from './admin-access';
+
 export type SearchCategory = 'page' | 'table';
 export type PortalScopeType = 'all' | 'operations' | 'corporate';
 
@@ -9,6 +11,7 @@ export interface SearchItem {
   path: string;
   targetElementId?: string;
   portalScope: PortalScopeType;
+  superAdminOnly?: boolean;
   keywords: string[];
 }
 
@@ -314,6 +317,16 @@ export const SEARCH_REGISTRY: SearchItem[] = [
       'campaigns',
       'referrals',
     ],
+  },
+  {
+    id: 'page-driver-promotions',
+    title: 'Driver Promotions',
+    description: 'Manage campaigns and rewards for drivers.',
+    category: 'page',
+    path: '/driver-promotions',
+    portalScope: 'operations',
+    superAdminOnly: true,
+    keywords: ['driver promotions', 'driver campaigns', 'short rides champion', 'most rides'],
   },
   {
     id: 'page-rewards',
@@ -1248,12 +1261,17 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   },
 ];
 
-export function getSearchItems(isCorporate: boolean): SearchItem[] {
+export function getSearchItems(
+  isCorporate: boolean,
+  user?: Parameters<typeof hasAdminTier>[0],
+): SearchItem[] {
   const currentScope: PortalScopeType = isCorporate
     ? 'corporate'
     : 'operations';
   return SEARCH_REGISTRY.filter(
-    (item) => item.portalScope === 'all' || item.portalScope === currentScope,
+    (item) =>
+      (item.portalScope === 'all' || item.portalScope === currentScope) &&
+      (!item.superAdminOnly || hasAdminTier(user, 'super_admin')),
   );
 }
 

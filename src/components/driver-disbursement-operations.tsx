@@ -1,10 +1,13 @@
 import { useId } from 'react';
+import type { AdminDriverDisbursementItem } from '../types';
+import { compareFilterValues, filterCombinations, unionPage } from '../utils/filter-union';
 import { PayoutAccountNumber } from './payout-account-number';
 import { AdminSidePanel } from './admin-side-panel';
 import { PlatformFundingPanel } from './platform-funding-panel';
 import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import type { StandardTableSort } from './data-page-primitives';
 import {
+  mutationOptions,
   queryOptions,
   useMutation,
   useQuery,
@@ -14,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   approveManualDisbursementImport,
+  confirmManualPayoutReconciliation,
   downloadManualDisbursementTemplate,
   executeDriverDisbursementRun,
   getDriverDisbursement,
@@ -29,22 +33,28 @@ import {
   reconcileDriverDisbursement,
   rejectManualDisbursementImport,
   releaseHeldDriverDisbursement,
+  requestManualPayoutReconciliationOtp,
   resolveDriverDisbursementReview,
   retryDriverDisbursement,
   restartDriverDisbursementRetryCycle,
   reverseDriverDisbursement,
   submitManualDisbursementImport,
   getUserFacingError,
+  type ManualPayoutReconciliationEvidence,
 } from '../api';
 import type {
+  WalletAllocationOtp,
   DisbursementRunPreview,
   DriverFinancialPositionCandidate,
   DriverDisbursementBatchDetail,
+  DriverDisbursementDetail,
   ManualDisbursementImport,
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
 import { adminPollingTiers, shouldRetryAdminQuery } from '../utils/admin-query';
 import {
+  ownsPayoutDialog,
+  payoutResendSeconds,
   clampReviewPage,
   payoutAwaitingVerification,
   reviewQueueParams,
@@ -80,11 +90,13 @@ import {
   type ScrollableTabNavItem,
 } from '.';
 import {
+  CheckboxField,
   FORM_LABEL_CLASS,
   InputControl,
   TextAreaControl,
 } from './form-controls';
 import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
+import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from './otp-code-input';
 import {
   canOfferMaturityRelease,
   type MaturityReleaseRequest,
@@ -102,7 +114,7 @@ type WorkspaceTab =
 type PositionView = 'owed' | 'owing';
 type ActionDialog =
   | { kind: 'execute' }
-  | { kind: 'resolve'; id: string }
+  | { kind: 'resolve'; id: string; manualOnly: boolean }
   | { kind: 'reverse'; id: string }
   | { kind: 'restart'; id: string }
   | { kind: 'release-hold'; id: string }
@@ -113,7 +125,7 @@ const PAGE_SIZE = 25;
 const HEADING_CLASS = 'admin-text-section mb-1';
 
 const operationQueryKeys = {
-  payouts: (status: string, method: string, source: string, page: number) =>
+  payouts: (status: string[], method: string[], source: string[], page: number) =>
     ['driverDisbursements', status, method, source, page] as const,
   batches: ['driverDisbursementBatches'] as const,
   imports: ['manualDriverDisbursementImports'] as const,
@@ -235,6 +247,140 @@ function formatStatus(status: string) {
   );
 }
 
+type ProviderAttempt = DriverDisbursementDetail['attempts'][number];
+
+function AttemptDetails({ attempt }: { attempt: ProviderAttempt }) {
+  return (
+    <div className="space-y-1 text-xs [overflow-wrap:anywhere]">
+      <div className="text-muted-foreground">{attempt.providerChargeId}</div>
+      {attempt.status !== 'succeeded' && attempt.errorCode ? (
+        <div className="font-medium text-foreground">
+          {formatStatus(attempt.errorCode)}
+        </div>
+      ) : null}
+      {attempt.status !== 'succeeded' && attempt.sanitizedErrorMessage ? (
+        <div className="text-muted-foreground">
+          {attempt.sanitizedErrorMessage}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ProviderAttemptsTable({
+  attempts,
+  labelledBy,
+}: {
+  attempts: ProviderAttempt[];
+  labelledBy: string;
+}) {
+  if (!attempts.length) {
+    return (
+      <p className="mt-2 text-sm max-sm:text-xs text-muted-foreground">
+        No provider attempts. This may be a manual bank payment.
+      </p>
+    );
+  }
+
+  const statusPill = (status: string) => (
+    <StatusPill
+      status={status}
+      className="max-w-full"
+    >
+      <span
+        className="truncate"
+        title={formatStatus(status)}
+      >
+        {formatStatus(status)}
+      </span>
+    </StatusPill>
+  );
+
+  return (
+    <ResponsiveDataSurface
+      className="mt-2 shrink-0"
+      mobile={attempts.map((attempt) => (
+        <div
+          key={attempt.id}
+          className="admin-mobile-data-card space-y-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium">
+              Attempt {attempt.attemptNumber}
+            </span>
+            {statusPill(attempt.status)}
+          </div>
+          <div className="text-xs tabular-nums text-muted-foreground">
+            Started {formatDate(attempt.initiatedAt)}
+          </div>
+          <AttemptDetails attempt={attempt} />
+        </div>
+      ))}
+      desktop={
+        <TableSurface
+          scrollLabelledBy={labelledBy}
+          className="focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          <StandardTable
+            id="disbursement-provider-attempts"
+            className="min-w-[704px] text-sm"
+          >
+            <caption className="sr-only">Provider Attempts</caption>
+            <StandardTableHead>
+              <tr>
+                <StandardHeadCell
+                  numeric
+                  className="w-[112px]"
+                  sortable={false}
+                >
+                  Attempt
+                </StandardHeadCell>
+                <StandardHeadCell
+                  className="w-[180px] text-left"
+                  sortable={false}
+                >
+                  Started
+                </StandardHeadCell>
+                <StandardHeadCell
+                  className="w-[180px] text-left"
+                  sortable={false}
+                >
+                  Status
+                </StandardHeadCell>
+                <StandardHeadCell
+                  className="text-left"
+                  sortable={false}
+                >
+                  Provider details
+                </StandardHeadCell>
+              </tr>
+            </StandardTableHead>
+            <tbody className="divide-y divide-border bg-card">
+              {attempts.map((attempt) => (
+                <tr key={attempt.id}>
+                  <th
+                    scope="row"
+                    className={`px-4 py-2 font-medium ${TABLE_NUMERIC_CELL}`}
+                  >
+                    {attempt.attemptNumber}
+                  </th>
+                  <td className="px-4 py-2 text-xs tabular-nums">
+                    {formatDate(attempt.initiatedAt)}
+                  </td>
+                  <td className="px-4 py-2">{statusPill(attempt.status)}</td>
+                  <td className="px-4 py-2">
+                    <AttemptDetails attempt={attempt} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </StandardTable>
+        </TableSurface>
+      }
+    />
+  );
+}
+
 function selectorLabel(
   options: Array<{ value: string; label: string }>,
   value: string,
@@ -257,6 +403,7 @@ export function DriverDisbursementOperations({
   const panelTitleId = useId();
   const actionReasonId = useId();
   const actionReferenceId = useId();
+  const paymentMethodId = useId();
   const [fundingOpen, setFundingOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -268,14 +415,14 @@ export function DriverDisbursementOperations({
   const positionMenu = useDropdownMenu();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('disbursements');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState<string[]>([]);
   const { period, setPeriod, bounds } = useAdminPeriod();
   const [payoutSort, setPayoutSort] = useState<StandardTableSort>({
     key: 'created_at',
     direction: 'descending',
   });
-  const [method, setMethod] = useState('all');
-  const [source, setSource] = useState('all');
+  const [method, setMethod] = useState<string[]>([]);
+  const [source, setSource] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [reviewPage, setReviewPage] = useState(1);
   const [positionView, setPositionView] = useState<PositionView>('owed');
@@ -305,13 +452,43 @@ export function DriverDisbursementOperations({
     null,
   );
   const [operationMessage, setOperationMessage] = useState<string | null>(null);
-  const [actionDialog, setActionDialog] = useState<ActionDialog | null>(null);
+  const [actionDialog, updateActionDialog] = useState<ActionDialog | null>(null);
+  const currentDialog = useRef<ActionDialog | null>(null);
+  const setActionDialog = (dialog: ActionDialog | null) => {
+    currentDialog.current = dialog;
+    updateActionDialog(dialog);
+  };
   const [actionStatus, setActionStatus] = useState<'succeeded' | 'failed'>(
     'succeeded',
   );
   const [actionReason, setActionReason] = useState('');
   const [actionReference, setActionReference] = useState('');
+  const [manualReceipt, setManualReceipt] = useState('');
   const [confirmedNoTransfer, setConfirmedNoTransfer] = useState(false);
+  const [manualReconciliation, setManualReconciliation] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
+  const usingManualReconciliation =
+    actionDialog?.kind === 'resolve' && canManage && manualReconciliation;
+  const boundedActionReason =
+    usingManualReconciliation ||
+    actionDialog?.kind === 'restart' ||
+    actionDialog?.kind === 'release-hold';
+  const actionReasonLength = actionReason.trim().length;
+  const reasonBelowMinimum =
+    actionReasonLength < (usingManualReconciliation ? 1 : 3);
+  const manualEvidence = {
+    reason: actionReason.trim(),
+    providerReference: manualReceipt.trim(),
+    paymentMethod: paymentMethod.trim(),
+  };
+  const validManualEvidence =
+    actionReasonLength > 0 &&
+    actionReasonLength <= 500 &&
+    manualEvidence.providerReference.length > 0 &&
+    manualEvidence.providerReference.length <= 100 &&
+    manualEvidence.paymentMethod.length > 0 &&
+    manualEvidence.paymentMethod.length <= 100;
 
   const payoutDetailQuery = useQuery({
     ...payoutDetailOptions(selectedDisbursementId ?? ''),
@@ -351,22 +528,54 @@ export function DriverDisbursementOperations({
       payoutSort,
     ],
     queryFn: ({ signal }) =>
-      getDriverDisbursements(
-        {
-          status,
+      unionPage({
+        filters: filterCombinations({
+          // Pending already includes the provider outcomes requiring review.
+          status: status.includes('pending')
+            ? status.filter((value) => value !== 'requires_review')
+            : status,
           methodType: method,
           source,
-          kind: 'driver_payout',
-          dateBasis: 'disbursed',
-          fromUtc: bounds.fromUtc,
-          toUtc: bounds.toUtc,
-          sortBy: payoutSort.key,
-          sortOrder: payoutSort.direction === 'ascending' ? 'asc' : 'desc',
-          page,
-          pageSize: PAGE_SIZE,
-        },
+        }),
+        page,
+        pageSize: PAGE_SIZE,
         signal,
-      ),
+        fetchPage: (filter, current, pageSize) =>
+          getDriverDisbursements(
+            {
+              ...filter,
+              kind: 'driver_payout',
+              dateBasis: 'disbursed',
+              fromUtc: bounds.fromUtc,
+              toUtc: bounds.toUtc,
+              sortBy: payoutSort.key,
+              sortOrder: payoutSort.direction === 'ascending' ? 'asc' : 'desc',
+              page: current,
+              pageSize,
+            },
+            signal,
+          ),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (item) => item.id,
+        compare: (a, b) => {
+          const value = (row: AdminDriverDisbursementItem) => {
+            switch (payoutSort.key) {
+              case 'driver': return row.userName;
+              case 'method': return row.methodType;
+              case 'status': return row.status;
+              case 'reference': return row.reference;
+              case 'amount': return row.amount;
+              case 'disbursed_at': return row.disbursedAt;
+              default: return row.createdAt;
+            }
+          };
+          return compareFilterValues(value(a), value(b), payoutSort.direction)
+            || a.id.localeCompare(b.id);
+        },
+        // The API computes both succeeded totals before filtering by payout attributes.
+        merge: (first, items, totalCount) => ({ ...first, page, items, totalCount }),
+      }),
     enabled: !bounds.error,
     staleTime: 15_000,
   });
@@ -460,7 +669,7 @@ export function DriverDisbursementOperations({
   const executeRunMutation = useMutation({
     mutationFn: executeDriverDisbursementRun,
     onSuccess: async (batch) => {
-      setActionDialog(null);
+      if (currentDialog.current?.kind === 'execute') setActionDialog(null);
       setOperationMessage(
         `Payout batch ${batch.scheduleKey} was created with status ${formatStatus(batch.status)}.`,
       );
@@ -501,7 +710,8 @@ export function DriverDisbursementOperations({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       rejectManualDisbursementImport(id, reason),
     onSuccess: async (data) => {
-      setActionDialog(null);
+      if (currentDialog.current?.kind === 'reject-import' &&
+          currentDialog.current.id === data.id) setActionDialog(null);
       setSelectedImport(data);
       setOperationMessage('Manual payment import rejected.');
       await invalidate();
@@ -518,7 +728,35 @@ export function DriverDisbursementOperations({
     mutationFn: getDriverDisbursementBatch,
     onSuccess: setSelectedBatch,
   });
-  const disbursementActionMutation = useMutation({
+  // A rejected resend must leave the previously approved evidence and code usable.
+  const [challenge, setChallenge] = useState<{
+    dialog: ActionDialog;
+    evidence: ManualPayoutReconciliationEvidence;
+    otp: WalletAllocationOtp;
+    sentAt: number;
+  } | null>(null);
+  const [clock, setClock] = useState(Date.now);
+  const resendSeconds = payoutResendSeconds(challenge?.sentAt, clock);
+  const countdownActive = resendSeconds > 0;
+  useEffect(() => {
+    if (!countdownActive) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [countdownActive]);
+  const sendManualVerification = useMutation({
+    mutationFn: ({
+      id,
+      evidence,
+    }: {
+      id: string;
+      evidence: ManualPayoutReconciliationEvidence;
+    }) => requestManualPayoutReconciliationOtp(id, evidence),
+  });
+  const manualOtp =
+    usingManualReconciliation && challenge?.dialog === actionDialog
+      ? challenge.otp
+      : undefined;
+  const payoutOptions = mutationOptions({
     mutationFn: async ({
       action,
       id,
@@ -531,9 +769,11 @@ export function DriverDisbursementOperations({
         | 'reconcile'
         | 'retry'
         | 'resolve'
+        | 'resolve-manual'
         | 'reverse'
         | 'restart'
         | 'release-hold';
+      dialog?: ActionDialog;
       id: string;
       status?: 'succeeded' | 'failed';
       reason?: string;
@@ -552,6 +792,18 @@ export function DriverDisbursementOperations({
           reference || undefined,
         );
         return { status: payout.status };
+      } else if (
+        action === 'resolve-manual' &&
+        manualOtp &&
+        challenge?.dialog.kind === 'resolve' &&
+        challenge.dialog.id === id
+      ) {
+        const payout = await confirmManualPayoutReconciliation(id, {
+          ...challenge.evidence,
+          otpId: manualOtp.otpId,
+          otpCode: digits.join(''),
+        });
+        return { status: payout.status };
       } else if (action === 'release-hold' && reason && confirmedNoTransfer) {
         const payout = await releaseHeldDriverDisbursement(
           id,
@@ -568,8 +820,8 @@ export function DriverDisbursementOperations({
       throw new Error('Invalid payout action');
     },
     onMutate: () => setOperationMessage(null),
-    onSuccess: async (result, { action, id }) => {
-      closeActionDialog();
+    onSuccess: async (result, { action, id, dialog }) => {
+      if (ownsPayoutDialog(currentDialog.current, dialog)) closeActionDialog();
       if (action !== 'release-hold' && action !== 'restart') {
         setSelectedDisbursementId((current) => (current === id ? null : current));
       }
@@ -592,7 +844,9 @@ export function DriverDisbursementOperations({
           ? 'Payout hold released. Use Trigger Disbursement from the driver’s financial position to send a new payout.'
           : action === 'restart'
             ? 'Automatic retry cycle restarted.'
-            : payoutActionMessage(result.status);
+            : action === 'resolve-manual' && result.status === 'succeeded'
+              ? 'Manual payout reconciled.'
+              : payoutActionMessage(result.status);
       setOperationMessage(`${message} Refreshing the queue and balances.`);
       try {
         await Promise.all([
@@ -618,6 +872,17 @@ export function DriverDisbursementOperations({
       }
     },
   });
+  // Background reconciliation and retries must not replace the drawer observer.
+  const disbursementActionMutation = useMutation(payoutOptions);
+  const dialogMutation = useMutation(payoutOptions);
+  const dialogPending =
+    dialogMutation.isPending && dialogMutation.variables.dialog === actionDialog;
+  const manualBusy =
+    usingManualReconciliation &&
+    (sendManualVerification.isPending || dialogPending);
+  const manualEvidenceLocked =
+    usingManualReconciliation &&
+    (sendManualVerification.isPending || Boolean(manualOtp));
 
   const allMutationError =
     runPreviewMutation.error ??
@@ -630,6 +895,7 @@ export function DriverDisbursementOperations({
     loadDisbursementMutation.error ??
     (!selectedDisbursement ? payoutDetailQuery.error : null) ??
     loadBatchMutation.error ??
+    dialogMutation.error ??
     disbursementActionMutation.error;
 
   const payoutItems = payoutsQuery.data?.items ?? [];
@@ -756,12 +1022,48 @@ export function DriverDisbursementOperations({
     }
   };
 
+  const clearManualVerification = () => {
+    sendManualVerification.reset();
+    setChallenge(null);
+    setDigits(Array(OTP_LENGTH).fill(''));
+  };
+
   const closeActionDialog = () => {
     setActionDialog(null);
     setActionReason('');
     setActionReference('');
+    setManualReceipt('');
     setActionStatus('succeeded');
     setConfirmedNoTransfer(false);
+    setManualReconciliation(false);
+    setPaymentMethod('');
+    clearManualVerification();
+  };
+
+  const openResolveDialog = (detail: DriverDisbursementDetail) => {
+    closeActionDialog();
+    dialogMutation.reset();
+    resolutionMenu.closeMenu();
+    const manualOnly = detail.attempts.length === 0;
+    setManualReconciliation(manualOnly);
+    setActionDialog({ kind: 'resolve', id: detail.id, manualOnly });
+  };
+
+  const requestManualVerification = () => {
+    if (!usingManualReconciliation || !validManualEvidence || manualBusy || resendSeconds > 0) return;
+    dialogMutation.reset();
+    sendManualVerification.mutate(
+      { id: actionDialog.id, evidence: manualEvidence },
+      {
+        onSuccess: (otp, { evidence }) => {
+          if (!ownsPayoutDialog(currentDialog.current, actionDialog)) return;
+          const sentAt = Date.now();
+          setClock(sentAt);
+          setChallenge({ dialog: actionDialog, evidence, otp, sentAt });
+          setDigits(Array(OTP_LENGTH).fill(''));
+        },
+      },
+    );
   };
 
   const submitActionDialog = () => {
@@ -770,14 +1072,27 @@ export function DriverDisbursementOperations({
       executeRunMutation.mutate();
       return;
     }
-    if (!actionReason.trim()) return;
+    if (!actionReasonLength) return;
     if (
-      (actionDialog.kind === 'restart' ||
-        actionDialog.kind === 'release-hold') &&
-      (actionReason.trim().length < 3 || actionReason.trim().length > 500)
+      boundedActionReason &&
+      (reasonBelowMinimum || actionReasonLength > 500)
     )
       return;
     if (actionDialog.kind === 'release-hold' && !confirmedNoTransfer) return;
+    if (actionDialog.kind === 'resolve' && manualReconciliation) {
+      if (!usingManualReconciliation || !validManualEvidence || manualBusy) return;
+      if (!manualOtp) {
+        requestManualVerification();
+        return;
+      }
+      if (digits.join('').length !== OTP_LENGTH) return;
+      dialogMutation.mutate({
+        dialog: actionDialog,
+        action: 'resolve-manual',
+        id: actionDialog.id,
+      });
+      return;
+    }
     if (actionDialog.kind === 'reject-import') {
       rejectMutation.mutate({
         id: actionDialog.id,
@@ -785,7 +1100,8 @@ export function DriverDisbursementOperations({
       });
       return;
     }
-    disbursementActionMutation.mutate({
+    dialogMutation.mutate({
+      dialog: actionDialog,
       action: actionDialog.kind,
       id: actionDialog.id,
       status: actionDialog.kind === 'resolve' ? actionStatus : undefined,
@@ -841,7 +1157,7 @@ export function DriverDisbursementOperations({
               loadDisbursementMutation.mutate(id, {
                 onSuccess: (detail) => {
                   if (detail.canResolveReview === true)
-                    setActionDialog({ kind: 'resolve', id });
+                    openResolveDialog(detail);
                 },
               });
             },
@@ -1049,13 +1365,13 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={sourceMenu.menuRef}
                   isOpen={sourceMenu.isOpen}
-                  selectedLabel={selectorLabel(sourceOptions, source)}
+                  multiple
+                  selectedValue={source}
                   options={sourceOptions}
                   onToggle={sourceMenu.toggleMenu}
                   onSelect={(value) => {
                     setSource(value);
                     setPage(1);
-                    sourceMenu.closeMenu();
                   }}
                   variant="compact"
                   showDescriptions
@@ -1063,13 +1379,13 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={statusMenu.menuRef}
                   isOpen={statusMenu.isOpen}
-                  selectedLabel={selectorLabel(statusOptions, status)}
+                  multiple
+                  selectedValue={status}
                   options={statusOptions}
                   onToggle={statusMenu.toggleMenu}
                   onSelect={(value) => {
                     setStatus(value);
                     setPage(1);
-                    statusMenu.closeMenu();
                   }}
                   variant="compact"
                   showDescriptions
@@ -1077,13 +1393,13 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={methodMenu.menuRef}
                   isOpen={methodMenu.isOpen}
-                  selectedLabel={selectorLabel(methodOptions, method)}
+                  multiple
+                  selectedValue={method}
                   options={methodOptions}
                   onToggle={methodMenu.toggleMenu}
                   onSelect={(value) => {
                     setMethod(value);
                     setPage(1);
-                    methodMenu.closeMenu();
                   }}
                   variant="compact"
                   showDescriptions
@@ -2691,7 +3007,7 @@ export function DriverDisbursementOperations({
             <BorderedPageSection
               dividers="bottom"
               padding="none"
-              className="flex items-start justify-between gap-2 pb-4"
+              className="flex items-start justify-between gap-2 pb-4 [--page-gutter:1rem]"
             >
               <div className="min-w-0">
                 <h3
@@ -2810,7 +3126,8 @@ export function DriverDisbursementOperations({
                     : 'Provider verification pending'
                 }
               >
-                Waiting for provider confirmation.
+                This payout’s amount stays reserved during verification. Other
+                mature earnings can be paid separately.
               </InlineNotice>
             ) : null}
             {(selectedDisbursement.failureCode ||
@@ -2835,80 +3152,10 @@ export function DriverDisbursementOperations({
             >
               Provider Attempts
             </h4>
-            {providerAttempts.length === 0 ? (
-              <p className="mt-2 text-sm max-sm:text-xs text-muted-foreground">
-                No provider attempts. This may be a manual bank payment.
-              </p>
-            ) : (
-              <div
-                role="region"
-                aria-labelledby={`${panelTitleId}-provider-attempts`}
-                tabIndex={0}
-                className="mt-2 min-w-0 overflow-x-auto overscroll-x-contain rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <TableSurface className="min-w-[30rem] !rounded-none !border-0">
-                  <StandardTable
-                    className="w-full table-fixed text-sm max-sm:text-xs"
-                    resizable={false}
-                  >
-                    <caption className="sr-only">Provider Attempts</caption>
-                    <StandardTableHead>
-                      <tr>
-                        <StandardHeadCell className="w-20" sortable={false}>
-                          Attempt
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-28" sortable={false}>
-                          Started
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-28" sortable={false}>
-                          Status
-                        </StandardHeadCell>
-                        <StandardHeadCell sortable={false}>
-                          Provider details
-                        </StandardHeadCell>
-                      </tr>
-                    </StandardTableHead>
-                    <tbody className="divide-y divide-border">
-                      {providerAttempts.map((attempt) => (
-                        <tr key={attempt.id}>
-                          <th
-                            scope="row"
-                            className="px-3 py-2 text-left font-medium tabular-nums"
-                          >
-                            {attempt.attemptNumber}
-                          </th>
-                          <td className="px-3 py-2 tabular-nums">
-                            {formatDate(attempt.initiatedAt)}
-                          </td>
-                          <td className="px-3 py-2">
-                            <StatusPill status={attempt.status}>
-                              {formatStatus(attempt.status)}
-                            </StatusPill>
-                          </td>
-                          <td className="px-3 py-2 text-xs">
-                            <div className="break-all text-muted-foreground">
-                              {attempt.providerChargeId}
-                            </div>
-                            {attempt.status !== 'succeeded' &&
-                            attempt.errorCode ? (
-                              <div className="mt-1 font-medium text-foreground">
-                                {formatStatus(attempt.errorCode)}
-                              </div>
-                            ) : null}
-                            {attempt.status !== 'succeeded' &&
-                            attempt.sanitizedErrorMessage ? (
-                              <div className="mt-1 text-muted-foreground">
-                                {attempt.sanitizedErrorMessage}
-                              </div>
-                            ) : null}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </StandardTable>
-                </TableSurface>
-              </div>
-            )}
+            <ProviderAttemptsTable
+              attempts={providerAttempts}
+              labelledBy={`${panelTitleId}-provider-attempts`}
+            />
             {canManage &&
             (selectedDisbursement.failureCode === 'operator_released_hold' ||
               [
@@ -2962,12 +3209,7 @@ export function DriverDisbursementOperations({
                   <button
                     type="button"
                     className="btn-blue"
-                    onClick={() =>
-                      setActionDialog({
-                        kind: 'resolve',
-                        id: selectedDisbursement.id,
-                      })
-                    }
+                    onClick={() => openResolveDialog(selectedDisbursement)}
                   >
                     Resolve review
                   </button>
@@ -2978,7 +3220,7 @@ export function DriverDisbursementOperations({
                     className="btn-secondary"
                     disabled={disbursementActionMutation.isPending}
                     onClick={() => {
-                      disbursementActionMutation.reset();
+                      dialogMutation.reset();
                       setActionDialog({
                         kind: 'release-hold',
                         id: selectedDisbursement.id,
@@ -3095,6 +3337,7 @@ export function DriverDisbursementOperations({
         <AdminSidePanel
           labelledBy={panelTitleId + '-4'}
           onClose={closeActionDialog}
+          closeDisabled={manualBusy || dialogPending}
           size="sm"
         >
           <div
@@ -3113,7 +3356,9 @@ export function DriverDisbursementOperations({
                     : actionDialog.kind === 'restart'
                       ? 'Restart payout retry cycle'
                       : actionDialog.kind === 'resolve'
-                        ? 'Resolve provider review'
+                        ? usingManualReconciliation
+                          ? 'Record an already-paid payout'
+                          : 'Resolve provider review'
                         : actionDialog.kind === 'reverse'
                           ? 'Reverse successful payout'
                           : 'Reject manual import'}
@@ -3128,7 +3373,9 @@ export function DriverDisbursementOperations({
                       : actionDialog.kind === 'reverse'
                         ? 'The driver will owe the payout amount, recovered from future earnings. To link the reversal to a fare dispute, reverse it from that dispute’s page.'
                         : actionDialog.kind === 'resolve'
-                          ? 'Provider confirmation is required for the selected outcome. This action is audited.'
+                          ? usingManualReconciliation
+                            ? 'This action is audited and requires a verification code sent to your admin email.'
+                            : 'Provider confirmation is required for the selected outcome. This action is audited.'
                           : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
               </p>
             </div>
@@ -3136,13 +3383,18 @@ export function DriverDisbursementOperations({
               {(actionDialog.kind === 'resolve' ||
                 actionDialog.kind === 'release-hold' ||
                 actionDialog.kind === 'restart') &&
-              disbursementActionMutation.isError ? (
+              dialogMutation.isError && dialogMutation.variables.dialog === actionDialog ? (
                 <InlineNotice tone="error">
                   {actionDialog.kind === 'resolve'
-                    ? 'Resolution requires provider confirmation. Check the payout and try again.'
+                    ? getUserFacingError(
+                        dialogMutation.error,
+                        usingManualReconciliation
+                          ? 'The manual payout could not be reconciled. Try again.'
+                          : 'The payout review could not be resolved. Try again.',
+                      )
                     : actionDialog.kind === 'release-hold'
                       ? getUserFacingError(
-                          disbursementActionMutation.error,
+                          dialogMutation.error,
                           'The payout hold could not be released.',
                         )
                       : 'The payout action could not be completed. Check the reason and try again.'}
@@ -3151,10 +3403,39 @@ export function DriverDisbursementOperations({
               {(actionDialog.kind === 'resolve' ||
                 actionDialog.kind === 'release-hold' ||
                 actionDialog.kind === 'restart') &&
-              disbursementActionMutation.isPending ? (
+              dialogPending ? (
                 <InlineNotice tone="info">Applying action…</InlineNotice>
               ) : null}
-              {actionDialog.kind === 'resolve' ? (
+              {actionDialog.kind === 'resolve' && canManage ? (
+                <CheckboxField
+                  label="Record an already-paid payout manually"
+                  checked={manualReconciliation}
+                  disabled={actionDialog.manualOnly || manualBusy || dialogPending}
+                  onChange={(checked) => {
+                    setManualReconciliation(checked);
+                    resolutionMenu.closeMenu();
+                    clearManualVerification();
+                    dialogMutation.reset();
+                  }}
+                />
+              ) : null}
+              {usingManualReconciliation ? (
+                <>
+                  <InlineNotice
+                    tone="warning"
+                    title="Use only after confirming the driver was paid"
+                  >
+                    Use your receipt even if provider details are missing or
+                    differ. Wait for any active transfer to finish. This records
+                    the payout as succeeded without sending money.
+                  </InlineNotice>
+                  <div>
+                    <span className={`${FORM_LABEL_CLASS} mb-1`}>Resolution</span>
+                    <p className="text-sm text-foreground">Succeeded</p>
+                  </div>
+                </>
+              ) : null}
+              {actionDialog.kind === 'resolve' && !usingManualReconciliation ? (
                 <div>
                   <span className={`${FORM_LABEL_CLASS} mb-1`}>Resolution</span>
                   <SelectorMenu
@@ -3188,16 +3469,14 @@ export function DriverDisbursementOperations({
                     <TextAreaControl
                       id={actionReasonId}
                       aria-describedby={
-                        actionDialog.kind === 'restart' ||
-                        actionDialog.kind === 'release-hold'
+                        boundedActionReason
                           ? `${actionReasonId}-hint`
                           : undefined
                       }
                       aria-invalid={
-                        (actionDialog.kind === 'restart' ||
-                          actionDialog.kind === 'release-hold') &&
+                        boundedActionReason &&
                         actionReason.length > 0 &&
-                        actionReason.trim().length < 3
+                        reasonBelowMinimum
                           ? true
                           : undefined
                       }
@@ -3205,20 +3484,18 @@ export function DriverDisbursementOperations({
                       value={actionReason}
                       onChange={(event) => setActionReason(event.target.value)}
                       placeholder="Describe the provider evidence, bank record, or correction reason."
-                      maxLength={
-                        actionDialog.kind === 'restart' ||
-                        actionDialog.kind === 'release-hold'
-                          ? 500
-                          : undefined
-                      }
+                      maxLength={boundedActionReason ? 500 : undefined}
+                      disabled={manualEvidenceLocked}
+                      required={usingManualReconciliation}
                     />
-                    {actionDialog.kind === 'restart' ||
-                    actionDialog.kind === 'release-hold' ? (
+                    {boundedActionReason ? (
                       <p
                         id={`${actionReasonId}-hint`}
                         className="mt-1 text-xs text-muted-foreground"
                       >
-                        Enter 3–500 characters.
+                        {usingManualReconciliation
+                          ? 'Enter up to 500 characters.'
+                          : 'Enter 3–500 characters.'}
                       </p>
                     ) : null}
                   </div>
@@ -3241,19 +3518,104 @@ export function DriverDisbursementOperations({
                         htmlFor={actionReferenceId}
                         className={`${FORM_LABEL_CLASS} mb-1 mt-3`}
                       >
-                        Provider reference (optional)
+                        {usingManualReconciliation
+                          ? 'Payment receipt reference'
+                          : 'Provider reference (optional)'}
                       </label>
                       <InputControl
                         id={actionReferenceId}
                         className="input-corporate"
-                        value={actionReference}
-                        onChange={(event) =>
-                          setActionReference(event.target.value)
+                        placeholder={
+                          usingManualReconciliation
+                            ? 'Reference on the payment receipt'
+                            : undefined
                         }
+                        value={usingManualReconciliation ? manualReceipt : actionReference}
+                        onChange={(event) =>
+                          usingManualReconciliation
+                            ? setManualReceipt(event.target.value)
+                            : setActionReference(event.target.value)
+                        }
+                        maxLength={usingManualReconciliation ? 100 : undefined}
+                        disabled={manualEvidenceLocked}
+                        required={usingManualReconciliation}
                       />
                     </div>
                   ) : null}
                 </>
+              ) : null}
+              {usingManualReconciliation ? (
+                <div>
+                  <label
+                    htmlFor={paymentMethodId}
+                    className={`${FORM_LABEL_CLASS} mb-1`}
+                  >
+                    How was the money sent?
+                  </label>
+                  <InputControl
+                    id={paymentMethodId}
+                    aria-describedby={`${paymentMethodId}-hint`}
+                    className="input-corporate"
+                    value={paymentMethod}
+                    onChange={(event) => setPaymentMethod(event.target.value)}
+                    placeholder="e.g. PayChangu mobile money or bank transfer"
+                    maxLength={100}
+                    disabled={manualEvidenceLocked}
+                    required
+                  />
+                  <p
+                    id={`${paymentMethodId}-hint`}
+                    className="mt-1 text-xs text-muted-foreground"
+                  >
+                    Enter the payment method here. Put the receipt number in the
+                    reference field above.
+                  </p>
+                </div>
+              ) : null}
+              {manualOtp ? (
+                <div className="space-y-3">
+                  <InlineNotice
+                    tone="info"
+                    action={{
+                      label: resendSeconds > 0
+                        ? `Resend in ${formatOtpCountdown(resendSeconds)}`
+                        : 'Resend code',
+                      onClick: requestManualVerification,
+                      disabled: manualBusy || resendSeconds > 0,
+                    }}
+                  >
+                    Enter the {OTP_LENGTH}-digit code sent to{' '}
+                    <span className="font-medium">
+                      {manualOtp.destinationMasked}
+                    </span>.
+                  </InlineNotice>
+                  <OtpCodeInput
+                    digits={digits}
+                    onDigitsChange={setDigits}
+                    autoFocusKey={manualOtp.otpId}
+                    disabled={manualBusy}
+                    extraClasses="otp-code-input-alt"
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      clearManualVerification();
+                      dialogMutation.reset();
+                    }}
+                    disabled={manualBusy}
+                  >
+                    Edit details
+                  </button>
+                </div>
+              ) : null}
+              {usingManualReconciliation && sendManualVerification.isError ? (
+                <InlineNotice tone="error">
+                  {getUserFacingError(
+                    sendManualVerification.error,
+                    'The verification code could not be sent. Try again.',
+                  )}
+                </InlineNotice>
               ) : null}
             </div>
             <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
@@ -3261,6 +3623,7 @@ export function DriverDisbursementOperations({
                 type="button"
                 className="btn-secondary"
                 onClick={closeActionDialog}
+                disabled={manualBusy || dialogPending}
               >
                 Cancel
               </button>
@@ -3274,15 +3637,18 @@ export function DriverDisbursementOperations({
                     : 'btn-green'
                 }
                 disabled={
-                  (actionDialog.kind !== 'execute' && !actionReason.trim()) ||
-                  ((actionDialog.kind === 'restart' ||
-                    actionDialog.kind === 'release-hold') &&
-                    (actionReason.trim().length < 3 ||
-                      actionReason.trim().length > 500)) ||
+                  (actionDialog.kind !== 'execute' && !actionReasonLength) ||
+                  (boundedActionReason &&
+                    (reasonBelowMinimum || actionReasonLength > 500)) ||
                   (actionDialog.kind === 'release-hold' &&
                     !confirmedNoTransfer) ||
+                  (manualReconciliation &&
+                    (!usingManualReconciliation ||
+                      !validManualEvidence ||
+                      Boolean(manualOtp && digits.join('').length !== OTP_LENGTH))) ||
+                  manualBusy ||
                   executeRunMutation.isPending ||
-                  disbursementActionMutation.isPending ||
+                  dialogPending ||
                   rejectMutation.isPending
                 }
                 onClick={submitActionDialog}
@@ -3294,7 +3660,15 @@ export function DriverDisbursementOperations({
                     : actionDialog.kind === 'restart'
                       ? 'Restart retry cycle'
                       : actionDialog.kind === 'resolve'
-                        ? 'Apply resolution'
+                        ? usingManualReconciliation
+                          ? sendManualVerification.isPending
+                            ? 'Sending code…'
+                            : dialogPending
+                              ? 'Reconciling…'
+                              : manualOtp
+                                ? 'Reconcile manual payout'
+                                : 'Send verification code'
+                          : 'Apply resolution'
                         : actionDialog.kind === 'reverse'
                           ? 'Reverse payout'
                           : 'Reject import'}

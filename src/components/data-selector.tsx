@@ -10,9 +10,7 @@ export type DataSelectorOption = {
 
 export function DataSelector({
   label,
-  value,
   options,
-  onChange,
   placeholder,
   className,
   disabled = false,
@@ -21,11 +19,10 @@ export function DataSelector({
   onOpenChange,
   outsideRef,
   helpText,
+  ...selection
 }: {
   label?: string;
-  value: string;
   options: Array<DataSelectorOption>;
-  onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -34,7 +31,15 @@ export function DataSelector({
   onOpenChange?: (open: boolean) => void;
   outsideRef?: RefObject<HTMLElement>;
   helpText?: string;
-}) {
+} & (
+  | { multiple?: false; value: string; onChange: (value: string) => void }
+  | {
+      multiple: true;
+      allValue?: string;
+      value: readonly string[];
+      onChange: (value: string[]) => void;
+    }
+)) {
   const dropdown = useDropdownMenu(false, {
     isOpen,
     onOpenChange,
@@ -49,11 +54,24 @@ export function DataSelector({
       })),
     [options],
   );
-  const selectedLabel =
-    options.find((option) => option.value === value)?.label ??
-    placeholder ??
-    'Select an option';
-
+  const selectionProps = selection.multiple
+    ? {
+        multiple: true as const,
+        allValue: selection.allValue,
+        selectedValue: selection.value,
+        onSelect: selection.onChange,
+      }
+    : {
+        selectedLabel:
+          options.find((option) => option.value === selection.value)?.label ??
+          placeholder ??
+          'Select an option',
+        selectedValue: selection.value,
+        onSelect: (nextValue: string) => {
+          selection.onChange(nextValue);
+          dropdown.closeMenu();
+        },
+      };
   return (
     <div className={`data-selector block min-w-0 ${className ?? ''}`}>
       {label ? (
@@ -62,14 +80,9 @@ export function DataSelector({
       <SelectorMenu
         menuRef={dropdown.menuRef}
         isOpen={dropdown.isOpen}
-        selectedLabel={selectedLabel}
-        selectedValue={value}
+        {...selectionProps}
         options={menuOptions}
         onToggle={dropdown.toggleMenu}
-        onSelect={(nextValue) => {
-          onChange(nextValue);
-          dropdown.closeMenu();
-        }}
         disabled={disabled}
         ariaLabel={ariaLabel ?? label}
         helpText={helpText}

@@ -1,3 +1,4 @@
+import { combineCorporateCsv } from './utils/corporate-csv';
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
 import type { CorporateAccountHealthResponse, DeviceIdentity } from './types';
 import type { VehicleCatalogAssets, VehicleCatalogRefresh } from './types';
@@ -1591,6 +1592,37 @@ export async function resolveDriverDisbursementReview(
   return response.data;
 }
 
+export type ManualPayoutReconciliationEvidence = {
+  reason: string;
+  providerReference: string;
+  paymentMethod: string;
+};
+
+export async function requestManualPayoutReconciliationOtp(
+  id: string,
+  evidence: ManualPayoutReconciliationEvidence,
+): Promise<WalletAllocationOtp> {
+  const response = await api.post<WalletAllocationOtp>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/manual-reconciliation/otp`,
+    evidence,
+  );
+  return response.data;
+}
+
+export async function confirmManualPayoutReconciliation(
+  id: string,
+  evidence: ManualPayoutReconciliationEvidence & {
+    otpId: string;
+    otpCode: string;
+  },
+): Promise<{ id: string; status: string }> {
+  const response = await api.post<{ id: string; status: string }>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/manual-reconciliation`,
+    evidence,
+  );
+  return response.data;
+}
+
 /**
  * Reverses a successful payout as a clawback: the driver owes the amount.
  * Optionally links the reversal to the driver's fare dispute case.
@@ -2549,8 +2581,11 @@ export async function getRiders(
   };
 }
 
-export async function getRider(id: string): Promise<RiderDetails> {
-  const response = await api.get<RiderDetails>(`/admin/riders/${id}`);
+export async function getRider(
+  id: string,
+  options?: { signal?: AbortSignal; adminLoginSessionId?: string },
+): Promise<RiderDetails> {
+  const response = await api.get<RiderDetails>(`/admin/riders/${id}`, options);
   return {
     ...response.data,
     rides: response.data.rides.map((ride) => ({
@@ -3068,6 +3103,12 @@ export interface AdminRideDriverAssignment {
   pickupAt?: string | null;
   pickupLatitude?: number | null;
   pickupLongitude?: number | null;
+  /** A driver observation at an admin start does not establish pickup coordinates. */
+  startedByAdmin?: boolean | null;
+  driverAtStartLatitude?: number | null;
+  driverAtStartLongitude?: number | null;
+  driverAtStartCapturedAt?: string | null;
+  driverAtStartSource?: string | null;
   automaticPickup?: boolean;
   completedLatitude?: number | null;
   completedLongitude?: number | null;
@@ -3108,6 +3149,8 @@ export type AdminLiveRide = {
   lastAssignedDriverId: string | null;
   lastAssignedDriverName: string | null;
   dispatchOffers: AdminRideDispatchOffer[];
+  dispatchStartedAt?: string | null;
+  dispatchGeneration?: number | null;
   status: LiveRideStatus | string;
   completionOutcome: 'completed' | 'ended_early' | string | null;
   rideType: string;
@@ -3332,12 +3375,32 @@ export type AdminEstimateDriverProximity = {
   capturedAt: string;
 };
 
+export type AdminRidePassengerSummary = {
+  bookingRiderTravels: boolean;
+  activePassengerCount: number;
+  solePassengerName: string | null;
+};
+
+export type AdminRidePassenger = {
+  key: string;
+  displayName: string;
+  riderId: string | null;
+  profilePictureUrl: string | null;
+  phone: string | null;
+  email: string | null;
+};
+
+export type AdminRidePassengersResponse = {
+  passengers: AdminRidePassenger[];
+};
+
 export type AdminRideActivityItem =
   | {
       activityType: 'ride';
       occurredAt: string;
       ride: AdminLiveRide;
       estimate: null;
+      passengerSummary?: AdminRidePassengerSummary | null;
     }
   | {
       activityType: 'estimate';
@@ -3352,7 +3415,18 @@ export type AdminRideActivityMetrics = {
   conversionRatePercent: number | null;
 };
 
+export type LiveDispatchSummary = {
+  observedAtUtc: string;
+  scopeCount: number;
+  withActiveOffers: number;
+  withoutActiveOffers: number;
+  neverOffered: number;
+  activeOfferCount: number;
+  oldestDispatchAtUtc: string | null;
+};
+
 export type AdminRideActivityResponse = {
+  liveDispatch?: LiveDispatchSummary | null;
   items: AdminRideActivityItem[];
   metrics: AdminRideActivityMetrics;
   totalCount: number;
@@ -3362,6 +3436,8 @@ export type AdminRideActivityResponse = {
 };
 
 export type GetRideActivityQuery = {
+  liveDispatches?: boolean;
+  offerState?: 'all' | 'active' | 'inactive' | 'none';
   activityType?: 'all' | 'ride' | 'estimate';
   funnelStage?: string;
   schedule?: 'all' | 'instant' | 'scheduled';
@@ -3592,17 +3668,19 @@ export interface AdminRideLiveLocation {
   rideId: string;
   driverId: string;
   status: string;
-  latitude: number;
-  longitude: number;
+  /** Distance-only responses omit the GPS fix. */
+  latitude?: number | null;
+  longitude?: number | null;
   heading?: number | null;
   speed?: number | null;
-  timestamp: string;
+  timestamp?: string | null;
   /** In-progress rides only (7Nov26 live telemetry contract §1); metres and seconds. */
   remainingDistanceMeters?: number | null;
   etaSeconds?: number | null;
   /** Snapshot time; data older than 120 seconds is stale. */
   etaUpdatedAt?: string | null;
   travelledDistanceMeters?: number | null;
+  travelledDistanceUpdatedAt?: string | null;
   /** False when tracking had gaps: the travelled distance is partial. */
   travelledDistanceHealthy?: boolean | null;
   /** 0–100: route remaining when fresh, else the raw counter. */
@@ -3832,13 +3910,29 @@ export async function getAdminRideLiveLocations(
   rideIds: string[],
   signal?: AbortSignal,
 ): Promise<AdminRideLiveLocation[]> {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ includeDistanceOnly: 'true' });
   rideIds.slice(0, 100).forEach((id) => params.append('rideId', id));
   const response = await api.get<AdminRideLiveLocation[]>(
     `/admin/rides/live-locations?${params.toString()}`,
     { signal },
   );
   return response.data;
+}
+
+export async function getAdminRidePassengers(
+  rideId: string,
+  signal?: AbortSignal,
+): Promise<AdminRidePassengersResponse> {
+  const { data } = await api.get<AdminRidePassengersResponse>(
+    `/admin/rides/${encodeURIComponent(rideId)}/passengers`,
+    { signal },
+  );
+  return {
+    passengers: data.passengers.map((passenger) => ({
+      ...passenger,
+      profilePictureUrl: resolveApiAssetUrl(passenger.profilePictureUrl),
+    })),
+  };
 }
 
 export async function getRideActivity(
@@ -3860,6 +3954,10 @@ export async function getRideActivity(
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
   params.set('scope', scope);
+  if (query.liveDispatches) {
+    params.set('liveDispatches', 'true');
+    if (query.offerState) params.set('offerState', query.offerState);
+  }
   if (query.activityType && query.activityType !== 'all')
     params.set('activityType', query.activityType);
   if (query.toExclusive) params.set('toExclusive', 'true');
@@ -4173,11 +4271,27 @@ export type AdminCompleteRideResponse = {
   overdrivenKilometres?: number | null;
 };
 
-/** Booked fare charged by admin completion, plus the live system estimate for audit only. */
+export type AdminCompletionBlocker =
+  | 'additional_fare_applied'
+  | 'additional_payment_processing'
+  | 'fare_evidence_unavailable'
+  | 'ride_not_completable';
+
+export type AdminAdditionalPaymentAttemptStatus =
+  | 'none'
+  | 'pending'
+  | 'processing'
+  | 'verification_timeout'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'refunded';
+
 export type AdminCompletionPreview = {
   rideId: string;
   status: string;
   paymentType: string;
+  /** Completion charge before any manual distance adjustment. */
   bookedFare: number;
   bookedServiceFare?: number | null;
   estimatedDistanceMeters?: number | null;
@@ -4188,6 +4302,34 @@ export type AdminCompletionPreview = {
   overdrivenKilometres?: number | null;
   repricedFare?: number | null;
   overdriveAlreadyPaid: boolean;
+  /** Optional during a mixed deployment. The drawer requires the new evidence to complete. */
+  originalFare?: {
+    bookedTotal: number;
+    walletApplied: number;
+    /** Booking obligation after wallet funding and before cash or provider collections. */
+    netPayable: number;
+    /** Remaining booking obligation after recorded collections. */
+    balanceDue: number;
+  } | null;
+  additionalFare?: {
+    assessedAmount: number;
+    walletApplied: number;
+    externalApplied: number;
+    cashApplied: number;
+    balanceDue: number;
+    settlementState: string;
+  } | null;
+  additionalPaymentMethod?: 'cash' | 'mobile_money' | null;
+  additionalPaymentAttemptStatus?: AdminAdditionalPaymentAttemptStatus | null;
+  additionalPaymentAttemptDisposition?:
+    | 'applied'
+    | 'credited'
+    | 'partially_credited'
+    | null;
+  completionEligibility?: {
+    allowed: boolean;
+    blockers: AdminCompletionBlocker[];
+  };
 };
 
 export async function getAdminCompletionPreview(
@@ -5424,14 +5566,30 @@ export async function getCorporateAdminRides(
   };
 }
 
-export async function downloadCorporateAdminRidesExport(
-  query: CorporateRideHistoryQuery = {},
+async function downloadCorporateExport<T extends object>(
+  path: string,
+  query: T | T[],
+  filename: string,
 ): Promise<void> {
-  const response = await api.get('/corporate/admin/rides/export', {
-    params: query,
-    responseType: 'blob',
-  });
-  triggerBrowserDownload(response.data as Blob, 'corporate-rides.csv');
+  const parts: Blob[] = [];
+  for (const params of Array.isArray(query) ? query : [query]) {
+    const response = await api.get<Blob>(path, {
+      params,
+      responseType: 'blob',
+    });
+    parts.push(response.data);
+  }
+  triggerBrowserDownload(await combineCorporateCsv(parts), filename);
+}
+
+export async function downloadCorporateAdminRidesExport(
+  query: CorporateRideHistoryQuery | CorporateRideHistoryQuery[] = {},
+): Promise<void> {
+  return downloadCorporateExport(
+    '/corporate/admin/rides/export',
+    query,
+    'corporate-rides.csv',
+  );
 }
 
 /**
@@ -5555,19 +5713,19 @@ export async function upsertCorporateEmployee(
   return mapBackendCorporateUser(response.data);
 }
 
+type EmployeeExportQuery = Pick<
+  NonNullable<Parameters<typeof getCorporateAdminEmployees>[0]>,
+  'search' | 'department' | 'isActive' | 'isMatched'
+>;
+
 export async function downloadCorporateAdminEmployeesExport(
-  query: {
-    search?: string;
-    department?: string;
-    isActive?: boolean;
-    isMatched?: boolean;
-  } = {},
+  query: EmployeeExportQuery | EmployeeExportQuery[] = {},
 ): Promise<void> {
-  const response = await api.get('/corporate/admin/employees/export', {
-    params: query,
-    responseType: 'blob',
-  });
-  triggerBrowserDownload(response.data as Blob, 'corporate-employees.csv');
+  return downloadCorporateExport(
+    '/corporate/admin/employees/export',
+    query,
+    'corporate-employees.csv',
+  );
 }
 
 /**
@@ -6123,6 +6281,7 @@ export interface SystemConfiguration {
   effectiveSource?: 'database' | 'environment' | 'default';
   label?: string | null;
   category?: string | null;
+  campaignManaged?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -6143,6 +6302,7 @@ export interface ConfigCatalogueEntry {
   defaultValue: string;
   layer: 'db' | 'appsettings';
   category: string;
+  campaignManaged?: boolean;
 }
 
 export interface ConfigChangelogEntry {
@@ -6194,6 +6354,9 @@ export interface PendingPricingRuleChange {
 
 export interface ConfirmSystemChangesRequest {
   configChanges: PendingSystemConfigurationChange[];
+  expectedDriverCampaignRevisionId?: string | null;
+  driverCampaignKind?: DriverPromotionKind;
+  sendPushWhenPublished?: boolean;
   pricingRuleChanges: PendingPricingRuleChange[];
   sendEmailNotification?: boolean;
 }
@@ -6796,9 +6959,220 @@ export async function getSystemConfigurations(
   return res.data;
 }
 
-export async function getConfigCatalogue(): Promise<ConfigCatalogueEntry[]> {
+export type DriverPromotionKind = 'shortRidesChampion' | 'mostRides';
+export type DriverPromotionStatus = 'draft' | 'scheduled' | 'active' | 'ended' | 'paused';
+
+export interface DriverPromotionDefinition {
+  kind: string;
+  multipleWinnersEnabled?: boolean;
+  displayName: string;
+  keyPrefix: string;
+  fields: { name: string; key: string; dataType: string }[];
+  setupStatus: 'unconfigured' | 'configured' | 'invalid';
+  managementAvailable: boolean;
+  managementUnavailableReason: string | null;
+  admissionStatus: 'enabled' | 'disabled';
+  settlementStatus: 'held' | 'available';
+  currentRevisionId: string | null;
+  currentCampaignId: string | null;
+  currentCampaignTitle: string | null;
+  hasPastRevisions: boolean;
+  actions: string[];
+}
+
+export interface DriverPromotionDefinitions {
+  publicationPushAvailable?: boolean;
+  sharedPreferences: {
+    key: string;
+    displayName: string;
+    dataType: string;
+    options: { value: string; label: string }[];
+  }[];
+  definitions: DriverPromotionDefinition[];
+}
+
+export const DRIVER_PROMOTION_DEFINITIONS_QUERY_KEY = ['adminDriverPromotionDefinitions'] as const;
+
+export function getDriverPromotionDefinitionsQueryKey(
+  adminId: string | undefined,
+  loginSessionId: string | null,
+) {
+  return [...DRIVER_PROMOTION_DEFINITIONS_QUERY_KEY, adminId, loginSessionId] as const;
+}
+
+function validDriverPromotionDefinitions(data: DriverPromotionDefinitions): boolean {
+  const optionalText = (value: unknown) => value === null || typeof value === 'string';
+  return Array.isArray(data?.definitions) && Array.isArray(data.sharedPreferences) &&
+    new Set(data.definitions.map((definition) => definition?.kind)).size === data.definitions.length &&
+    data.definitions.every((definition) => definition &&
+      typeof definition.kind === 'string' && definition.kind.length > 0 &&
+      typeof definition.displayName === 'string' &&
+      typeof definition.keyPrefix === 'string' &&
+      Array.isArray(definition.fields) && definition.fields.every((field) => field &&
+        typeof field.name === 'string' && typeof field.key === 'string' && typeof field.dataType === 'string') &&
+      ['configured', 'unconfigured', 'invalid'].includes(definition.setupStatus) &&
+      ['enabled', 'disabled'].includes(definition.admissionStatus) &&
+      ['available', 'held'].includes(definition.settlementStatus) &&
+      typeof definition.managementAvailable === 'boolean' && optionalText(definition.managementUnavailableReason) &&
+      optionalText(definition.currentRevisionId) && optionalText(definition.currentCampaignId) &&
+      optionalText(definition.currentCampaignTitle) && typeof definition.hasPastRevisions === 'boolean' &&
+      Array.isArray(definition.actions) && definition.actions.every((action) => typeof action === 'string')) &&
+    data.sharedPreferences.every((preference) => preference &&
+      typeof preference.key === 'string' && typeof preference.displayName === 'string' &&
+      typeof preference.dataType === 'string' && Array.isArray(preference.options) &&
+      preference.options.every((option) => option && typeof option.value === 'string' && typeof option.label === 'string'));
+}
+
+export async function getDriverPromotionDefinitions(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<DriverPromotionDefinitions> {
+  const response = await api.get<DriverPromotionDefinitions>(
+    '/admin/driver-promotions/definitions',
+    { signal, ...scope },
+  );
+  if (!validDriverPromotionDefinitions(response.data)) {
+    throw new Error('Campaign definitions are unavailable.');
+  }
+  return response.data;
+}
+
+export interface DriverPromotionCampaign {
+  campaignId: string;
+  winnerCount?: number;
+  kind: DriverPromotionKind;
+  status: DriverPromotionStatus;
+  title: string;
+  description: string;
+  icon: string | null;
+  startsOn: string | null;
+  endsOn: string | null;
+  cutoffLocalTime: string | null;
+  paymentLocalTime: string | null;
+  exclusiveDistanceLimitMeters: number | null;
+  minimumCompletedRides: number | null;
+  rewardAmount: number | null;
+  budgetAmount: number | null;
+  postedAwards: number;
+  creditedAmount: number;
+  periodPostedAwards: number;
+  periodCreditedAmount: number;
+  revisionId: string | null;
+  editable: boolean;
+  enabled: boolean;
+  pauseSettlement: boolean;
+  announceEnabled?: boolean | null;
+  notifyWinnerEnabled?: boolean | null;
+  reportFareThresholdMwk?: number | null;
+  reportAcceptanceMinutes?: number | null;
+}
+
+export interface DriverPromotionDraft {
+  campaignId: string;
+  winnerCount?: number;
+  title: string;
+  description: string;
+  icon: string | null;
+  kind: DriverPromotionKind;
+  enabled: boolean;
+  pauseSettlement: boolean;
+  startsOn: string;
+  endsOn: string;
+  cutoffLocalTime: string;
+  paymentLocalTime: string;
+  minimumCompletedRides: number;
+  rewardAmount: number;
+  budgetAmount: number;
+  exclusiveDistanceLimitMeters?: number;
+  announceEnabled?: boolean;
+  notifyWinnerEnabled?: boolean;
+  reportFareThresholdMwk?: number;
+  reportAcceptanceMinutes?: number;
+}
+
+export type DriverPromotionSafetyAction = 'stop' | 'hold';
+
+export interface DriverPromotionPreview {
+  configChanges: PendingSystemConfigurationChange[];
+  validationError: string | null;
+  maximumLiabilityMwk: number | null;
+  firstSettlementUtc: string | null;
+  lastSettlementUtc: string | null;
+  firstSettlementLocal: string | null;
+  lastSettlementLocal: string | null;
+  revisionId: string | null;
+  publicationPush?: { title: string; body: string; audience: string } | null;
+}
+
+export async function previewDriverPromotion(
+  draft: DriverPromotionDraft,
+  expectedRevisionId: string | null,
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+  sendPushWhenPublished = false,
+): Promise<DriverPromotionPreview> {
+  const response = await api.post<DriverPromotionPreview>(
+    '/admin/driver-promotions/preview',
+    { draft, expectedRevisionId, ...(sendPushWhenPublished ? { sendPushWhenPublished } : {}) },
+    { signal, ...scope },
+  );
+  return response.data;
+}
+
+export async function getDriverPromotionCampaigns(
+  params: { settledFrom?: string; settledThrough?: string },
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<DriverPromotionCampaign[]> {
+  const response = await api.get<DriverPromotionCampaign[]>('/admin/driver-promotions', {
+    params,
+    signal,
+    ...scope,
+  });
+  return response.data;
+}
+
+export async function previewDriverPromotionSafetyAction(
+  kind: DriverPromotionKind,
+  expectedRevisionId: string | null,
+  action: DriverPromotionSafetyAction,
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<DriverPromotionPreview> {
+  const response = await api.post<DriverPromotionPreview>(
+    '/admin/driver-promotions/safety-preview',
+    { kind, expectedRevisionId, action },
+    { signal, ...scope },
+  );
+  return response.data;
+}
+
+export interface ShortRidesChampionPreview {
+  isUnconfigured?: boolean;
+  enabled: boolean;
+  pauseSettlement: boolean;
+  revisionId: string | null;
+  validationError: string | null;
+}
+
+export async function getShortRidesChampionPreview(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<ShortRidesChampionPreview> {
+  const response = await api.get<ShortRidesChampionPreview>(
+    '/admin/system-configurations/short-rides-champion/preview',
+    { signal, ...scope },
+  );
+  return response.data;
+}
+
+export async function getConfigCatalogue(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<ConfigCatalogueEntry[]> {
   const res = await api.get<ConfigCatalogueEntry[]>(
     '/admin/system-configurations/catalogue',
+    { signal, ...scope },
   );
   return res.data;
 }
@@ -6817,9 +7191,12 @@ export async function getSystemConfiguration(
 
 export async function getSystemConfigurationChangelog(
   key: string,
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
 ): Promise<ConfigChangelogEntry[]> {
   const res = await api.get<ConfigChangelogEntry[]>(
     `/admin/system-configurations/${encodeURIComponent(key)}/changelog`,
+    { signal, ...scope },
   );
   return res.data;
 }

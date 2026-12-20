@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { AdminRideRating } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
@@ -13,26 +13,24 @@ import {
   StandardTableHead,
   StandardHeadCell,
   TableSurface,
-  toTitleCase,
 } from './data-page-primitives';
+import { StatusPill } from './status-pill';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { setSelectedRiderId } from '../utils/common-functions';
 import { CoordinateLink } from './coordinate-link';
 import {
   AUTOMATIC_TRIP_ATTEMPT_EVENT,
+  findRideAuditDescriptionCoordinates,
   formatAutomaticTripAttemptLabel,
   formatRideAuditDescription,
   getAutomaticTripAttemptReason,
   getRideAuditEntryLocation,
+  getRideAuditStatus,
   parseAutomaticTripAttemptDetails,
 } from '../utils/ride-audit-labels';
+import { getRideStatusPresentation } from '../utils/ride-status';
 
 const stageLabels: Record<string, string> = {
-  ride_requested: 'Requested',
-  ride_accepted: 'Accepted',
-  driver_arrived: 'Driver arrived',
-  trip_started: 'Pickup',
-  trip_completed: 'Completed',
   dropoff: 'Drop-off',
   scheduled: 'Scheduled pickup',
   admin_reassign: 'Reassignment',
@@ -52,8 +50,6 @@ const stageLabels: Record<string, string> = {
   rider_cancellation_penalty_applied: 'Rider cancellation penalty',
   waiting_fee_applied: 'Waiting fee charged',
   waiting_fee_forgiven: 'Waiting fee forgiven',
-  awaiting_payment: 'Awaiting payment',
-  awaiting_additional_payment: 'Awaiting additional payment',
   cash_collected: 'Cash collected',
   cash_recorded: 'Cash recorded',
   payment_initiated: 'Payment requested',
@@ -86,22 +82,41 @@ function stageLabel(entry: AdminRideAuditEntry): string {
       parseAutomaticTripAttemptDetails(entry.details),
     );
   }
-  return (
-    stageLabels[entry.eventType] ??
-    toTitleCase(entry.eventType.replace(/_/g, ' '))
-  );
+  return Object.prototype.hasOwnProperty.call(stageLabels, entry.eventType)
+    ? stageLabels[entry.eventType]
+    : getRideStatusPresentation(entry.eventType).label;
+}
+
+function AuditStage({ entry }: { entry: AdminRideAuditEntry }) {
+  const status = getRideAuditStatus(entry.eventType);
+  if (!status) return stageLabel(entry);
+  const { label, tone } = getRideStatusPresentation(status);
+  return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 /** Reason and location of an automatic-trip attempt, after its description. */
-function AutomaticTripAttemptExtras({ entry }: { entry: AdminRideAuditEntry }) {
+function AutomaticTripAttemptExtras({
+  entry,
+  inlineCoordinates,
+}: {
+  entry: AdminRideAuditEntry;
+  inlineCoordinates: ReturnType<typeof findRideAuditDescriptionCoordinates>;
+}) {
   if (entry.eventType !== AUTOMATIC_TRIP_ATTEMPT_EVENT) return null;
   const reason = getAutomaticTripAttemptReason(
     parseAutomaticTripAttemptDetails(entry.details),
   );
   const location = getRideAuditEntryLocation(entry);
+  const alreadyLinked =
+    location &&
+    inlineCoordinates.some(
+      (coordinate) =>
+        coordinate.latitude === location.latitude &&
+        coordinate.longitude === location.longitude,
+    );
   return (
     <>
       {reason ? <> Reason: {reason}.</> : null}
-      {location ? (
+      {location && !alreadyLinked ? (
         <>
           {' '}
           <span className="font-mono">
@@ -122,19 +137,48 @@ function Description({ entry }: { entry: AdminRideAuditEntry }) {
   const name =
     entry.relatedDriverName ?? (entry.driverId ? entry.actorName : undefined);
   const id = entry.relatedDriverId ?? entry.driverId;
-  if (!name || !id || !description.includes(name))
-    return <>{description}</>;
-  const at = description.indexOf(name);
+  const driverStart = name && id ? description.indexOf(name) : -1;
+  const driverEnd = driverStart + (name?.length ?? 0);
+  const coordinates = findRideAuditDescriptionCoordinates(
+    description,
+    getRideAuditEntryLocation(entry),
+  ).filter(
+    ({ start, end }) => driverStart < 0 || end <= driverStart || start >= driverEnd,
+  );
+  const links = coordinates.map(({ start, end, latitude, longitude }) => ({
+    start,
+    end,
+    content: (
+      <span className="font-mono">
+        <CoordinateLink latitude={latitude} longitude={longitude} />
+      </span>
+    ),
+  }));
+  if (name && id && driverStart >= 0) {
+    links.push({
+      start: driverStart,
+      end: driverEnd,
+      content: (
+        <Link className={actorLink} to={`/drivers/${id}`}>
+          {name}
+        </Link>
+      ),
+    });
+    links.sort((a, b) => a.start - b.start);
+  }
   return (
     <>
-      {description.slice(0, at)}
-      <Link
-        className={actorLink}
-        to={`/drivers/${id}`}
-      >
-        {name}
-      </Link>
-      {description.slice(at + name.length)}
+      {links.map(({ start, content }, index) => (
+        <Fragment key={start}>
+          {description.slice(links[index - 1]?.end ?? 0, start)}
+          {content}
+        </Fragment>
+      ))}
+      {description.slice(links[links.length - 1]?.end ?? 0)}
+      <AutomaticTripAttemptExtras
+        entry={entry}
+        inlineCoordinates={coordinates}
+      />
     </>
   );
 }
@@ -328,7 +372,7 @@ export function RideAuditTimeline({
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="admin-text-body font-medium">
-                  {stageLabel(entry)}
+                  <AuditStage entry={entry} />
                 </p>
                 <p className="admin-mobile-stat-value shrink-0 font-mono">
                   {formatDate(entry.occurredAt)}
@@ -340,7 +384,6 @@ export function RideAuditTimeline({
               </p>
               <p className="admin-text-caption mt-1 break-words">
                 <Description entry={entry} />
-                <AutomaticTripAttemptExtras entry={entry} />
               </p>
             </div>
           ))}
@@ -365,11 +408,12 @@ export function RideAuditTimeline({
                       >
                         {formatDate(entry.occurredAt)}
                       </td>
-                      <td className="px-4 py-2">{stageLabel(entry)}</td>
+                      <td className="px-4 py-2">
+                        <AuditStage entry={entry} />
+                      </td>
                       <td className="px-4 py-2">{renderActor(entry)}</td>
                       <td className="px-4 py-2 text-muted-foreground">
                         <Description entry={entry} />
-                        <AutomaticTripAttemptExtras entry={entry} />
                       </td>
                     </tr>
                   ))}

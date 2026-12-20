@@ -366,15 +366,20 @@ export function TableSurface({
   children,
   className = '',
   id,
+  scrollLabelledBy,
 }: {
   children: ReactNode;
   className?: string;
   id?: string;
+  scrollLabelledBy?: string;
 }) {
   return (
     <div
       id={id}
       data-tour="page-table"
+      role={scrollLabelledBy ? 'region' : undefined}
+      aria-labelledby={scrollLabelledBy}
+      tabIndex={scrollLabelledBy ? 0 : undefined}
       className={`admin-table-surface overflow-x-auto overscroll-x-contain rounded-md border border-border ${className}`}
     >
       {children}
@@ -429,6 +434,7 @@ export function StandardTable({
   className = 'w-full min-w-0 sm:min-w-[980px] table-fixed text-sm',
   id,
   sortMode = 'client',
+  defaultClientSort,
   sort,
   onSortChange,
   resizable = true,
@@ -437,6 +443,7 @@ export function StandardTable({
   className?: string;
   id?: string;
   resizable?: boolean;
+  defaultClientSort?: { column: number; direction: SortDirection };
 } & StandardTableSorting) {
   const tableRef = useRef<HTMLTableElement>(null);
   const colRefs = useRef<Array<HTMLTableColElement | null>>([]);
@@ -491,17 +498,15 @@ export function StandardTable({
     return null;
   }, [storageKey]);
 
-  const [sortColumn, setSortColumn] = useState<number | null>(
-    () => storedSort?.column ?? null,
-  );
-  const [sortDirection, setSortDirection] = useState<SortDirection>(
-    () => storedSort?.direction ?? 'ascending',
-  );
+  const initialColumn = storedSort?.column ?? defaultClientSort?.column ?? null;
+  const initialDirection = storedSort?.direction ?? defaultClientSort?.direction ?? 'ascending';
+  const [sortColumn, setSortColumn] = useState<number | null>(initialColumn);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(initialDirection);
 
   useEffect(() => {
-    setSortColumn(storedSort?.column ?? null);
-    setSortDirection(storedSort?.direction ?? 'ascending');
-  }, [storageKey, storedSort]);
+    setSortColumn(initialColumn);
+    setSortDirection(initialDirection);
+  }, [storageKey, initialColumn, initialDirection]);
 
   useEffect(() => {
     if (sortMode !== 'client' || sortColumn === null) return;

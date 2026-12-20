@@ -1,3 +1,4 @@
+import { filterCombinations, unionPage } from '../utils/filter-union';
 import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { SelectorMenu } from './selector-menu';
@@ -88,9 +89,9 @@ export function RewardRecipientsPanel({
     [],
   );
   const dismissNotice = useCallback(() => setNotice(null), []);
-  const [creditStatus, setCreditStatus] = useState('credited');
+  const [creditStatus, setCreditStatus] = useState(['credited']);
   const [search, setSearch] = useState('');
-  const [allocationStatus, setAllocationStatus] = useState('current');
+  const [allocationStatus, setAllocationStatus] = useState(['current']);
   const creditMenu = useDropdownMenu();
   const allocationMenu = useDropdownMenu();
   const [page, setPage] = useState(1);
@@ -114,10 +115,30 @@ export function RewardRecipientsPanel({
       search,
     ],
     queryFn: ({ signal }) =>
-      getSpecialRewardRecipients(campaign.id, page, signal, {
-        creditStatus,
-        allocationStatus,
-        search: search.trim() || undefined,
+      unionPage({
+        filters: filterCombinations({ creditStatus, allocationStatus }),
+        page,
+        pageSize: 20,
+        signal,
+        overlapping: allocationStatus.length > 1,
+        fetchPage: (filter, page) =>
+          getSpecialRewardRecipients(campaign.id, page, signal, {
+            creditStatus: filter.creditStatus ?? 'all',
+            allocationStatus: filter.allocationStatus ?? 'all',
+            search: search.trim() || undefined,
+          }),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (row) => row.recipient.id,
+        compare: (a, b) =>
+          a.recipient.name.localeCompare(b.recipient.name) ||
+          a.recipient.id.localeCompare(b.recipient.id),
+        merge: (first, items, totalCount) => ({
+          ...first,
+          items,
+          totalCount,
+          page,
+        }),
       }),
     refetchInterval: 5000,
   });
@@ -215,17 +236,13 @@ export function RewardRecipientsPanel({
               menuRef={creditMenu.menuRef}
               isOpen={creditMenu.isOpen}
               ariaLabel="Filter by credit status"
+              multiple
               selectedValue={creditStatus}
-              selectedLabel={
-                creditOptions.find((option) => option.value === creditStatus)!
-                  .label
-              }
               options={creditOptions}
               onToggle={creditMenu.toggleMenu}
               onSelect={(value) => {
                 setCreditStatus(value);
                 setPage(1);
-                creditMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />
@@ -233,18 +250,13 @@ export function RewardRecipientsPanel({
               menuRef={allocationMenu.menuRef}
               isOpen={allocationMenu.isOpen}
               ariaLabel="Filter by allocation history"
+              multiple
               selectedValue={allocationStatus}
-              selectedLabel={
-                allocationOptions.find(
-                  (option) => option.value === allocationStatus,
-                )!.label
-              }
               options={allocationOptions}
               onToggle={allocationMenu.toggleMenu}
               onSelect={(value) => {
                 setAllocationStatus(value);
                 setPage(1);
-                allocationMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />

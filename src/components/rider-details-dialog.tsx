@@ -1,14 +1,23 @@
 import { AdminSidePanel } from './admin-side-panel';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
-import { getAdminWalletAudit, getRideActivity, getRider } from '../api';
-import type { RiderDetails } from '../types';
+import {
+  getAdminWalletAudit,
+  getRideActivity,
+  getStoredAdminLoginSessionId,
+  isStoredAdminLogin,
+  subscribeAdminLoginChanges,
+} from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney } from '../utils/formatters';
+import {
+  normalizeRiderId,
+  riderDetailsQueryOptions,
+} from '../utils/rider-details-query';
 import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
@@ -18,6 +27,8 @@ import { StatusPill } from './status-pill';
 import { RiderActivityTabs } from './rider-activity-tabs';
 import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
+import { UserAccountAuditDrawer } from './user-account-audit-drawer';
+import { RiderAccountAuditSummary } from './rider-account-audit-summary';
 import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
 import { LINK_STYLE_1, TITLE_STYLE_1 } from './shared-classes-2';
@@ -34,22 +45,45 @@ function getInitials(name: string | undefined) {
 }
 
 export function RiderDetailsDialog({
-  riderId,
+  riderId: requestedRiderId,
   onClose,
 }: {
   riderId: string;
   onClose: () => void;
 }) {
+  const riderId = normalizeRiderId(requestedRiderId);
   const { user } = useAuth();
   const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const loginSessionId = useSyncExternalStore(
+    subscribeAdminLoginChanges,
+    getStoredAdminLoginSessionId,
+    () => null,
+  );
+  const canAuditAccount =
+    !!loginSessionId &&
+    !!user &&
+    canAuditWallets &&
+    isStoredAdminLogin(loginSessionId, user.id);
+  const auditScope = canAuditAccount
+    ? JSON.stringify([loginSessionId, user.id, riderId])
+    : null;
+  const [openAuditScope, setOpenAuditScope] = useState<string | null>(null);
+  if (openAuditScope !== null && openAuditScope !== auditScope) {
+    setOpenAuditScope(null);
+  }
+  const isAccountAuditOpen =
+    openAuditScope !== null && openAuditScope === auditScope;
   const [searchParams, setSearchParams] = useSearchParams();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const riderQuery = useQuery<RiderDetails>({
-    queryKey: adminQueryKeys.riders.byId(riderId),
-    queryFn: () => getRider(riderId),
-    staleTime: 30_000,
-  });
+  const riderQuery = useQuery(riderDetailsQueryOptions(riderId, loginSessionId));
+  const refreshRiderAudit = () => {
+    void riderQuery.refetch({ cancelRefetch: true });
+  };
+  const openRiderAudit = () => {
+    setOpenAuditScope(auditScope);
+    refreshRiderAudit();
+  };
   const walletQuery = useQuery({
     queryKey: adminQueryKeys.wallets.audit(riderId, {
       page: 1,
@@ -90,6 +124,10 @@ export function RiderDetailsDialog({
   };
 
   const handleClose = () => {
+    if (isAccountAuditOpen) {
+      setOpenAuditScope(null);
+      return;
+    }
     if (isWalletAuditOpen) {
       setWalletAuditOpen(false);
       return;
@@ -116,7 +154,7 @@ export function RiderDetailsDialog({
         labelledBy="rider-details-title"
         onClose={handleClose}
         size="xl"
-        closeDisabled={canAuditWallets && isWalletAuditOpen}
+        closeDisabled={(canAuditWallets && isWalletAuditOpen) || isAccountAuditOpen}
       >
         <div
           ref={dialogRef}
@@ -262,7 +300,7 @@ export function RiderDetailsDialog({
                 kind="loading"
                 label="Loading rider details..."
               />
-            ) : riderQuery.isError ? (
+            ) : riderQuery.isError && !riderQuery.data ? (
               <DataState
                 kind="error"
                 message="Failed to load rider details."
@@ -284,6 +322,13 @@ export function RiderDetailsDialog({
                       </span>
                     </span>
                   </div>
+                  {canAuditAccount && (
+                    <RiderAccountAuditSummary
+                      rider={riderQuery.data}
+                      onOpen={openRiderAudit}
+                      onOpenWallet={() => setWalletAuditOpen(true)}
+                    />
+                  )}
                   <MetricsGridFive>
                     <MetricCard
                       label="Total Rides"
@@ -396,6 +441,16 @@ export function RiderDetailsDialog({
           onClose={() => setProfilePicture(null)}
         />
       </AdminSidePanel>
+      {isAccountAuditOpen && riderQuery.data && (
+        <UserAccountAuditDrawer
+          key={auditScope}
+          rider={riderQuery.data}
+          isLoading={riderQuery.isFetching || riderQuery.isPaused}
+          isError={riderQuery.isError}
+          onRetry={refreshRiderAudit}
+          onClose={() => setOpenAuditScope(null)}
+        />
+      )}
 
       {canAuditWallets && isWalletAuditOpen ? (
         <WalletAuditDrawer

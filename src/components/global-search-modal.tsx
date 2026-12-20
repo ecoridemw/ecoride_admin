@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/auth-context';
 import { isCorporatePortal } from '../config/portal-scope';
 import {
   getSearchItems,
@@ -31,7 +32,11 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const searchItems = useMemo(() => getSearchItems(isCorporatePortal), []);
+  const { user } = useAuth();
+  const searchItems = useMemo(
+    () => getSearchItems(isCorporatePortal, user),
+    [user],
+  );
 
   const filteredResults = useMemo(() => {
     const trimmed = query.trim().toLowerCase();

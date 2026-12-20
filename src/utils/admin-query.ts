@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+const hotspotVisualizations = ['hotspots', 'visualization'] as const;
+
 export const adminPollingTiers = {
   realtime: 15_000,
   frequent: 30_000,
@@ -49,6 +51,8 @@ export const adminQueryKeys = {
       ['adminRidesActivity', 'liveLocations', rideIds] as const,
     speedLog: (rideId: string) =>
       ['adminRidesActivity', 'speedLog', rideId] as const,
+    passengers: (rideId: string) =>
+      ['adminRidesActivity', 'passengers', rideId] as const,
     restorePreview: (rideId: string) =>
       ['adminRidesActivity', 'restorePreview', rideId] as const,
   },
@@ -119,8 +123,11 @@ export const adminQueryKeys = {
   },
   hotspots: {
     all: ['hotspots'] as const,
+    visualizations: hotspotVisualizations,
     visualization: (params: unknown) =>
-      ['hotspots', 'visualization', params] as const,
+      [...hotspotVisualizations, params] as const,
+    previousVisualization: (params: unknown) =>
+      [...hotspotVisualizations, 'previous-period', params] as const,
     summary: (params?: unknown) =>
       ['hotspots', 'summary', params ?? null] as const,
   },

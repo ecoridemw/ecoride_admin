@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { toTitleCase } from '../components';
 
 export type StatusPillTone =
-  'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand';
+  'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand' | 'active-ride';
 
 const statusToneMap: Record<string, StatusPillTone> = {
   active: 'success',
@@ -121,16 +121,22 @@ export function StatusPill({
   status,
   tone,
   className,
+  title,
+  'aria-label': ariaLabel,
 }: {
   children?: ReactNode;
   status?: string | null;
   tone?: StatusPillTone;
   className?: string;
+  title?: string;
+  'aria-label'?: string;
 }) {
   const resolvedTone = tone ?? getStatusPillTone(status);
 
   return (
     <span
+      title={title}
+      aria-label={ariaLabel}
       className={[
         'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
         'status-pill',

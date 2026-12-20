@@ -165,7 +165,7 @@ export default function CriticalityCentrePage() {
   };
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [severityFilter, setSeverityFilter] = useState('all');
+  const [severityFilter, setSeverityFilter] = useState(['p0', 'p1']);
   const [sortBy, setSortBy] = useState('newest_audit');
   const [notificationMethod, setNotificationMethod] =
     useState<RefundNotificationMethod>('sms');
@@ -416,9 +416,9 @@ export default function CriticalityCentrePage() {
       );
     }
 
-    if (severityFilter !== 'all') {
+    if (severityFilter.length) {
       items = items.filter(
-        (item) => item.severity.toLowerCase() === severityFilter.toLowerCase(),
+        (item) => severityFilter.includes(item.severity.toLowerCase()),
       );
     }
 
@@ -542,16 +542,16 @@ export default function CriticalityCentrePage() {
           <SelectorMenu
             menuRef={severityMenu.menuRef}
             isOpen={severityMenu.isOpen}
+            multiple
+            selectedValue={severityFilter}
             selectedLabel={
-              severityFilterOptions.find((o) => o.value === severityFilter)
-                ?.label ?? 'All Severities'
+              severityFilter.length > 1
+                ? severityFilter.join(', ').toUpperCase()
+                : undefined
             }
             options={severityFilterOptions}
             onToggle={severityMenu.toggleMenu}
-            onSelect={(val) => {
-              setSeverityFilter(val);
-              severityMenu.closeMenu();
-            }}
+            onSelect={setSeverityFilter}
             wrapperClassName="w-full sm:w-44"
           />
 

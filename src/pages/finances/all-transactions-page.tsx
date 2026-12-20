@@ -1,3 +1,8 @@
+import {
+  compareFilterValues,
+  filterCombinations,
+  unionPage,
+} from '../../utils/filter-union';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -8,7 +13,7 @@ import {
   type PaymentInvestigationSelection,
 } from '../../components/payment-investigation-panel';
 import { getAdminTransactions, getAdminPayoutGroup } from '../../api';
-import type { AdminTransaction } from '../../types';
+import type { AdminTransaction, AdminWalletSearchItem } from '../../types';
 import {
   AdminPeriodSelector,
   useAdminPeriod,
@@ -32,8 +37,10 @@ import {
   StatusPill,
   TABLE_NUMERIC_CELL,
   TableSurface,
+  WalletAuditDrawer,
   toTitleCase,
 } from '../../components';
+import { LINK_STYLE_1 } from '../../components/shared-classes-2';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { formatDate, formatMoney } from '../../utils/formatters';
 
@@ -134,15 +141,18 @@ export default function AllTransactionsPage() {
   const contextRideId = contextParams.get('rideId') || undefined;
   const contextPaymentId = contextParams.get('paymentId') || undefined;
   const { user } = useAuth();
-  const canInvestigatePayments = hasAnyAdminTier(user, [
+  const hasPlatformAdminAccess = hasAnyAdminTier(user, [
     'admin',
     'super_admin',
   ]);
   const [paymentInvestigation, setPaymentInvestigation] =
     useState<PaymentInvestigationSelection | null>(null);
-  const [inherentValue, setInherentValue] = useState<string>('non_zero');
-  const [intent, setIntent] = useState('all');
-  const [status, setStatus] = useState('all');
+  const [selectedWallet, setSelectedWallet] = useState<
+    Pick<AdminWalletSearchItem, 'userId' | 'name' | 'email' | 'phone'> | null
+  >(null);
+  const [inherentValue, setInherentValue] = useState(['non_zero']);
+  const [intent, setIntent] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState({
     key: 'occurred_at',
@@ -187,23 +197,68 @@ export default function AllTransactionsPage() {
       toUtc,
     ],
     queryFn: ({ signal }) =>
-      getAdminTransactions(
-        {
-          rideId: contextRideId,
-          paymentId: contextPaymentId,
-          fromUtc,
-          toUtc,
-          inherentValue,
-          intent,
-          status,
-          page,
-          pageSize: 50,
-          search: searchQuery,
-          sortBy: sort.key,
-          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
-        },
+      unionPage({
+        filters: filterCombinations({ inherentValue, intent, status }),
+        page,
+        pageSize: 50,
         signal,
-      ),
+        overlapping: intent.length > 1 && intent.includes('wallet_activity'),
+        fetchPage: (filter, page, pageSize) =>
+          getAdminTransactions(
+            {
+              rideId: contextRideId,
+              paymentId: contextPaymentId,
+              fromUtc,
+              toUtc,
+              inherentValue: filter.inherentValue ?? 'all',
+              intent: filter.intent ?? 'all',
+              status: filter.status ?? 'all',
+              page,
+              pageSize,
+              search: searchQuery,
+              sortBy: sort.key,
+              sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+            },
+            signal,
+          ),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (row) => row.sourceType + ':' + row.id,
+        compare: (a, b) => {
+          const value = (row: typeof a) => {
+            switch (sort.key) {
+              case 'amount':
+                return row.amount;
+              case 'intent':
+                return row.intent;
+              case 'status':
+                return row.status;
+              case 'customer':
+                return row.userName;
+              case 'fulfilment':
+                return row.fulfilmentStatus;
+              case 'provider':
+                return row.providerCode;
+              case 'case':
+                return row.criticalityCaseId;
+              default:
+                return Date.parse(row.occurredAt);
+            }
+          };
+          return (
+            compareFilterValues(value(a), value(b), sort.direction) ||
+            a.sourceType.localeCompare(b.sourceType) ||
+            a.id.localeCompare(b.id)
+          );
+        },
+        // The API returns period totals before applying intent and status.
+        merge: (first, items, totalCount) => ({
+          ...first,
+          page,
+          items,
+          totalCount,
+        }),
+      }),
     enabled: !bounds.error,
     refetchInterval: 30000,
   });
@@ -217,6 +272,32 @@ export default function AllTransactionsPage() {
     value == null ? '—' : value.toLocaleString();
   const togglePayout = (id: string) =>
     setExpandedId((current) => (current === id ? null : id));
+  const customerName = ({
+    userId,
+    userName,
+    userEmail,
+    maskedPhone,
+  }: AdminTransaction) => {
+    const name = userName || userEmail || 'Unknown';
+    if (!hasPlatformAdminAccess || !userId) return name;
+    return (
+      <button
+        type="button"
+        className={`admin-touch-target max-sm:block max-sm:max-w-full text-left ${LINK_STYLE_1}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          setSelectedWallet({
+            userId,
+            name,
+            email: userEmail,
+            phone: maskedPhone,
+          });
+        }}
+      >
+        {name}
+      </button>
+    );
+  };
   const transactionActionItems = (item: AdminTransaction) => [
     ...(item.payoutGroupId && item.payoutGroupKind
       ? [
@@ -229,7 +310,7 @@ export default function AllTransactionsPage() {
           },
         ]
       : []),
-    ...(canInvestigatePayments && item.paymentId
+    ...(hasPlatformAdminAccess && item.paymentId
       ? [
           {
             label: 'Investigate payment',
@@ -245,7 +326,7 @@ export default function AllTransactionsPage() {
   ];
   const rowActions = (item: AdminTransaction) =>
     (item.payoutGroupId && item.payoutGroupKind) ||
-    (canInvestigatePayments && item.paymentId) ? (
+    (hasPlatformAdminAccess && item.paymentId) ? (
       <RowActionsMenu items={transactionActionItems(item)} />
     ) : null;
 
@@ -256,6 +337,12 @@ export default function AllTransactionsPage() {
           key={paymentInvestigation.paymentId}
           {...paymentInvestigation}
           onClose={() => setPaymentInvestigation(null)}
+        />
+      )}
+      {hasPlatformAdminAccess && selectedWallet && (
+        <WalletAuditDrawer
+          wallet={selectedWallet}
+          onClose={() => setSelectedWallet(null)}
         />
       )}
       <PageHeader
@@ -350,17 +437,14 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={inherentValueMenu.menuRef}
                 isOpen={inherentValueMenu.isOpen}
-                selectedLabel={
-                  inherentValueOptions.find((o) => o.value === inherentValue)
-                    ?.label ?? 'All Value'
-                }
+                multiple
+                selectedValue={inherentValue}
                 options={inherentValueOptions}
                 onToggle={inherentValueMenu.toggleMenu}
                 onSelect={(val) => {
                   setInherentValue(val);
                   setPage(1);
                   setExpandedId(null);
-                  inherentValueMenu.closeMenu();
                 }}
                 wrapperClassName="w-full sm:w-40"
               />
@@ -368,17 +452,14 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={intentMenu.menuRef}
                 isOpen={intentMenu.isOpen}
-                selectedLabel={
-                  intentOptions.find((o) => o.value === intent)?.label ??
-                  'All Intents'
-                }
+                multiple
+                selectedValue={intent}
                 options={intentOptions}
                 onToggle={intentMenu.toggleMenu}
                 onSelect={(val) => {
                   setIntent(val);
                   setPage(1);
                   setExpandedId(null);
-                  intentMenu.closeMenu();
                 }}
                 wrapperClassName="w-full sm:w-44"
               />
@@ -386,17 +467,14 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
-                selectedLabel={
-                  statusOptions.find((o) => o.value === status)?.label ??
-                  'All Statuses'
-                }
+                multiple
+                selectedValue={status}
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
                 onSelect={(val) => {
                   setStatus(val);
                   setPage(1);
                   setExpandedId(null);
-                  statusMenu.closeMenu();
                 }}
                 wrapperClassName="w-full sm:w-40"
               />
@@ -476,8 +554,8 @@ export default function AllTransactionsPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="break-words text-xs font-medium text-foreground">
-                        {item.userName || item.userEmail || 'Unknown'}
+                      <p className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+                        {customerName(item)}
                       </p>
                       <p className="text-xs font-mono text-muted-foreground">
                         {formatDate(item.occurredAt)}
@@ -686,7 +764,7 @@ export default function AllTransactionsPage() {
                           </td>
                           <td className="px-4 py-2">
                             <div className="font-medium text-foreground">
-                              {item.userName || item.userEmail || 'Unknown'}
+                              {customerName(item)}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               {item.maskedPhone}

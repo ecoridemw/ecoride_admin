@@ -1,0 +1,206 @@
+.promotion-grid,
+.config-policy-grid,
+.config-maps-grid,
+.config-dispatch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.promotion-preference,
+.config-dispatch-setting {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.promotion-preference-action,
+.config-dispatch-action {
+  margin-top: auto;
+}
+
+.promotion-preference-action {
+  min-height: 36px;
+}
+
+.promotion-preference-action .data-selector {
+  width: min(150px, 55%);
+  flex-shrink: 0;
+}
+
+.settings-inline-key {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.promotion-preference {
+  padding: 12px 16px;
+}
+
+.config-dispatch-setting + .config-dispatch-setting {
+  border-left: 1px solid hsl(var(--border));
+  padding-left: 16px;
+}
+
+@media (min-width: 1500px) {
+  .promotion-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .promotion-preference + .promotion-preference {
+    border-left: 1px solid hsl(var(--border));
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1499px) {
+  .promotion-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .promotion-preference:not(:nth-child(3n + 1)) {
+    border-left: 1px solid hsl(var(--border));
+  }
+
+  .promotion-preference:nth-child(n + 4) {
+    border-top: 1px solid hsl(var(--border));
+  }
+}
+
+@media (min-width: 721px) and (max-width: 999px) {
+  .promotion-preference:nth-child(even) {
+    border-left: 1px solid hsl(var(--border));
+  }
+
+  .promotion-preference:nth-child(n + 3) {
+    border-top: 1px solid hsl(var(--border));
+  }
+}
+
+.config-maps-grid,
+.config-dispatch-grid {
+  gap: 20px;
+}
+
+.config-maps-grid {
+  align-items: center;
+}
+
+.config-dispatch-setting > :first-child {
+  min-height: 26px;
+}
+
+.config-dispatch-action {
+  min-height: 42px;
+  padding-top: 10px;
+}
+
+.config-map-previews [role="radiogroup"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.config-map-previews [role="radio"] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 8px;
+}
+
+.config-map-previews [role="radio"] > div:nth-child(2) {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+.config-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.config-progress > :last-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.config-progress-input {
+  width: 74px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1200px) {
+  .config-policy-grid .config-maps {
+    padding-right: 20px;
+  }
+
+  .config-policy-grid .config-dispatch {
+    border-left: 1px solid hsl(var(--border));
+    padding-left: 20px;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1680px) {
+  .config-policy-grid .config-progress {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+
+  .config-policy-grid .config-progress-input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 1199px) {
+  .config-policy-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .config-policy-grid .config-dispatch {
+    border-top: 1px solid hsl(var(--border));
+    padding-top: 16px;
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  .promotion-grid,
+  .config-maps-grid,
+  .config-dispatch-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .config-maps-grid,
+  .config-dispatch-grid {
+    gap: 8px;
+  }
+
+  .promotion-preference {
+    padding-inline: 0;
+  }
+
+  .promotion-preference + .promotion-preference,
+  .config-dispatch-setting + .config-dispatch-setting {
+    border-left: 0;
+    border-top: 1px solid hsl(var(--border));
+    padding: 14px 0 0;
+    margin-top: 14px;
+  }
+
+  .promotion-preference-action .data-selector {
+    width: min(134px, 50%);
+  }
+
+  .config-progress {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+
+  .config-progress-input {
+    width: 100%;
+  }
+}

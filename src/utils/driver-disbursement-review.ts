@@ -17,7 +17,9 @@ export function payoutAwaitingVerification(
   return (
     ['submitted', 'processing', 'unknown'].includes(payout.status) ||
     (payout.status === 'requires_review' &&
-      payout.failureCode === 'operator_released_transfer_pending')
+      (payout.failureCode === 'operator_released_transfer_pending' ||
+        payout.failureCode === 'provider_transfer_pending' ||
+        payout.failureCode === 'provider_evidence_mismatch'))
   );
 }
 
@@ -51,4 +53,18 @@ export function payoutActionMessage(status: string | undefined): string {
     default:
       return 'Payout action completed.';
   }
+}
+
+// Reopening the same payout creates a new dialog object with its own evidence.
+export function ownsPayoutDialog(
+  active: object | null,
+  origin?: object,
+): boolean {
+  return Boolean(origin && active === origin);
+}
+
+export function payoutResendSeconds(sentAt: number | undefined, now: number) {
+  return sentAt === undefined
+    ? 0
+    : Math.max(0, Math.ceil((sentAt + 60_000 - now) / 1000));
 }

@@ -28,6 +28,7 @@ import {
 } from '../../components';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { filterCombinations, unionPage } from '../../utils/filter-union';
 import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
 import { EcorideCloseIcon } from '@/icons-barrel';
@@ -46,10 +47,34 @@ const PAGE_SIZE = 25;
 const referralStatusLabel = (value: string) =>
   statusOptions.find((option) => option.value === value)?.label ?? value;
 
+function compareReferrals(a: AdminReferral, b: AdminReferral, key: string) {
+  switch (key) {
+    case 'referrer':
+      return a.referrerName.localeCompare(b.referrerName);
+    case 'referred':
+      return a.referredName.localeCompare(b.referredName);
+    case 'status':
+      return a.status.localeCompare(b.status);
+    case 'code':
+      return a.code.localeCompare(b.code);
+    case 'referrer_reward':
+      return a.referrerReward - b.referrerReward;
+    case 'referred_reward':
+      return a.referredReward - b.referredReward;
+    case 'completed_at':
+      if (!a.completedAt || !b.completedAt) {
+        return Number(!a.completedAt) - Number(!b.completedAt);
+      }
+      return Date.parse(a.completedAt) - Date.parse(b.completedAt);
+    default:
+      return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  }
+}
+
 export default function ReferralsPage() {
   const panelTitleId = useId();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState<string[]>([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
@@ -70,19 +95,35 @@ export default function ReferralsPage() {
   const query = useQuery({
     queryKey: ['adminReferrals', search, status, fromUtc, toUtc, page, sort],
     queryFn: ({ signal }) =>
-      getAdminReferrals(
-        {
-          search,
-          status,
-          fromUtc,
-          toUtc,
-          page,
-          pageSize: PAGE_SIZE,
-          sortBy: sort.key,
-          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
-        },
+      unionPage({
+        filters: filterCombinations({ status }),
+        page,
+        pageSize: PAGE_SIZE,
         signal,
-      ),
+        fetchPage: (filter, page, pageSize) =>
+          getAdminReferrals(
+            {
+              search,
+              ...filter,
+              fromUtc,
+              toUtc,
+              page,
+              pageSize,
+              sortBy: sort.key,
+              sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+            },
+            signal,
+          ),
+        items: (response) => response.items,
+        total: (response) => response.totalCount,
+        id: (row) => row.id,
+        compare: (a, b) => {
+          const order = compareReferrals(a, b, sort.key);
+          return (sort.direction === 'ascending' ? order : -order) || a.id.localeCompare(b.id);
+        },
+        // The API returns the same global summary for each status.
+        merge: (first, items, totalCount) => ({ ...first, items, totalCount, page }),
+      }),
     enabled: !rangeError,
     refetchInterval: adminPollingTiers.standard,
   });
@@ -95,7 +136,7 @@ export default function ReferralsPage() {
     value == null ? '—' : value.toLocaleString();
   const resetFilters = () => {
     setSearch('');
-    setStatus('all');
+    setStatus([]);
     setFrom('');
     setTo('');
     setPage(1);
@@ -184,17 +225,14 @@ export default function ReferralsPage() {
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
                 ariaLabel="Referral status"
-                selectedLabel={
-                  statusOptions.find((option) => option.value === status)
-                    ?.label ?? 'All statuses'
-                }
+                multiple
+                selectedValue={status}
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
                 wrapperClassName="w-full max-sm:col-span-2"
                 onSelect={(value) => {
                   setStatus(value);
                   setPage(1);
-                  statusMenu.closeMenu();
                 }}
               />
               <DateInputField

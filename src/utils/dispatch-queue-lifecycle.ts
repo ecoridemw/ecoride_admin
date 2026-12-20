@@ -14,7 +14,7 @@ export type DispatchLifecyclePill = {
 };
 
 export type DispatchLifecycleEvent = {
-  key: 'accept' | 'pickup' | 'end';
+  key: 'accept' | 'arrived' | 'pickup' | 'admin-start' | 'driver-position' | 'end';
   label: string;
   at: string | null;
   latitude: number | null;
@@ -190,12 +190,47 @@ function finiteOrNull(value: number | null | undefined): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+/** The API filters inferred arrivals and keeps observed ones, even at start time. */
+export function observedWaitSeconds(
+  assignment: AdminRideDriverAssignment | undefined,
+  waitSeconds = assignment?.driverWaitSeconds,
+): number | null {
+  if (assignment?.startedByAdmin && !assignment.driverArrivedAt) return null;
+  return waitSeconds ?? null;
+}
+
+function driverPositionAtStart(
+  assignment: AdminRideDriverAssignment,
+): DispatchLifecycleEvent | null {
+  const latitude = finiteOrNull(assignment.driverAtStartLatitude);
+  const longitude = finiteOrNull(assignment.driverAtStartLongitude);
+  const at = assignment.driverAtStartCapturedAt;
+  const captured = parseTime(at);
+  if (
+    latitude === null || Math.abs(latitude) > 90 ||
+    longitude === null || Math.abs(longitude) > 180 ||
+    (latitude === 0 && longitude === 0) ||
+    !at || !Number.isFinite(captured) ||
+    captured < parseTime(assignment.acceptedAt) ||
+    captured > parseTime(assignment.pickupAt)
+  ) return null;
+
+  const source = assignment.driverAtStartSource?.trim();
+  return {
+    key: 'driver-position',
+    label: source ? `Driver position (${source === 'rest' ? 'REST' : source})` : 'Driver position',
+    at,
+    latitude,
+    longitude,
+    automatic: false,
+  };
+}
+
 /**
  * The Outcome cell content of an accepted offer: `Accepted` then how the
- * assignment ended (nothing while it is active), and the accept, pickup and
- * end events with their time and place. Pickup appears once there is any
- * pickup evidence or the trip completed; end appears once the assignment
- * ended. Missing C3 fields render as `—`.
+ * assignment ended (nothing while it is active), with the assignment's
+ * recorded milestones. A completed legacy assignment can still show a
+ * pickup row with missing time and place.
  */
 export function buildDispatchOfferLifecycle(
   assignment: AdminRideDriverAssignment,
@@ -218,12 +253,34 @@ export function buildDispatchOfferLifecycle(
     },
   ];
 
+  if (assignment.driverArrivedAt) {
+    events.push({
+      key: 'arrived',
+      label: 'Driver arrived',
+      at: assignment.driverArrivedAt,
+      latitude: null,
+      longitude: null,
+      automatic: false,
+    });
+  }
+
   const hasPickupEvidence =
     Boolean(assignment.pickupAt) ||
     finiteOrNull(assignment.pickupLatitude) !== null ||
     finiteOrNull(assignment.pickupLongitude) !== null ||
     Boolean(assignment.automaticPickup);
-  if (hasPickupEvidence || status === 'completed') {
+  if (assignment.startedByAdmin) {
+    events.push({
+      key: 'admin-start',
+      label: 'Started by admin',
+      at: assignment.pickupAt ?? null,
+      latitude: null,
+      longitude: null,
+      automatic: false,
+    });
+    const position = driverPositionAtStart(assignment);
+    if (position) events.push(position);
+  } else if (hasPickupEvidence || status === 'completed') {
     events.push({
       key: 'pickup',
       label: 'Picked up',

@@ -4,12 +4,14 @@ import { RideRatingDetails } from './ride-audit-timeline';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import { getDriverPerformance, getDriverPerformanceRides } from '../api';
+import { loadRideContext } from './driver-ride-context';
+import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
+import { getAdminRidePassengers, getDriverPerformance, getDriverPerformanceRides } from '../api';
 import type {
   DriverPerformanceMetric,
   DriverPerformancePeriod,
 } from '../types';
-import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
+import { formatDistance, formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import {
   DataPagination,
@@ -57,6 +59,35 @@ export const percentile = (
       : `Bottom ${value.percentile.toFixed(1)}%`
     : 'Rank: not enough data';
 
+function GroupRiders({ rideId }: { rideId: string }) {
+  const passengers = useQuery({
+    queryKey: adminQueryKeys.rideActivity.passengers(rideId),
+    queryFn: ({ signal }) => getAdminRidePassengers(rideId, signal),
+    retry: shouldRetryAdminQuery,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  return (
+    <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+      {passengers.isPending ? 'Loading riders…' : !passengers.data?.passengers.length
+        ? 'Riders unavailable'
+        : passengers.data.passengers.map((person, index) => (
+          <p key={person.key}>
+            Rider {index + 1}:{' '}
+            {person.riderId ? (
+              <Link
+                className="text-blue-600 underline dark:text-blue-400"
+                to={`/riders?riderId=${encodeURIComponent(person.riderId)}`}
+              >
+                {person.displayName}
+              </Link>
+            ) : person.displayName}
+          </p>
+        ))}
+    </div>
+  );
+}
+
 export function DriverActivityDrawer({
   driverId,
   driverName,
@@ -95,6 +126,15 @@ export function DriverActivityDrawer({
       getDriverPerformanceRides(driverId, period, metric, page, signal),
     staleTime: 30_000,
   });
+  const rides = activity.data?.rides;
+  const context = useQuery({
+    queryKey: ['driverRideContext', driverId, rides?.map((ride) => ride.rideId)],
+    queryFn: ({ signal }) => loadRideContext(driverId, rides ?? [], signal),
+    enabled: !!rides?.length,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const distanceFor = (id: string) => context.data?.get(id)?.ride.actualDistanceMeters;
   const data = summary.isError ? undefined : summary.data;
   const stats = data?.metrics;
   const ranks = data?.ranks;
@@ -140,15 +180,19 @@ export function DriverActivityDrawer({
           </span>
           <StatusPill status={ride.status} />
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Rider:{' '}
-          <Link
-            className="text-blue-600 underline dark:text-blue-400"
-            to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
-          >
-            {ride.riderName || 'Unknown rider'}
-          </Link>
-        </p>
+        {(context.data?.get(ride.rideId)?.passengerSummary?.activePassengerCount ?? 0) > 1 ? (
+          <GroupRiders rideId={ride.rideId} />
+        ) : (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Rider:{' '}
+            <Link
+              className="text-blue-600 underline dark:text-blue-400"
+              to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
+            >
+              {ride.riderName || 'Unknown rider'}
+            </Link>
+          </p>
+        )}
         {(ride.ratings ?? []).map((rating) => (
           <p
             key={rating.eventId}
@@ -389,6 +433,12 @@ export function DriverActivityDrawer({
                       )}
                       <div className="grid grid-cols-2 gap-3">
                         <div>
+                          <p className="admin-mobile-stat-label">Distance</p>
+                          <p className="admin-mobile-stat-value font-medium">
+                            {formatDistance(distanceFor(ride.rideId), 2)}
+                          </p>
+                        </div>
+                        <div>
                           <p className="admin-mobile-stat-label">Fare</p>
                           <p className="admin-mobile-stat-value font-medium">
                             {ride.fare == null ? '—' : formatMoney(ride.fare)}
@@ -471,6 +521,9 @@ export function DriverActivityDrawer({
                             <StandardHeadCell className="w-[132px]">
                               Route Details
                             </StandardHeadCell>
+                            <StandardHeadCell className="w-[96px]" numeric>
+                              Distance
+                            </StandardHeadCell>
                             <StandardHeadCell
                               className="w-[102px]"
                               numeric
@@ -540,6 +593,13 @@ export function DriverActivityDrawer({
                                 </td>
                                 <td
                                   className={`px-4 py-4 ${TABLE_NUMERIC_CELL} text-xs font-medium text-foreground`}
+                                  data-sort-type="number"
+                                  data-sort-value={distanceFor(ride.rideId) ?? ''}
+                                >
+                                  {formatDistance(distanceFor(ride.rideId), 2)}
+                                </td>
+                                <td
+                                  className={`px-4 py-4 ${TABLE_NUMERIC_CELL} text-xs font-medium text-foreground`}
                                 >
                                   {ride.fare == null
                                     ? '—'
@@ -548,7 +608,7 @@ export function DriverActivityDrawer({
                               </tr>
                               {expandedRatings.has(ride.rideId) && (
                                 <tr>
-                                  <td colSpan={4}>
+                                  <td colSpan={5}>
                                     <RideRatingDetails rideId={ride.rideId} />
                                   </td>
                                 </tr>

@@ -6,7 +6,10 @@ import type {
   DriverPerformanceMetric,
   MetricPercentile,
 } from '../types';
-import { formatMK } from '../utils/formatters';
+import { loadPeriodDistance } from './driver-ride-context';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { SelectorMenu } from './selector-menu';
+import { formatDistance, formatMK } from '../utils/formatters';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
 import { InlineNotice } from './inline-notice';
 // import { ScrollableTabNav } from './scrollable-tab-nav';
@@ -39,6 +42,24 @@ export function DriverPerformanceCards({
     staleTime: 30_000,
   });
   const data = query.isError ? undefined : query.data;
+  const menu = useDropdownMenu();
+  const [showDistance, setShowDistance] = useState(false);
+  const distance = useQuery({
+    queryKey: [
+      'driverPeriodDistance',
+      driverId,
+      period,
+      data?.periodStartUtc,
+      data?.periodEndUtc,
+    ],
+    queryFn: ({ signal }) => (data ? loadPeriodDistance(data, signal) : null),
+    enabled: showDistance && !!data,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const trips = data
+    ? `${data.completedTrips.toLocaleString()} completed trips`
+    : 'Completed trips';
   const metrics = data?.metrics;
   const ranks = data?.ranks;
   // Match the corresponding metric notes in DriverActivityDrawer.
@@ -72,16 +93,41 @@ export function DriverPerformanceCards({
         ariaLabel="Driver performance period"
       />
       <MetricsGridFive>
-        <MetricCard
-          label="Earnings / trips"
-          value={formatMK(data?.earnings)}
-          note={rankedNote(
-            data
-              ? `${data.completedTrips.toLocaleString()} completed trips`
-              : 'Completed trips',
-            ranks?.metrics.earnings,
-          )}
-        />
+        <div className="flex min-w-0 items-start justify-between gap-1">
+          <MetricCard
+            label={showDistance ? 'Distance / trips' : 'Earnings / trips'}
+            value={
+              showDistance
+                ? distance.isFetching
+                  ? '…'
+                  : formatDistance(distance.data)
+                : formatMK(data?.earnings)
+            }
+            note={
+              showDistance ? trips : rankedNote(trips, ranks?.metrics.earnings)
+            }
+          />
+          <SelectorMenu
+            variant="compact"
+            align="right"
+            wrapperClassName="shrink-0"
+            buttonClassName="!w-8 !gap-0 !px-2 [&>span]:sr-only"
+            ariaLabel={`Trip metric: ${showDistance ? 'Distance' : 'Earnings'}`}
+            menuRef={menu.menuRef}
+            isOpen={menu.isOpen}
+            selectedLabel={showDistance ? 'Distance' : 'Earnings'}
+            selectedValue={showDistance ? 'distance' : 'earnings'}
+            options={[
+              { value: 'earnings', label: 'Earnings' },
+              { value: 'distance', label: 'Distance' },
+            ]}
+            onToggle={menu.toggleMenu}
+            onSelect={(value) => {
+              setShowDistance(value === 'distance');
+              menu.closeMenu();
+            }}
+          />
+        </div>
         <MetricCard
           label="Effectiveness"
           onClick={

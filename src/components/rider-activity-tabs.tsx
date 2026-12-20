@@ -36,12 +36,13 @@ const statusOptions = [
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
-type Intent = 'all' | 'estimate' | 'ride';
+type Intent = 'estimate' | 'ride';
 
 export function RiderActivityTabs({ riderId }: { riderId: string }) {
   const [tab, setTab] = useState<'rides' | 'account'>('rides');
-  const [intent, setIntent] = useState<Intent>('all');
-  const [status, setStatus] = useState('all');
+  const [intents, setIntents] = useState<Intent[]>([]);
+  const intent = intents.length === 1 ? intents[0] : 'all';
+  const [status, setStatus] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [ridePage, setRidePage] = useState(1);
   const [accountPage, setAccountPage] = useState(1);
@@ -63,7 +64,7 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
         {
           riderId,
           activityType: intent,
-          status: intent === 'estimate' ? 'all' : status,
+          status: intent === 'estimate' ? 'all' : status.join(',') || 'all',
           search: search.trim(),
           page: ridePage,
           pageSize: 20,
@@ -101,14 +102,8 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
               menuRef={intentMenu.menuRef}
               isOpen={intentMenu.isOpen}
               ariaLabel="Filter by ride intent"
-              selectedValue={intent}
-              selectedLabel={
-                {
-                  all: 'All intents',
-                  estimate: 'Estimated',
-                  ride: 'Requested ride',
-                }[intent]
-              }
+              multiple
+              selectedValue={intents}
               options={[
                 { value: 'all', label: 'All intents' },
                 { value: 'estimate', label: 'Estimated' },
@@ -116,27 +111,22 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
               ]}
               onToggle={intentMenu.toggleMenu}
               onSelect={(value) => {
-                setIntent(value as Intent);
+                setIntents(value as Intent[]);
                 setRidePage(1);
-                intentMenu.closeMenu();
               }}
             />
             <SelectorMenu
               menuRef={statusMenu.menuRef}
               isOpen={statusMenu.isOpen}
               ariaLabel="Filter by ride status"
+              multiple
               selectedValue={status}
               disabled={intent === 'estimate'}
-              selectedLabel={
-                statusOptions.find((option) => option.value === status)
-                  ?.label ?? 'All statuses'
-              }
               options={statusOptions}
               onToggle={statusMenu.toggleMenu}
               onSelect={(value) => {
                 setStatus(value);
                 setRidePage(1);
-                statusMenu.closeMenu();
               }}
             />
             <SearchInputControl
