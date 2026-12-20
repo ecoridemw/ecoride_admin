@@ -227,6 +227,7 @@ const AUTOMATIC_TRIP_FLAG_KEYS = [
   'Features:DriverAutomaticTripTransitionsEnabled',
   'Features:DriverAutomaticTripTransitionsObserveOnly',
 ];
+const PICKUP_ROUTE_DEVIATION_KEY = 'AutomaticTrip:PickupRouteDeviationMeters';
 const AUTOMATIC_TRIP_LIMITS: Record<
   string,
   {
@@ -278,6 +279,13 @@ const AUTOMATIC_TRIP_LIMITS: Record<
     whole: true,
     label: 'Pickup confirmation progress',
     unit: 'percent',
+  },
+  [PICKUP_ROUTE_DEVIATION_KEY]: {
+    min: 50,
+    max: 100,
+    whole: true,
+    label: 'Automatic pickup route deviation',
+    unit: 'metres',
   },
   'AutomaticTrip:CountdownSeconds': {
     min: 5,
@@ -624,7 +632,7 @@ function getConfirmChangesErrorMessage(error: unknown): string {
   return CONFIRM_CHANGES_FALLBACK_ERROR;
 }
 
-function validateConfigValue(
+export function validateConfigValue(
   configKey: string,
   dataType: string,
   value: string,
@@ -660,6 +668,7 @@ function validateConfigValue(
       !value.trim() ||
       !Number.isFinite(number) ||
       (whole && !Number.isInteger(number)) ||
+      (configKey === PICKUP_ROUTE_DEVIATION_KEY && !/^\+?\d+$/.test(value.trim())) ||
       number < min ||
       number > max
     ) {
@@ -2129,6 +2138,7 @@ function SettingsConfirmationForAdmin({
     if (validationError) {
       if (
         configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
+        configForm.key === PICKUP_ROUTE_DEVIATION_KEY ||
         isDriverPromotionsConfig(configForm.key) ||
         isTrack2ConfigKey(configForm.key)
       ) {
