@@ -80,7 +80,7 @@ export function VehicleDetailDialog({
   driverId?: string;
   initialView: VehicleDialogView;
   onClose: () => void;
-  onUpdated: () => Promise<void>;
+  onUpdated: (message: string) => Promise<void>;
 }) {
   const { user } = useAuth();
   const dialog = useAdminDialog();
@@ -154,16 +154,16 @@ export function VehicleDetailDialog({
           queryKey: adminQueryKeys.shell.all,
         });
       }
-      await onUpdated();
-      setSuccess(
+      const message =
         change.kind === 'edit'
           ? 'Vehicle updated.'
           : change.kind === 'pending'
             ? change.upload.source === 'document'
               ? "Driver's uploaded document approved and marked valid."
               : "Pending vehicle request approved. The driver's uploaded document is now on file."
-            : 'Document uploaded. Super admin review is required before reactivation.',
-      );
+            : 'Document uploaded. Super admin review is required before reactivation.';
+      await onUpdated(message);
+      setSuccess(message);
       setView('overview');
     },
   });

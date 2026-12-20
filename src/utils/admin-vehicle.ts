@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { VehicleRegisterQuery } from '../api';
 import type { Vehicle, VehicleRequest } from '../types';
 import { dateInBusinessTimezone } from './corporate-reporting';
 import { formatDate } from './formatters';
@@ -42,4 +43,21 @@ export function vehicleActionError(error: unknown, fallback: string): string {
     }
   }
   return fallback;
+}
+
+export function reconcileVehicleRegister<T extends { id: string }>(
+  query: VehicleRegisterQuery,
+  data: { items: T[]; totalPages: number } | undefined,
+  selectedId: string | undefined,
+) {
+  const page = data
+    ? Math.min(query.page, Math.max(1, data.totalPages))
+    : query.page;
+  return {
+    query: page === query.page ? query : { ...query, page },
+    selected:
+      page === query.page && selectedId
+        ? data?.items.find((item) => item.id === selectedId)
+        : undefined,
+  };
 }

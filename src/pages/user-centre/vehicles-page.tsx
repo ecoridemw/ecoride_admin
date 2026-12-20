@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getVehicleRegister, type VehicleRegisterQuery } from '../../api';
 import type { VehicleRegisterItem as Vehicle } from '../../types';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../../utils/admin-query';
-import { registerDate } from '../../utils/admin-vehicle';
+import { ActionSnackbar } from '../../components/action-snackbar';
+import {
+  reconcileVehicleRegister,
+  registerDate,
+} from '../../utils/admin-vehicle';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import {
   DataCard,
@@ -208,6 +212,8 @@ export default function VehiclesPage() {
   const client = useQueryClient();
   const [query, setQuery] = useState(defaults);
   const [search, setSearch] = useState('');
+  const [notice, setNotice] = useState('');
+  const dismiss = useCallback(() => setNotice(''), []);
   const [panel, setPanel] = useState<{ id: string; view: View } | null>(null);
   useEffect(() => {
     if (search.trim() === query.search) return;
@@ -224,7 +230,13 @@ export default function VehiclesPage() {
   });
   const { data } = result;
   const rows = data?.items ?? [];
-  const selected = rows.find((item) => item.id === panel?.id);
+  const { query: validQuery, selected } = reconcileVehicleRegister(
+    query,
+    result.isSuccess ? data : undefined,
+    panel?.id,
+  );
+  if (panel && !selected) setPanel(null);
+  if (validQuery !== query) setQuery(validQuery);
   const close = () => setPanel(null);
   const columns = registerColumns((vehicle, view) =>
     setPanel({ id: vehicle.id, view }),
@@ -236,7 +248,7 @@ export default function VehiclesPage() {
     setSearch('');
     setQuery(defaults);
   };
-  async function refresh(vehicle: Vehicle) {
+  async function refresh(vehicle: Vehicle, message: string) {
     const ids = new Set([
       vehicle.driverId,
       ...vehicle.drivers.map((driver) => driver.driverId),
@@ -253,9 +265,26 @@ export default function VehiclesPage() {
     await Promise.all(
       keys.map((queryKey) => client.invalidateQueries({ queryKey })),
     );
+    const state = client.getQueryState<
+      Awaited<ReturnType<typeof getVehicleRegister>>
+    >(adminQueryKeys.vehicles.registerPage(query));
+    if (
+      state?.status !== 'success' ||
+      !reconcileVehicleRegister(query, state.data, vehicle.id).selected
+    ) {
+      setNotice(message);
+    }
   }
   return (
     <div className="space-y-4">
+      {notice && (
+        <ActionSnackbar
+          tone="success"
+          title={notice}
+          description="The vehicle is no longer visible on this page."
+          onDismiss={dismiss}
+        />
+      )}
       <PageHeader
         title="Vehicle register"
         subtitle={
@@ -412,7 +441,7 @@ export default function VehiclesPage() {
             driverId={selected.driverId}
             initialView={panel.view}
             onClose={close}
-            onUpdated={() => refresh(selected)}
+            onUpdated={(message) => refresh(selected, message)}
           />
         ))}
     </div>
