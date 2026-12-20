@@ -1,4 +1,5 @@
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { ConfigSwitch } from '../settings/driver-promotion-controls';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -475,6 +476,7 @@ export default function MarketingShowcasesPage() {
     null,
   );
   const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
+  const [specialCase, setSpecialCase] = useState(false);
   const [draftStatus, setDraftStatus] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imageDetails, setImageDetails] =
@@ -535,6 +537,7 @@ export default function MarketingShowcasesPage() {
   };
 
   const clearDraft = () => {
+    setSpecialCase(false);
     removeCreateMarketingShowcaseDraft();
     setForm(defaults);
     clearSelectedImage();
@@ -567,16 +570,21 @@ export default function MarketingShowcasesPage() {
         }
       }
       const requestedActive = form.isActive;
+      const publication = {
+        ...form,
+        isActive: requestedActive,
+        specialCase: requestedActive && lowContrast && specialCase,
+      };
       let card =
         editing === 'new'
           ? await createMarketingShowcase({
               ...form,
               isActive: false,
             })
-          : await updateMarketingShowcase(editing!.id, {
-              ...form,
-              isActive: image ? false : requestedActive,
-            });
+          : await updateMarketingShowcase(
+              editing!.id,
+              image || removeImage ? { ...form, isActive: false } : publication,
+            );
 
       if (removeImage && editing !== 'new') {
         await removeMarketingShowcaseImage(card.id);
@@ -585,10 +593,7 @@ export default function MarketingShowcasesPage() {
         card = await uploadMarketingShowcaseImage(card.id, image);
       }
       if (requestedActive && !card.isActive) {
-        card = await updateMarketingShowcase(card.id, {
-          ...form,
-          isActive: true,
-        });
+        card = await updateMarketingShowcase(card.id, publication);
       }
       return card;
     },
@@ -634,6 +639,7 @@ export default function MarketingShowcasesPage() {
   };
 
   const openModal = (card?: MarketingShowcaseCard) => {
+    setSpecialCase(false);
     if (card) {
       setEditing(card);
       setForm(toRequest(card));
@@ -732,7 +738,10 @@ export default function MarketingShowcasesPage() {
     ),
   );
   const imagePresent = Boolean(previewUrl && !removeImage);
-  const canPublish = imagePresent || contrast >= 4.5;
+  const lowContrast = !imagePresent && contrast < 4.5;
+  useEffect(() => {
+    if (!lowContrast) setSpecialCase(false);
+  }, [lowContrast]);
 
   const field = (
     label: string,
@@ -1658,9 +1667,9 @@ export default function MarketingShowcasesPage() {
               className="flex-1"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
-                if (form.isActive && !canPublish) {
+                if (form.isActive && lowContrast && !specialCase) {
                   setError(
-                    'Text contrast must be at least 4.5:1 for a colour-only card.',
+                    'Increase text contrast to 4.5:1 or turn on Special case to publish.',
                   );
                   return;
                 }
@@ -1850,6 +1859,25 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
                     </div>
+                    {lowContrast && (
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        <div>
+                          <p className={FORM_LABEL_CLASS}>Special case</p>
+                          <p className="text-xs text-muted-foreground">
+                            Allow contrast below 4.5:1 for this save only.
+                          </p>
+                        </div>
+                        <ConfigSwitch
+                          label="Special case"
+                          checked={specialCase}
+                          disabled={save.isPending}
+                          onClick={() => {
+                            setSpecialCase(!specialCase);
+                            setError('');
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Section 3: Sponsor & Audience */}
@@ -2366,7 +2394,7 @@ export default function MarketingShowcasesPage() {
                       </span>
                       <strong
                         className={
-                          !imagePresent && contrast < 4.5
+                          lowContrast
                             ? 'text-destructive font-medium'
                             : 'text-foreground'
                         }
@@ -2374,10 +2402,12 @@ export default function MarketingShowcasesPage() {
                         {contrast.toFixed(2)}:1
                       </strong>
                     </div>
-                    {!imagePresent && contrast < 4.5 && (
+                    {lowContrast && (
                       <p className="text-xs text-destructive">
-                        Publishing blocked: Contrast is below minimum W3C 4.5:1
-                        ratio for text readability.
+                        Contrast below 4.5:1 may make this text hard to read.{' '}
+                        {specialCase
+                          ? 'Special case allows publishing for this save only.'
+                          : 'Increase contrast or turn on Special case to publish.'}
                       </p>
                     )}
                     <p className="text-xs text-muted-foreground">

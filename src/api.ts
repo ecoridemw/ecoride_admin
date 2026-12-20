@@ -4717,7 +4717,7 @@ export async function createMarketingShowcase(
 }
 export async function updateMarketingShowcase(
   id: string,
-  data: SaveMarketingShowcaseRequest,
+  data: SaveMarketingShowcaseRequest & { specialCase?: boolean },
 ): Promise<MarketingShowcaseCard> {
   try {
     return (

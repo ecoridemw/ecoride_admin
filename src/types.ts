@@ -3088,6 +3088,8 @@ export interface CriticalityCase {
   } | null;
   userId?: string | null;
   userName?: string | null;
+  userProfilePictureUrl?: string | null;
+  customerDriverId?: string | null;
   userEmail?: string | null;
   maskedPhone?: string | null;
   phoneVerified: boolean;
