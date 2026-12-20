@@ -326,6 +326,7 @@ export function RiderDetailsDialog({
                     <RiderAccountAuditSummary
                       rider={riderQuery.data}
                       onOpen={openRiderAudit}
+                      onOpenWallet={() => setWalletAuditOpen(true)}
                     />
                   )}
                   <MetricsGridFive>

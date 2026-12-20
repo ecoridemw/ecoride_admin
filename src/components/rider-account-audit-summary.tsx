@@ -24,9 +24,11 @@ export function ContactVerificationPill({
 export function RiderAccountAuditSummary({
   rider,
   onOpen,
+  onOpenWallet,
 }: {
   rider: RiderDetails;
   onOpen: () => void;
+  onOpenWallet: () => void;
 }) {
   const mfa = getMfaSummary(rider.accountAudit);
   return (
@@ -48,14 +50,24 @@ export function RiderAccountAuditSummary({
           <StatusPill tone={mfa.tone}>{mfa.label}</StatusPill>
         </div>
       </div>
-      <button
-        type="button"
-        className="btn-secondary admin-touch-target"
-        onClick={onOpen}
-        aria-haspopup="dialog"
-      >
-        User account audit
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="btn-secondary admin-touch-target"
+          onClick={onOpenWallet}
+          aria-haspopup="dialog"
+        >
+          View wallet
+        </button>
+        <button
+          type="button"
+          className="btn-secondary admin-touch-target"
+          onClick={onOpen}
+          aria-haspopup="dialog"
+        >
+          User account audit
+        </button>
+      </div>
     </div>
   );
 }
