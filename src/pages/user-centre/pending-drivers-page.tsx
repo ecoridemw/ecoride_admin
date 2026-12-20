@@ -91,40 +91,48 @@ import {
   formatRegistrationOrigin,
 } from '../../utils/formatters';
 import { EcorideSuccessIcon } from '@/icons-barrel';
+import {
+  VehicleSharingQueue,
+  usePendingShareCount,
+  canReviewVehicleShares,
+} from './vehicle-sharing-queue';
 import { DriverPanelTitle } from './driver-profile-name-link';
 
-type TabType = 'drivers' | 'documents' | 'corporate' | 'vehicles';
+type AssignmentTab = 'drivers' | 'documents' | 'corporate' | 'vehicles';
+type TabType = AssignmentTab | 'sharing';
 
-const ASSIGNMENT_KIND_BY_TAB: Record<TabType, ApprovalAssignmentKind> = {
+const ASSIGNMENT_KIND_BY_TAB: Record<AssignmentTab, ApprovalAssignmentKind> = {
   drivers: 'driver_registration',
   documents: 'compliance_document',
   corporate: 'corporate_enrolment',
   vehicles: 'vehicle_request',
 };
 
-const TAB_HEADER_CONFIG: Record<TabType, { title: string; subtitle: string }> =
-  {
-    drivers: {
-      title: 'Pending Driver Registrations',
-      subtitle:
-        'Review, approve, or reject new driver self-registrations and KYC profiles.',
-    },
-    documents: {
-      title: 'Pending Compliance Documents',
-      subtitle:
-        'Verify vehicle certificates of fitness (COF), insurance policies, and driver licenses.',
-    },
-    corporate: {
-      title: 'Corporate Driver Enrolment Requests',
-      subtitle:
-        'Review driver applications submitted for corporate fleet assignment and billing.',
-    },
-    vehicles: {
-      title: 'Pending Vehicle Requests',
-      subtitle:
-        'Review driver requests to add, update, or reassign operational vehicles.',
-    },
-  };
+const TAB_HEADER_CONFIG: Record<
+  AssignmentTab,
+  { title: string; subtitle: string }
+> = {
+  drivers: {
+    title: 'Pending Driver Registrations',
+    subtitle:
+      'Review, approve, or reject new driver self-registrations and KYC profiles.',
+  },
+  documents: {
+    title: 'Pending Compliance Documents',
+    subtitle:
+      'Verify vehicle certificates of fitness (COF), insurance policies, and driver licenses.',
+  },
+  corporate: {
+    title: 'Corporate Driver Enrolment Requests',
+    subtitle:
+      'Review driver applications submitted for corporate fleet assignment and billing.',
+  },
+  vehicles: {
+    title: 'Pending Vehicle Requests',
+    subtitle:
+      'Review driver requests to add, update, or reassign operational vehicles.',
+  },
+};
 
 // const reviewStatusOptions = [
 //   { value: 'pending', label: 'Pending' },
@@ -243,20 +251,24 @@ export default function PendingDriversPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [activeTab, setActiveTab] = useState<TabType>(() => {
+  const canReviewShares = canReviewVehicleShares(user);
+  const pendingShareCount = usePendingShareCount(user?.id, canReviewShares);
+  const [selectedTab, setActiveTab] = useState<TabType>(() => {
     const stateTab = (location.state as { activeTab?: TabType } | null)
       ?.activeTab;
-    if (stateTab) return stateTab;
-    const params = new URLSearchParams(location.search);
-    const tabParam = params.get('tab') as TabType;
+    const tab = stateTab ?? new URLSearchParams(location.search).get('tab');
     if (
-      tabParam &&
-      ['drivers', 'documents', 'corporate', 'vehicles'].includes(tabParam)
+      tab === 'sharing' ||
+      tab === 'documents' ||
+      tab === 'corporate' ||
+      tab === 'vehicles'
     ) {
-      return tabParam;
+      return tab;
     }
     return 'drivers';
   });
+  const activeTab =
+    selectedTab === 'sharing' && !canReviewShares ? 'drivers' : selectedTab;
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus>('pending');
   // const statusMenu = useDropdownMenu();
 
@@ -515,14 +527,21 @@ export default function PendingDriversPage() {
 
   // Advisory follow-up actors. Any admin can still approve or reject an assigned item.
   const canAssignActors = hasAnyAdminTier(user, ['admin', 'super_admin']);
-  const activeAssignmentKind = ASSIGNMENT_KIND_BY_TAB[activeTab];
+  const activeAssignmentKind =
+    activeTab === 'sharing' ? undefined : ASSIGNMENT_KIND_BY_TAB[activeTab];
   // Documents has no Pending/Reviewed toggle; its list is always pending.
   const showAssignments =
     canAssignActors &&
+    activeAssignmentKind !== undefined &&
     (reviewStatus === 'pending' || activeTab === 'documents');
   const { data: assignmentRows } = useQuery({
-    queryKey: adminQueryKeys.approvalAssignments.list(activeAssignmentKind),
-    queryFn: () => getPendingApprovalAssignments(activeAssignmentKind),
+    queryKey: adminQueryKeys.approvalAssignments.list(
+      activeAssignmentKind ?? 'none',
+    ),
+    queryFn: () =>
+      activeAssignmentKind
+        ? getPendingApprovalAssignments(activeAssignmentKind)
+        : [],
     enabled: showAssignments,
     refetchInterval: adminPollingTiers.standard,
   });
@@ -1650,6 +1669,14 @@ export default function PendingDriversPage() {
     },
   ];
 
+  if (canReviewShares) {
+    tabs.push({
+      value: 'sharing',
+      label: 'Vehicle Sharing',
+      count: pendingShareCount,
+    });
+  }
+
   const getDriverInitials = (fullName: string) =>
     fullName
       .split(' ')
@@ -1970,7 +1997,7 @@ export default function PendingDriversPage() {
       {activeTab !== 'documents' && (
         <div className="pt-2">
           <ClickableSelectorTab<ReviewStatus>
-            ariaLabel="Message filters"
+            ariaLabel="Review status"
             items={[
               { value: 'pending', label: 'Pending' },
               { value: 'reviewed', label: 'Reviewed' },
@@ -1982,74 +2009,85 @@ export default function PendingDriversPage() {
         </div>
       )}
 
-      {/* Header */}
-      <PageHeader
-        title={TAB_HEADER_CONFIG[activeTab].title}
-        subtitle={TAB_HEADER_CONFIG[activeTab].subtitle}
-        right={
-          hasAnyAdminTier(user, ['admin', 'super_admin']) ? (
-            <button
-              type="button"
-              className="btn-green disabled:opacity-50"
-              disabled={reminderMutation.isPending}
-              onClick={() => reminderMutation.mutate()}
-            >
-              {reminderMutation.isPending
-                ? 'Sending reminder…'
-                : 'Send admin email reminder'}
-            </button>
-          ) : undefined
-        }
-      />
+      {activeTab === 'sharing' ? (
+        user && (
+          <VehicleSharingQueue
+            key={reviewStatus}
+            actorId={user.id}
+            status={reviewStatus}
+          />
+        )
+      ) : (
+        <>
+          <PageHeader
+            title={TAB_HEADER_CONFIG[activeTab].title}
+            subtitle={TAB_HEADER_CONFIG[activeTab].subtitle}
+            right={
+              hasAnyAdminTier(user, ['admin', 'super_admin']) ? (
+                <button
+                  type="button"
+                  className="btn-green disabled:opacity-50"
+                  disabled={reminderMutation.isPending}
+                  onClick={() => reminderMutation.mutate()}
+                >
+                  {reminderMutation.isPending
+                    ? 'Sending reminder…'
+                    : 'Send admin email reminder'}
+                </button>
+              ) : undefined
+            }
+          />
 
-      <div className="mb-4 flex w-full flex-col gap-2">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end">
-          <form
-            onSubmit={(event) => event.preventDefault()}
-            className="w-full md:flex-1"
-          >
-            <SearchInputControl
-              aria-label="Search pending approvals"
-              placeholder="Search by name, email, phone, document, or license..."
-              value={searchTerm}
-              onValueChange={setSearchTerm}
-            />
-          </form>
+          <div className="mb-4 flex w-full flex-col gap-2">
+            <div className="flex flex-col gap-2 md:flex-row md:items-end">
+              <form
+                onSubmit={(event) => event.preventDefault()}
+                className="w-full md:flex-1"
+              >
+                <SearchInputControl
+                  aria-label="Search pending approvals"
+                  placeholder="Search by name, email, phone, document, or license..."
+                  value={searchTerm}
+                  onValueChange={setSearchTerm}
+                />
+              </form>
 
-          <div className="grid w-full gap-2 max-sm:grid-cols-2 md:w-auto md:grid-cols-2">
-            <DateInputField
-              id="pending-approvals-from-date"
-              label="From"
-              value={fromDate}
-              onChange={setFromDate}
-              inputClassName="input h-10"
-              containerClassName="w-full md:w-44"
-            />
-            <DateInputField
-              id="pending-approvals-to-date"
-              label="To"
-              value={toDate}
-              onChange={setToDate}
-              inputClassName="input h-10"
-              containerClassName="w-full md:w-44"
-            />
+              <div className="grid w-full gap-2 max-sm:grid-cols-2 md:w-auto md:grid-cols-2">
+                <DateInputField
+                  id="pending-approvals-from-date"
+                  label="From"
+                  value={fromDate}
+                  onChange={setFromDate}
+                  inputClassName="input h-10"
+                  containerClassName="w-full md:w-44"
+                />
+                <DateInputField
+                  id="pending-approvals-to-date"
+                  label="To"
+                  value={toDate}
+                  onChange={setToDate}
+                  inputClassName="input h-10"
+                  containerClassName="w-full md:w-44"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setFromDate('');
+                  setToDate('');
+                }}
+                className={`btn-tertiary text-xs max-sm:w-full ${
+                  !searchTerm && !fromDate && !toDate ? 'max-sm:hidden' : ''
+                }`}
+              >
+                Clear filters
+              </button>
+            </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSearchTerm('');
-              setFromDate('');
-              setToDate('');
-            }}
-            className={`btn-tertiary text-xs max-sm:w-full ${
-              !searchTerm && !fromDate && !toDate ? 'max-sm:hidden' : ''
-            }`}
-          >
-            Clear filters
-          </button>
-        </div>
-      </div>
+        </>
+      )}
 
       {activeTab === 'drivers' && (
         <div>

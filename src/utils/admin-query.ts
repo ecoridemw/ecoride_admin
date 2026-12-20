@@ -147,6 +147,11 @@ export const adminQueryKeys = {
     resendUsage: ['resendUsage'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
+  vehicleShares: {
+    all: ['vehicleShareReviews'] as const,
+    list: (actorId: string | undefined, params: unknown) =>
+      ['vehicleShareReviews', actorId, params] as const,
+  },
   approvalAssignments: {
     all: ['approvalAssignments'] as const,
     list: (kind: string) => ['approvalAssignments', 'list', kind] as const,
