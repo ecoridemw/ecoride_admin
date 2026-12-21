@@ -118,6 +118,12 @@ export function serviceStatusComponentNames(
 
 /** "DD-MM-YYYY, HH:mm:ss – HH:mm:ss" on one day, both full dates otherwise. */
 export function formatServiceStatusRange(start: string, end: string): string {
+  const startValid = !Number.isNaN(Date.parse(start));
+  const endValid = !Number.isNaN(Date.parse(end));
+  // An unreadable time is left out rather than shown as a placeholder.
+  if (!startValid && !endValid) return '';
+  if (!endValid) return `Started ${formatDate(start)}`;
+  if (!startValid) return `Until ${formatDate(end)}`;
   const from = formatDate(start);
   const to = formatDate(end);
   const sameDay =
@@ -257,6 +263,17 @@ export function reportConfirmation(
     request.componentKeys,
     components,
   );
+  // The public page omits an item that affects only hidden components.
+  const hiddenOnly =
+    request.componentKeys.length > 0 &&
+    request.componentKeys.every(
+      (key) =>
+        components.find((component) => component.key === key)?.isPublic ===
+        false,
+    );
+  const hiddenWarning = hiddenOnly
+    ? ' Every selected service is hidden, so it will not show on the public page.'
+    : '';
   if (request.kind === 'maintenance') {
     const timeWindow =
       request.scheduledStart && request.scheduledEnd
@@ -264,13 +281,13 @@ export function reportConfirmation(
         : '';
     return {
       title: 'Schedule Maintenance?',
-      message: `"${request.title}" appears on ecoridemw.com/status as scheduled maintenance for ${services}${timeWindow}.`,
+      message: `"${request.title}" appears on ecoridemw.com/status as scheduled maintenance for ${services}${timeWindow}.${hiddenWarning}`,
       confirmLabel: 'Schedule Maintenance',
     };
   }
   return {
     title: 'Publish Incident?',
-    message: `"${request.title}" appears on ecoridemw.com/status straight away as ${SERVICE_STATUS_PRESENTATION[request.impact].label.toLowerCase()} for ${services}.`,
+    message: `"${request.title}" appears on ecoridemw.com/status straight away as ${SERVICE_STATUS_PRESENTATION[request.impact].label.toLowerCase()} for ${services}.${hiddenWarning}`,
     confirmLabel: 'Publish Incident',
   };
 }
@@ -324,17 +341,23 @@ type ConfirmFn = (
   options: { title: string; confirmLabel: string },
 ) => Promise<unknown>;
 
-/** Asks first; runs `action` only on an explicit confirm. Resolves to whether it ran. */
+/**
+ * Asks first; runs `action` only on an explicit confirm. `onConfirmed` runs between the
+ * two, so a form shows its pending label only once the write starts. Resolves to whether
+ * the action ran.
+ */
 export async function runServiceStatusConfirmed(
   confirm: ConfirmFn,
   confirmation: ServiceStatusConfirmation,
   action: () => Promise<unknown>,
+  onConfirmed?: () => void,
 ): Promise<boolean> {
   const answer = await confirm(confirmation.message, {
     title: confirmation.title,
     confirmLabel: confirmation.confirmLabel,
   });
   if (answer !== true) return false;
+  onConfirmed?.();
   await action();
   return true;
 }
@@ -390,22 +413,30 @@ export function toServiceStatusComponentDrafts(
   }));
 }
 
+/** Validation messages for one component row, keyed by the field that failed. */
+export type ServiceStatusComponentFieldErrors = {
+  name?: string;
+  sortOrder?: string;
+};
+
 export type ServiceStatusComponentsResult =
   | { ok: true; request: UpdateServiceStatusComponentsRequest }
-  | { ok: false; errors: Record<string, string> };
+  | { ok: false; errors: Record<string, ServiceStatusComponentFieldErrors> };
 
-/** Keys pass through unchanged; errors are keyed by component key. */
+/** Keys pass through unchanged; errors are keyed by component key, then field. */
 export function buildServiceStatusComponents(
   drafts: readonly ServiceStatusComponentDraft[],
 ): ServiceStatusComponentsResult {
-  const errors: Record<string, string> = {};
+  const errors: Record<string, ServiceStatusComponentFieldErrors> = {};
   const components = drafts.map((draft) => {
     const name = draft.name.trim();
     const order = draft.sortOrder.trim();
     const sortOrder = /^-?\d+$/.test(order) ? Number(order) : Number.NaN;
-    if (!name) errors[draft.key] = 'Enter a name.';
-    else if (!Number.isSafeInteger(sortOrder))
-      errors[draft.key] = 'Order must be a whole number.';
+    const rowErrors: ServiceStatusComponentFieldErrors = {};
+    if (!name) rowErrors.name = 'Enter a name.';
+    if (!Number.isSafeInteger(sortOrder))
+      rowErrors.sortOrder = 'Order must be a whole number.';
+    if (rowErrors.name || rowErrors.sortOrder) errors[draft.key] = rowErrors;
     return {
       key: draft.key,
       name,

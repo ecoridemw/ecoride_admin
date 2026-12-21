@@ -7671,9 +7671,9 @@ function normalizeServiceStatusIncident(
   const id = serviceStatusText(record?.id);
   const kind = serviceStatusEnum(record?.kind, ['incident', 'maintenance']);
   if (!record || !id || !kind) return null;
-  const keys = serviceStatusList(
-    record.componentKeys ?? record.affectedComponentKeys,
-  ).filter((key): key is string => typeof key === 'string');
+  const keys = serviceStatusList(record.componentKeys).filter(
+    (key): key is string => typeof key === 'string',
+  );
   const updates = serviceStatusList(record.updates)
     .map(normalizeServiceStatusUpdate)
     .filter((update): update is ServiceStatusUpdate => update !== null)
@@ -7699,70 +7699,61 @@ function normalizeServiceStatusIncident(
   };
 }
 
-function worstServiceStatus(levels: ServiceStatusLevel[]): ServiceStatusLevel {
-  return levels.reduce<ServiceStatusLevel>(
-    (worst, level) =>
-      SERVICE_STATUS_SEVERITY.indexOf(level) >
-      SERVICE_STATUS_SEVERITY.indexOf(worst)
-        ? level
-        : worst,
-    'operational',
-  );
+const SERVICE_STATUS_UNREADABLE = 'Could not read the service status.';
+
+function readServiceStatusComponent(entry: unknown): ServiceStatusComponent {
+  const component = serviceStatusRecord(entry);
+  const key = serviceStatusText(component?.key);
+  const status = serviceStatusEnum(component?.status, SERVICE_STATUS_SEVERITY);
+  // A missing status or visibility must not turn into "operational" or "public".
+  if (
+    !component ||
+    !key ||
+    !status ||
+    typeof component.isPublic !== 'boolean' ||
+    typeof component.sortOrder !== 'number' ||
+    !Number.isFinite(component.sortOrder)
+  ) {
+    throw new UserFacingError(SERVICE_STATUS_UNREADABLE);
+  }
+  return {
+    key,
+    name: serviceStatusText(component.name) ?? key,
+    description: serviceStatusText(component.description) ?? '',
+    sortOrder: component.sortOrder,
+    isPublic: component.isPublic,
+    status,
+  };
 }
 
 /**
- * Maps the admin service-status response onto our types. Unknown or malformed entries are
- * dropped rather than shown. Open items arrive as `openIncidents`, or as the public
- * `activeIncidents` plus `scheduledMaintenance` pair.
+ * Maps `AdminServiceStatusResponse` (docs/api/ServiceStatus.md in the API) onto our types.
+ * Open items are `activeIncidents` followed by `scheduledMaintenance`. A response without a
+ * known `overall`, or with a component missing its status, visibility or order, is refused.
+ * Malformed incidents and updates are dropped rather than shown.
  */
 export function normalizeServiceStatusOverview(
   raw: unknown,
 ): AdminServiceStatusOverview {
   const record = serviceStatusRecord(raw);
-  if (!record) {
-    throw new UserFacingError('Could not read the service status.');
+  const overall = serviceStatusEnum(record?.overall, SERVICE_STATUS_SEVERITY);
+  if (!record || !overall || !Array.isArray(record.components)) {
+    throw new UserFacingError(SERVICE_STATUS_UNREADABLE);
   }
-  const components = serviceStatusList(record.components)
-    .map((entry, index): ServiceStatusComponent | null => {
-      const component = serviceStatusRecord(entry);
-      const key = serviceStatusText(component?.key);
-      if (!component || !key) return null;
-      return {
-        key,
-        name: serviceStatusText(component.name) ?? key,
-        description: serviceStatusText(component.description) ?? '',
-        sortOrder:
-          typeof component.sortOrder === 'number' &&
-          Number.isFinite(component.sortOrder)
-            ? component.sortOrder
-            : index,
-        isPublic: component.isPublic !== false,
-        status:
-          serviceStatusEnum(component.status, SERVICE_STATUS_SEVERITY) ??
-          'operational',
-      };
-    })
-    .filter((entry): entry is ServiceStatusComponent => entry !== null)
+  const components = record.components
+    .map(readServiceStatusComponent)
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  const open =
-    record.openIncidents !== undefined
-      ? serviceStatusList(record.openIncidents)
-      : [
-          ...serviceStatusList(record.activeIncidents),
-          ...serviceStatusList(record.scheduledMaintenance),
-        ];
   const toIncidents = (entries: unknown[]) =>
     entries
       .map(normalizeServiceStatusIncident)
       .filter((entry): entry is ServiceStatusIncident => entry !== null);
   return {
-    overall:
-      serviceStatusEnum(record.overall, SERVICE_STATUS_SEVERITY) ??
-      worstServiceStatus(
-        components.filter((c) => c.isPublic).map((c) => c.status),
-      ),
+    overall,
     components,
-    openIncidents: toIncidents(open),
+    openIncidents: toIncidents([
+      ...serviceStatusList(record.activeIncidents),
+      ...serviceStatusList(record.scheduledMaintenance),
+    ]),
     history: toIncidents(serviceStatusList(record.history)).sort((a, b) =>
       newestFirst(a.resolvedAt ?? a.createdAt, b.resolvedAt ?? b.createdAt),
     ),

@@ -1,6 +1,11 @@
 import { AxiosError, AxiosHeaders } from 'axios';
-import { describe, expect, it, vi } from 'vitest';
-import { normalizeServiceStatusOverview } from '../../api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import api, {
+  addServiceStatusUpdate,
+  createServiceStatusIncident,
+  normalizeServiceStatusOverview,
+  updateServiceStatusComponents,
+} from '../../api';
 import type {
   ServiceStatusComponent,
   ServiceStatusIncident,
@@ -10,6 +15,7 @@ import {
   buildServiceStatusReport,
   buildServiceStatusUpdate,
   canEditServiceStatusComponents,
+  COMPONENTS_CONFIRMATION,
   emptyServiceStatusReportForm,
   formatServiceStatusRange,
   reportConfirmation,
@@ -20,6 +26,7 @@ import {
   updateConfirmation,
   updateSuccessNotice,
 } from './service-status';
+import PAGE_SOURCE from './system-configs-page.tsx?raw';
 
 const components: ServiceStatusComponent[] = [
   {
@@ -305,16 +312,19 @@ describe('super-admin gating', () => {
 });
 
 describe('components editor', () => {
-  it('keeps keys and rejects blank names and fractional order', () => {
+  it('keeps keys and reports each error against the field that failed', () => {
     const drafts = toServiceStatusComponentDrafts(components);
-    drafts[0] = { ...drafts[0], name: ' ' };
+    drafts[0] = { ...drafts[0], name: ' ', sortOrder: '' };
     drafts[1] = { ...drafts[1], sortOrder: '2.5' };
 
     expect(buildServiceStatusComponents(drafts)).toEqual({
       ok: false,
       errors: {
-        'ride-booking': 'Enter a name.',
-        payments: 'Order must be a whole number.',
+        'ride-booking': {
+          name: 'Enter a name.',
+          sortOrder: 'Order must be a whole number.',
+        },
+        payments: { sortOrder: 'Order must be a whole number.' },
       },
     });
   });
@@ -361,27 +371,125 @@ describe('formatServiceStatusRange', () => {
       formatServiceStatusRange('2026-12-18T23:30:00', '2026-12-19T00:30:00'),
     ).toBe('18-12-2026, 23:30:00 – 19-12-2026, 00:30:00');
   });
+
+  it('leaves out an unreadable time instead of printing a placeholder', () => {
+    expect(formatServiceStatusRange('2026-12-18T14:05:00', 'soon')).toBe(
+      'Started 18-12-2026, 14:05:00',
+    );
+    expect(formatServiceStatusRange('', '2026-12-18T15:20:00')).toBe(
+      'Until 18-12-2026, 15:20:00',
+    );
+    expect(formatServiceStatusRange('x', 'y')).toBe('');
+  });
+});
+
+describe('maintenance and hidden-service confirmations', () => {
+  const withHidden: ServiceStatusComponent[] = [
+    ...components,
+    {
+      key: 'internal-tools',
+      name: 'Internal tools',
+      description: '',
+      sortOrder: 9,
+      isPublic: false,
+      status: 'operational',
+    },
+  ];
+
+  it('names the maintenance window', () => {
+    expect(
+      reportConfirmation(
+        {
+          title: 'Payment provider upgrade',
+          kind: 'maintenance',
+          impact: 'maintenance',
+          componentKeys: ['payments'],
+          message: 'Payments pause.',
+          scheduledStart: '2026-12-23T01:00:00',
+          scheduledEnd: '2026-12-23T02:00:00',
+        },
+        withHidden,
+      ),
+    ).toEqual({
+      title: 'Schedule Maintenance?',
+      message:
+        '"Payment provider upgrade" appears on ecoridemw.com/status as scheduled maintenance for Payments, 23-12-2026, 01:00:00 – 02:00:00.',
+      confirmLabel: 'Schedule Maintenance',
+    });
+  });
+
+  it('warns when every selected service is hidden, and only then', () => {
+    const request = {
+      title: 'Tools down',
+      kind: 'incident' as const,
+      impact: 'major_outage' as const,
+      componentKeys: ['internal-tools'],
+      message: 'Down.',
+    };
+
+    expect(reportConfirmation(request, withHidden).message).toBe(
+      '"Tools down" appears on ecoridemw.com/status straight away as major outage for Internal tools. Every selected service is hidden, so it will not show on the public page.',
+    );
+    expect(
+      reportConfirmation(
+        { ...request, componentKeys: ['internal-tools', 'payments'] },
+        withHidden,
+      ).message,
+    ).not.toContain('hidden');
+  });
+
+  it('marks the form pending only after the admin confirms', async () => {
+    const calls: string[] = [];
+    const confirm = vi.fn(async () => {
+      calls.push('confirm');
+      return true;
+    });
+
+    await runServiceStatusConfirmed(
+      confirm,
+      COMPONENTS_CONFIRMATION,
+      async () => {
+        calls.push('action');
+      },
+      () => calls.push('pending'),
+    );
+    const cancelledPending = vi.fn();
+    await runServiceStatusConfirmed(
+      vi.fn().mockResolvedValue(null),
+      COMPONENTS_CONFIRMATION,
+      vi.fn(),
+      cancelledPending,
+    );
+
+    expect(calls).toEqual(['confirm', 'pending', 'action']);
+    expect(cancelledPending).not.toHaveBeenCalled();
+  });
+});
+
+const component = (overrides: Record<string, unknown> = {}) => ({
+  key: 'payments',
+  name: 'Payments',
+  description: null,
+  sortOrder: 3,
+  isPublic: true,
+  status: 'operational',
+  updatedAt: '2026-12-21T08:00:00Z',
+  ...overrides,
 });
 
 describe('normalizeServiceStatusOverview', () => {
-  it('orders components and updates, and reads the public open-item pair', () => {
+  it('reads the contract: ordered components, active then scheduled items, newest updates first', () => {
     const overview = normalizeServiceStatusOverview({
+      overall: 'degraded',
+      updatedAt: '2026-12-21T08:00:00Z',
       components: [
-        {
-          key: 'payments',
-          name: 'Payments',
-          sortOrder: 3,
-          isPublic: true,
-          status: 'operational',
-        },
-        {
+        component(),
+        component({
           key: 'ride-booking',
           name: 'Ride booking',
           sortOrder: 1,
-          isPublic: true,
-          status: 'DEGRADED',
-        },
-        { name: 'No key' },
+          status: 'degraded',
+        }),
       ],
       activeIncidents: [
         {
@@ -390,26 +498,37 @@ describe('normalizeServiceStatusOverview', () => {
           kind: 'incident',
           impact: 'degraded',
           state: 'identified',
-          affectedComponentKeys: ['ride-booking'],
+          componentKeys: ['ride-booking'],
+          startedAt: '2026-12-21T07:12:00Z',
           updates: [
             {
               id: 'u1',
               state: 'investigating',
               message: 'Slow.',
-              createdAt: '2026-12-21T09:12:00Z',
+              createdAt: '2026-12-21T07:12:00Z',
             },
             {
               id: 'u2',
               state: 'identified',
               message: 'Found it.',
-              createdAt: '2026-12-21T09:40:00Z',
+              createdAt: '2026-12-21T07:40:00Z',
             },
           ],
         },
       ],
       scheduledMaintenance: [
-        { id: 'mnt-1', title: 'Upgrade', kind: 'maintenance' },
+        {
+          id: 'mnt-1',
+          title: 'Upgrade',
+          kind: 'maintenance',
+          impact: 'maintenance',
+          state: 'scheduled',
+          componentKeys: ['payments'],
+          startedAt: null,
+          updates: [],
+        },
       ],
+      history: [],
     });
 
     expect(overview.overall).toBe('degraded');
@@ -417,6 +536,7 @@ describe('normalizeServiceStatusOverview', () => {
       'ride-booking',
       'payments',
     ]);
+    expect(overview.components[1].description).toBe('');
     expect(overview.openIncidents.map((i) => i.id)).toEqual(['inc-1', 'mnt-1']);
     expect(overview.openIncidents[0].componentKeys).toEqual(['ride-booking']);
     expect(overview.openIncidents[0].updates.map((u) => u.id)).toEqual([
@@ -424,15 +544,101 @@ describe('normalizeServiceStatusOverview', () => {
       'u1',
     ]);
     expect(overview.openIncidents[1]).toMatchObject({
-      impact: 'maintenance',
       state: 'scheduled',
+      startedAt: null,
     });
-    expect(overview.history).toEqual([]);
   });
 
-  it('refuses a payload that is not an object', () => {
-    expect(() => normalizeServiceStatusOverview('<html>')).toThrow(
+  it.each([
+    ['a payload that is not an object', '<html>'],
+    ['an unknown overall', { overall: 'fine', components: [] }],
+    [
+      'a component without a status',
+      {
+        overall: 'operational',
+        components: [component({ status: undefined })],
+      },
+    ],
+    [
+      'a component with an unknown status',
+      { overall: 'operational', components: [component({ status: 'ok' })] },
+    ],
+    [
+      'a component whose visibility is not a boolean',
+      { overall: 'operational', components: [component({ isPublic: 'yes' })] },
+    ],
+    [
+      'a component without an order',
+      { overall: 'operational', components: [component({ sortOrder: null })] },
+    ],
+  ])('refuses %s instead of assuming operational or public', (_, payload) => {
+    expect(() => normalizeServiceStatusOverview(payload)).toThrow(
       'Could not read the service status.',
+    );
+  });
+});
+
+describe('service status writes', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('posts incidents, updates and component edits to the admin routes', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
+    const put = vi.spyOn(api, 'put').mockResolvedValue({ data: [] });
+    const incident = {
+      title: 'Slow estimates',
+      kind: 'incident' as const,
+      impact: 'degraded' as const,
+      componentKeys: ['payments'],
+      message: 'Slow.',
+    };
+
+    await createServiceStatusIncident(incident);
+    await addServiceStatusUpdate('inc/1', {
+      state: 'resolved',
+      message: 'Fixed.',
+    });
+    await updateServiceStatusComponents({ components: [] });
+
+    expect(post).toHaveBeenNthCalledWith(
+      1,
+      '/admin/system-configurations/service-status/incidents',
+      incident,
+    );
+    expect(post).toHaveBeenNthCalledWith(
+      2,
+      '/admin/system-configurations/service-status/incidents/inc%2F1/updates',
+      { state: 'resolved', message: 'Fixed.' },
+    );
+    expect(put).toHaveBeenCalledWith(
+      '/admin/system-configurations/service-status/components',
+      { components: [] },
+    );
+  });
+
+  it('passes a failed write on so the form can show it', async () => {
+    vi.spyOn(api, 'post').mockRejectedValue(
+      axiosError(409, { error: 'This incident is already resolved.' }),
+    );
+
+    const failure = await addServiceStatusUpdate('inc-1', {
+      state: 'monitoring',
+      message: 'Watching.',
+    }).catch((error: unknown) => error);
+
+    expect(
+      serviceStatusErrorMessage(failure, 'Could not publish the update.'),
+    ).toBe('This incident is already resolved.');
+  });
+});
+
+describe('System Configs tab', () => {
+  it('adds the Service Status tab and renders the section for it', () => {
+    expect(PAGE_SOURCE).toContain("| 'service_status'");
+    expect(PAGE_SOURCE).toContain(
+      "{ value: 'service_status', label: 'Service Status' }",
+    );
+    expect(PAGE_SOURCE).toContain(
+      "{activeTab === 'service_status' && <ServiceStatusSection />}",
     );
   });
 });

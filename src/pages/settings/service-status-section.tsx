@@ -62,12 +62,13 @@ import {
   updateSuccessNotice,
   type IncidentImpact,
   type ServiceStatusComponentDraft,
+  type ServiceStatusComponentFieldErrors,
   type ServiceStatusReportField,
   type ServiceStatusReportForm,
 } from './service-status';
 
 /** `done` after a confirmed, successful write; `cancelled` when the admin declined. */
-export type ServiceStatusActionResult =
+type ServiceStatusActionResult =
   | { status: 'done' }
   | { status: 'cancelled' }
   | { status: 'failed'; message: string };
@@ -76,15 +77,19 @@ type ServiceStatusPanelsProps = {
   overview: AdminServiceStatusOverview;
   canEditComponents: boolean;
   notice: string | null;
+  /** Each handler asks first; `onConfirmed` runs once the admin confirms. */
   onReport: (
     request: CreateServiceStatusIncidentRequest,
+    onConfirmed: () => void,
   ) => Promise<ServiceStatusActionResult>;
   onUpdate: (
     incident: ServiceStatusIncident,
     request: AddServiceStatusUpdateRequest,
+    onConfirmed: () => void,
   ) => Promise<ServiceStatusActionResult>;
   onSaveComponents: (
     request: UpdateServiceStatusComponentsRequest,
+    onConfirmed: () => void,
   ) => Promise<ServiceStatusActionResult>;
 };
 
@@ -155,12 +160,14 @@ export function ServiceStatusSection() {
     action: () => Promise<unknown>,
     success: string,
     fallback: string,
+    onConfirmed: () => void,
   ): Promise<ServiceStatusActionResult> => {
     try {
       const ran = await runServiceStatusConfirmed(
         dialog.confirm,
         confirmation,
         action,
+        onConfirmed,
       );
       if (!ran) return { status: 'cancelled' };
       setNotice(success);
@@ -178,7 +185,7 @@ export function ServiceStatusSection() {
       overview={data}
       canEditComponents={canEditServiceStatusComponents(user)}
       notice={notice}
-      onReport={(request) =>
+      onReport={(request, onConfirmed) =>
         confirmThen(
           reportConfirmation(request, data.components),
           () => reportMutation.mutateAsync(request),
@@ -186,22 +193,25 @@ export function ServiceStatusSection() {
           request.kind === 'maintenance'
             ? 'Could not schedule the maintenance. Try again.'
             : 'Could not publish the incident. Try again.',
+          onConfirmed,
         )
       }
-      onUpdate={(incident, request) =>
+      onUpdate={(incident, request, onConfirmed) =>
         confirmThen(
           updateConfirmation(incident, request),
           () => updateMutation.mutateAsync({ id: incident.id, request }),
           updateSuccessNotice(incident.kind, request.state),
           'Could not publish the update. Try again.',
+          onConfirmed,
         )
       }
-      onSaveComponents={(request) =>
+      onSaveComponents={(request, onConfirmed) =>
         confirmThen(
           COMPONENTS_CONFIRMATION,
           () => componentsMutation.mutateAsync(request),
           'Components saved.',
           'Could not save the components. Try again.',
+          onConfirmed,
         )
       }
     />
@@ -209,7 +219,7 @@ export function ServiceStatusSection() {
 }
 
 /** Everything below the data boundary, so it renders from props alone. */
-export function ServiceStatusPanels({
+function ServiceStatusPanels({
   overview,
   canEditComponents,
   notice,
@@ -222,18 +232,61 @@ export function ServiceStatusPanels({
     (component) => component.isPublic,
   );
 
-  // Wide screens: the work (open items, report, components) sits on the left
-  // and the reference (status, history) in a sticky column on the right.
-  // Below xl both wrappers use `display: contents`, so `order-*` keeps one
-  // column: status, open items, report, history, components.
+  // DOM order is the reading order on every screen: status, open items,
+  // report, history, components. From xl the grid places the open items and
+  // report on the left (spanning three rows; the last row is 1fr so status and
+  // history stay together) and status and history on the right. Sections in
+  // the grid drop the page bleed at xl so neighbouring columns never overlap.
+  // Components stays full width below so its table has room.
+  const inGrid = 'xl:mx-0 xl:px-0';
   return (
     <div className="space-y-4">
       {notice && <InlineNotice tone="success">✓ {notice}</InlineNotice>}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:items-start">
-        <div className="contents xl:col-start-1 xl:row-start-1 xl:block xl:space-y-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:grid-rows-[auto_auto_1fr] xl:items-start xl:gap-x-10">
+        <BorderedPageSection
+          className={`${inGrid} xl:col-start-2 xl:row-start-1`}
+          title="Current Public Status"
+          right={
+            <a
+              className="text-xs text-primary underline"
+              href={SERVICE_STATUS_PAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open status page
+            </a>
+          }
+        >
+          <p className="text-xs text-muted-foreground">
+            Derived from open incidents. Services with no open incident show as
+            operational.
+          </p>
+          <StatusPill
+            tone={overall.tone}
+            className="mt-2"
+          >
+            Overall: {overall.label}
+          </StatusPill>
+          <ul className="mt-3 grid grid-cols-1 gap-x-4 text-xs sm:grid-cols-2 xl:grid-cols-1">
+            {publicComponents.map((component) => {
+              const status = SERVICE_STATUS_PRESENTATION[component.status];
+              return (
+                <li
+                  key={component.key}
+                  className="flex items-center justify-between gap-2 border-b border-border py-2"
+                >
+                  <span className="text-foreground">{component.name}</span>
+                  <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                </li>
+              );
+            })}
+          </ul>
+        </BorderedPageSection>
+
+        <div className="space-y-4 xl:col-start-1 xl:row-span-3 xl:row-start-1">
           <BorderedPageSection
-            className="order-2 xl:order-none"
+            className={inGrid}
             title="Open Incidents and Maintenance"
           >
             {overview.openIncidents.length === 0 ? (
@@ -257,7 +310,7 @@ export function ServiceStatusPanels({
           </BorderedPageSection>
 
           <BorderedPageSection
-            className="order-3 xl:order-none"
+            className={inGrid}
             title="Report"
           >
             <ServiceStatusReportPanel
@@ -265,93 +318,47 @@ export function ServiceStatusPanels({
               onReport={onReport}
             />
           </BorderedPageSection>
-          {canEditComponents && (
-            <BorderedPageSection
-              className="order-5 xl:order-none"
-              title="Components"
-            >
-              <ServiceStatusComponentsEditor
-                components={overview.components}
-                onSave={onSaveComponents}
-              />
-            </BorderedPageSection>
-          )}
         </div>
 
-        <aside className="contents xl:sticky xl:top-4 xl:col-start-2 xl:row-start-1 xl:block xl:space-y-4">
-          <BorderedPageSection
-            className="order-1 xl:order-none"
-            title="Current Public Status"
-            right={
-              <a
-                className="text-xs text-primary underline"
-                href={SERVICE_STATUS_PAGE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open status page
-              </a>
-            }
-          >
-            <p className="text-xs text-muted-foreground">
-              Derived from open incidents. Services with no open incident show
-              as operational.
-            </p>
-            <StatusPill
-              tone={overall.tone}
-              className="mt-2"
-            >
-              Overall: {overall.label}
-            </StatusPill>
-            <ul className="mt-3 grid grid-cols-1 gap-x-4 text-xs sm:grid-cols-2 xl:grid-cols-1">
-              {publicComponents.map((component) => {
-                const status = SERVICE_STATUS_PRESENTATION[component.status];
+        <BorderedPageSection
+          className={`${inGrid} xl:col-start-2 xl:row-start-2`}
+          title="History (90 days)"
+        >
+          {overview.history.length === 0 ? (
+            <DataState
+              kind="empty"
+              title="No incidents in the last 90 days"
+            />
+          ) : (
+            <ul className="divide-y divide-border text-xs">
+              {overview.history.map((incident) => {
+                const impact = SERVICE_STATUS_PRESENTATION[incident.impact];
                 return (
                   <li
-                    key={component.key}
-                    className="flex items-center justify-between gap-2 border-b border-border py-2"
+                    key={incident.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
                   >
-                    <span className="text-foreground">{component.name}</span>
-                    <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                    <span className="text-foreground">{incident.title}</span>
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      {serviceStatusWindow(incident)}
+                      <StatusPill tone={impact.tone}>{impact.label}</StatusPill>
+                    </span>
                   </li>
                 );
               })}
             </ul>
-          </BorderedPageSection>
-
-          <BorderedPageSection
-            className="order-4 xl:order-none"
-            title="History (90 days)"
-          >
-            {overview.history.length === 0 ? (
-              <DataState
-                kind="empty"
-                title="No incidents in the last 90 days"
-              />
-            ) : (
-              <ul className="divide-y divide-border text-xs">
-                {overview.history.map((incident) => {
-                  const impact = SERVICE_STATUS_PRESENTATION[incident.impact];
-                  return (
-                    <li
-                      key={incident.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2"
-                    >
-                      <span className="text-foreground">{incident.title}</span>
-                      <span className="flex items-center gap-2 text-muted-foreground">
-                        {serviceStatusWindow(incident)}
-                        <StatusPill tone={impact.tone}>
-                          {impact.label}
-                        </StatusPill>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </BorderedPageSection>
-        </aside>
+          )}
+        </BorderedPageSection>
       </div>
+
+      {canEditComponents && (
+        <BorderedPageSection title="Components">
+          <ServiceStatusComponentsEditor
+            components={overview.components}
+            onSave={onSaveComponents}
+          />
+        </BorderedPageSection>
+      )}
     </div>
   );
 }
@@ -366,9 +373,10 @@ function OpenServiceStatusItem({
   onUpdate: ServiceStatusPanelsProps['onUpdate'];
 }) {
   const messageId = useId();
-  const [state, setState] = useState<ServiceStatusState>(() =>
-    suggestedServiceStatusState(incident),
-  );
+  // Null follows the suggestion for the item's current state, so it moves on
+  // after a publish once the refreshed item arrives.
+  const [chosenState, setState] = useState<ServiceStatusState | null>(null);
+  const state = chosenState ?? suggestedServiceStatusState(incident);
   const [message, setMessage] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -385,11 +393,13 @@ function OpenServiceStatusItem({
       return;
     }
     setFieldError(null);
-    setBusy(true);
-    const result = await onUpdate(incident, built.request);
+    const result = await onUpdate(incident, built.request, () => setBusy(true));
     setBusy(false);
     if (result.status === 'failed') setActionError(result.message);
-    if (result.status === 'done') setMessage('');
+    if (result.status === 'done') {
+      setMessage('');
+      setState(null);
+    }
   };
 
   return (
@@ -410,7 +420,7 @@ function OpenServiceStatusItem({
         {serviceStatusComponentNames(incident.componentKeys, components)}
         {timeWindow ? ` · ${timeWindow}` : ''}
       </p>
-      <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
         {incident.updates.length > 0 && (
           <ol className="mt-3 space-y-3 border-l border-border pl-4">
             {incident.updates.map((update) => (
@@ -431,7 +441,9 @@ function OpenServiceStatusItem({
         )}
         <div
           className={`mt-3 space-y-2 text-xs ${
-            incident.updates.length > 0 ? '' : 'lg:col-span-2'
+            incident.updates.length > 0
+              ? ''
+              : 'lg:col-span-2 xl:col-span-1 2xl:col-span-2'
           }`}
         >
           <label
@@ -537,8 +549,7 @@ function ServiceStatusReportPanel({
       return;
     }
     setErrors({});
-    setBusy(true);
-    const result = await onReport(built.request);
+    const result = await onReport(built.request, () => setBusy(true));
     setBusy(false);
     if (result.status === 'failed') setActionError(result.message);
     if (result.status === 'done')
@@ -571,7 +582,7 @@ function ServiceStatusReportPanel({
         ariaLabel="Report type"
       />
       <div className="mt-3 space-y-4 text-xs">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
           <div>
             <label
               htmlFor={`${idPrefix}-title`}
@@ -648,7 +659,7 @@ function ServiceStatusReportPanel({
           <legend className={`mb-1 ${FORM_LABEL_CLASS}`}>
             Affected Services
           </legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-4">
             {components.map((component) => (
               <label
                 key={component.key}
@@ -727,7 +738,9 @@ function ServiceStatusComponentsEditor({
   const [edited, setEdited] = useState<ServiceStatusComponentDraft[] | null>(
     null,
   );
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<
+    Record<string, ServiceStatusComponentFieldErrors>
+  >({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const drafts = edited ?? toServiceStatusComponentDrafts(components);
@@ -747,26 +760,31 @@ function ServiceStatusComponentsEditor({
       return;
     }
     setErrors({});
-    setBusy(true);
-    const result = await onSave(built.request);
+    const result = await onSave(built.request, () => setBusy(true));
     setBusy(false);
     if (result.status === 'failed') setActionError(result.message);
     if (result.status === 'done') setEdited(null);
   };
 
-  const rowError = (key: string) =>
-    errors[key] ? (
+  const fieldError = (
+    key: string,
+    field: keyof ServiceStatusComponentFieldErrors,
+  ) => {
+    const message = errors[key]?.[field];
+    return message ? (
       <p
         role="alert"
         className={`mt-1 ${ERROR_CLASS}`}
       >
-        {errors[key]}
+        {message}
       </p>
     ) : null;
+  };
 
   const nameInput = (draft: ServiceStatusComponentDraft) => (
     <InputControl
       aria-label={`Name of ${draft.key}`}
+      aria-invalid={errors[draft.key]?.name ? true : undefined}
       placeholder="Name"
       className="input w-full"
       value={draft.name}
@@ -787,6 +805,7 @@ function ServiceStatusComponentsEditor({
   const orderInput = (draft: ServiceStatusComponentDraft) => (
     <InputControl
       aria-label={`Order of ${draft.key}`}
+      aria-invalid={errors[draft.key]?.sortOrder ? true : undefined}
       placeholder="Order"
       type="number"
       step={1}
@@ -799,6 +818,7 @@ function ServiceStatusComponentsEditor({
     <label className="flex items-center gap-2">
       <InputControl
         type="checkbox"
+        aria-label={`Show ${draft.name.trim() || draft.key} on the public page`}
         checked={draft.isPublic}
         onChange={(event) =>
           change(draft.key, { isPublic: event.target.checked })
@@ -821,11 +841,16 @@ function ServiceStatusComponentsEditor({
           >
             <p className="admin-mobile-stat-label font-mono">{draft.key}</p>
             {nameInput(draft)}
-            {rowError(draft.key)}
+            {fieldError(draft.key, 'name')}
             {descriptionInput(draft)}
-            <div className="grid grid-cols-2 items-center gap-2">
-              {orderInput(draft)}
-              {publicInput(draft)}
+            <div className="grid grid-cols-2 items-start gap-2">
+              <div>
+                {orderInput(draft)}
+                {fieldError(draft.key, 'sortOrder')}
+              </div>
+              <div className="flex min-h-10 items-center">
+                {publicInput(draft)}
+              </div>
             </div>
           </article>
         ))}
@@ -854,12 +879,15 @@ function ServiceStatusComponentsEditor({
                     <td className="px-4 py-3 font-mono text-xs">{draft.key}</td>
                     <td className="px-4 py-3 text-xs">
                       {nameInput(draft)}
-                      {rowError(draft.key)}
+                      {fieldError(draft.key, 'name')}
                     </td>
                     <td className="px-4 py-3 text-xs">
                       {descriptionInput(draft)}
                     </td>
-                    <td className="px-4 py-3 text-xs">{orderInput(draft)}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {orderInput(draft)}
+                      {fieldError(draft.key, 'sortOrder')}
+                    </td>
                     <td className="px-4 py-3 text-xs">{publicInput(draft)}</td>
                   </tr>
                 ))}
