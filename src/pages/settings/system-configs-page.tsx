@@ -1,3 +1,14 @@
+import {
+  campaignFilter,
+  catalogueRows,
+  catalogueValue,
+  configGroup,
+  configGroupTabs,
+  configMatches,
+  configOptions,
+  configSource,
+  type ConfigGroup,
+} from '../../utils/system-config-catalogue';
 import { EMERGENCY_ORDER_KEY, emergencyOrderQueryKey, validateEmergencyOrder } from '../../utils/showcase-emergency';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
@@ -121,10 +132,9 @@ import {
   formatConfigDisplayValue,
   getConfigDisplayDescription,
   getConfigDisplayLabel,
-  getDriverPromotionsConfigEdit,
+  getConfigEdit,
   isCatalogueConfig,
   isStagedConfigCreate,
-  isDriverPromotionCampaignConfig,
   isDriverPromotionsConfig,
   isTrack2ConfigKey,
   normalizeStopDotUxStyle,
@@ -1395,6 +1405,26 @@ function ConfigValue({
   return <>{configKey ? formatConfigDisplayValue(configKey, value) : value}</>;
 }
 
+function configTableValue(row: SystemConfiguration & { pendingOperation: string | null }) {
+  if (isCatalogueConfig(row)) {
+    return row.value || (row.effectiveSource === 'environment' ? 'Configured' : '—');
+  }
+  if (row.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !row.isActive) return 'Off';
+  if (isDriverPromotionsConfig(row.key) && row.isActive && !row.pendingOperation) {
+    return row.effectiveValue ?? row.value;
+  }
+  return row.value;
+}
+
+function ConfigSourceBadge({ row }: { row: SystemConfiguration }) {
+  const source = configSource(row);
+  return (
+    <StatusPill status={source === 'Database override' ? 'active' : 'pending'}>
+      {source}
+    </StatusPill>
+  );
+}
+
 function formatChangelogLine(entry: ConfigChangelogEntry) {
   const oldVal = entry.oldValue ?? '—';
   const newVal = entry.newValue ?? '—';
@@ -1503,6 +1533,7 @@ function SettingsConfirmationForAdmin({
       : activeTab === 'pricing'
         ? 'pricing-rules'
         : null;
+  const [selectedGroup, setSelectedGroup] = useState<ConfigGroup | 'All'>('All');
   const [selectedConfigCategories, setSelectedConfigCategories] =
     useState<string[]>([]);
   const [configSearchInput, setConfigSearchInput] = useState('');
@@ -1615,9 +1646,10 @@ function SettingsConfirmationForAdmin({
   const {
     data: remoteConfigCatalogue = [],
     isLoading: configCatalogueLoading,
+    isError: catalogueFailed,
   } = useQuery({
-    queryKey: adminQueryKeys.configs.catalogue,
-    queryFn: () => getConfigCatalogue(),
+    queryKey: [...adminQueryKeys.configs.catalogue, sessionKey, isSuperAdmin],
+    queryFn: ({ signal }) => getConfigCatalogue(signal, rowRequestScope),
   });
   // Keep these safety controls discoverable while an older API catalogue is
   // still deployed. Persisted DB rows remain the authoritative values.
@@ -1687,12 +1719,7 @@ function SettingsConfirmationForAdmin({
     () => new Map(configCatalogue.map((entry) => [entry.key, entry])),
     [configCatalogue],
   );
-  const campaignManagedKeys = useMemo(() => new Set(
-    [...configs, ...configCatalogue].filter(({ campaignManaged }) => campaignManaged).map(({ key }) => key),
-  ), [configs, configCatalogue]);
-  const campaignConfig = useCallback((key: string) =>
-    isDriverPromotionCampaignConfig(key, campaignManagedKeys.has(key)), [campaignManagedKeys]);
-  const generalConfigs = useMemo(() => configs.filter(({ key }) => !campaignConfig(key)), [campaignConfig, configs]);
+  const campaignConfig = useMemo(() => campaignFilter(configCatalogue, configs), [configCatalogue, configs]);
   const rawCampaignDrafts = pendingConfigChanges.filter(({ key }) => campaignConfig(key));
   const reviewDefinition = promotionDefinitionsQuery.data?.definitions.find(
     ({ kind }) => kind === driverPromotionReview?.draft.kind,
@@ -1739,36 +1766,6 @@ function SettingsConfirmationForAdmin({
       enabled: !!changelogTarget && changelogTarget.type === 'pricing',
     });
 
-  const tabs: ScrollableTabNavItem<TabType>[] = [
-    {
-      value: 'configs',
-      label: 'General Settings',
-      count: generalConfigs.length,
-    },
-    {
-      value: 'pricing',
-      label: 'Pricing Rules',
-      count: pricingRules.length,
-    },
-    {
-      value: 'corporate_billing',
-      label: 'Corporate Billing',
-      count: 1,
-    },
-    {
-      value: 'mobile_money',
-      label: 'Mobile Money Settings',
-      count: paymentProviders.length,
-    },
-    {
-      value: 'app_version',
-      label: 'Driver App Version Policy',
-      count: 1,
-    },
-    { value: 'maps_limits', label: 'Maps Limits + Policy' },
-    { value: 'service_status', label: 'Service Status' },
-  ];
-
   const configuredKeys = useMemo(
     () =>
       new Set([
@@ -1780,18 +1777,14 @@ function SettingsConfirmationForAdmin({
     [configs, combinedConfigChanges],
   );
 
-  const configCatalogueOptions = configCatalogue
-    .filter((entry) => !configuredKeys.has(entry.key) && !campaignConfig(entry.key) && !isDriverPromotionsConfig(entry.key))
-    .filter((entry) => settingsConfirmationEnabled || !requiresKeyedConfirmation(entry.key))
-    .filter(
-      (entry) =>
-        isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category),
-    )
-    .map((entry) => ({
-      value: entry.key,
-      label: configOptionLabel(entry),
-      description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
-    }));
+  const catalogueEntries = useMemo(() => configCatalogue.filter(entry =>
+    (settingsConfirmationEnabled || !requiresKeyedConfirmation(entry.key)) &&
+    (isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category) || isDriverPromotionsConfig(entry.key)),
+  ), [configCatalogue, isSuperAdmin]);
+
+  const configCatalogueOptions = useMemo(() => configOptions(
+    catalogueEntries.filter(entry => !configuredKeys.has(entry.key) && !campaignConfig(entry.key)), selectedGroup,
+  ), [catalogueEntries, configuredKeys, campaignConfig, selectedGroup]);
 
   const selectedCatalogueEntry =
     configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
@@ -2156,26 +2149,18 @@ function SettingsConfirmationForAdmin({
       return;
     }
 
-    const driverPromotionEdit = isDriverPromotionsConfig(configForm.key)
-      ? getDriverPromotionsConfigEdit(editingConfig, configs.find(({ key }) => key === configForm.key))
-      : undefined;
-    if (driverPromotionEdit === null) {
+    const edit = getConfigEdit(editingConfig, configs.find(row => row.key === configForm.key));
+    if (!edit) {
       setConfigFormError('This setting changed while the editor was open. Review the latest value before staging again.');
       return;
     }
-    const createEmergencyOrder = configForm.key === EMERGENCY_ORDER_KEY && editingConfig &&
-      (isCatalogueConfig(editingConfig) || isStagedConfigCreate(editingConfig));
-    const operation = driverPromotionEdit?.operation ??
-      (editingConfig && !createEmergencyOrder ? 'update' : 'create');
     upsertPendingConfigChange({
-      operation,
+      ...edit,
       key: configForm.key.trim(),
       value,
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
-      expectedUpdatedAt: createEmergencyOrder ? undefined :
-        driverPromotionEdit ? driverPromotionEdit.expectedUpdatedAt : editingConfig?.updatedAt,
     });
 
     setIsConfigModalOpen(false);
@@ -2405,46 +2390,21 @@ function SettingsConfirmationForAdmin({
   const visibleConfigDrafts = confirmation?.legacy ? EMPTY_CONFIG_DRAFTS : pendingConfigChanges;
   const visiblePricingDrafts = confirmation?.legacy ? EMPTY_PRICING_DRAFTS : pendingPricingChanges;
   const displayConfigs = useMemo(() => {
-    // Declare by key to store a mapped object
-    // new Map each config to an array built like this:
-    // key: config.key, value: { shallow spread (shallow copied the original config object) => config.value, description: config.description, dataType: config.dataType, isActive: config.isActive, createdAt: config.createdAt, updatedAt: config.updatedAt, pendingOperation: null or any 3 of valid values }
     const byKey = new Map(
-      generalConfigs.map((c) => [
-        c.key,
-        {
-          ...c,
-          pendingOperation: null as null | 'create' | 'update' | 'delete',
-        },
+      catalogueRows(catalogueEntries, configs, campaignConfig).map(row => [
+        row.key,
+        { ...row, pendingOperation: null as null | 'create' | 'update' | 'delete' },
       ]),
     );
 
-    for (const entry of remoteConfigCatalogue) {
-      if (!byKey.has(entry.key) && (isDriverPromotionsConfig(entry.key) || entry.key === EMERGENCY_ORDER_KEY)) {
-        byKey.set(entry.key, {
-          id: `catalogue:${entry.key}`,
-          key: entry.key,
-          value: entry.defaultValue,
-          effectiveValue: entry.defaultValue,
-          effectiveSource: 'default',
-          label: entry.label,
-          category: entry.category,
-          description: entry.description,
-          dataType: entry.dataType,
-          isActive: false,
-          createdAt: '',
-          updatedAt: '',
-          pendingOperation: null,
-        });
-      }
-    }
-
-    // Loop through the pending changes and apply them to the byKey map
     for (const pending of visibleConfigDrafts) {
       if (campaignConfig(pending.key)) continue;
       if (pending.operation === 'create') {
         byKey.set(pending.key, {
           id: `pending:${pending.key}`,
           key: pending.key,
+          category: byKey.get(pending.key)?.category,
+          label: byKey.get(pending.key)?.label,
           value: pending.value ?? '',
           description: pending.description ?? '',
           dataType: pending.dataType ?? 'string',
@@ -2483,7 +2443,7 @@ function SettingsConfirmationForAdmin({
         'descending',
       ) || a.key.localeCompare(b.key),
     );
-  }, [campaignConfig, generalConfigs, remoteConfigCatalogue, visibleConfigDrafts]);
+  }, [campaignConfig, configs, catalogueEntries, visibleConfigDrafts]);
 
   // Staged values count, so a pricing rule shows what Confirm Changes will apply.
   const stagedConfigValue = (key: string): string | undefined => {
@@ -2701,15 +2661,49 @@ function SettingsConfirmationForAdmin({
     setIsWaitingFeeOpen(false);
   };
 
+  const tabs: ScrollableTabNavItem<TabType>[] = [
+    {
+      value: 'configs',
+      label: 'General Settings',
+      count: displayConfigs.length,
+    },
+    {
+      value: 'pricing',
+      label: 'Pricing Rules',
+      count: pricingRules.length,
+    },
+    {
+      value: 'corporate_billing',
+      label: 'Corporate Billing',
+      count: 1,
+    },
+    {
+      value: 'mobile_money',
+      label: 'Mobile Money Settings',
+      count: paymentProviders.length,
+    },
+    {
+      value: 'app_version',
+      label: 'Driver App Version Policy',
+      count: 1,
+    },
+    { value: 'maps_limits', label: 'Maps Limits + Policy' },
+    { value: 'service_status', label: 'Service Status' },
+  ];
+
+  const groupTabs = useMemo(() => configGroupTabs(displayConfigs), [displayConfigs]);
+  const activeGroup = groupTabs.some(tab => tab.value === selectedGroup) ? selectedGroup : 'All';
+  const groupRows = useMemo(() => activeGroup === 'All' ? displayConfigs :
+    displayConfigs.filter(row => configGroup(row.key) === activeGroup), [activeGroup, displayConfigs]);
+
   const configCategories = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const config of displayConfigs) {
+    for (const config of groupRows) {
       const declared = config.category ?? catalogueByKey.get(config.key)?.category;
       const category = configCategory(config.key, declared);
       counts.set(category, (counts.get(category) ?? 0) + 1);
     }
 
-    if (!counts.has(DRIVER_PROMOTIONS_CATEGORY)) counts.set(DRIVER_PROMOTIONS_CATEGORY, 0);
     return Array.from(counts.entries())
       .sort(([left], [right]) => {
         if (left === 'Disbursements') return -1;
@@ -2717,13 +2711,13 @@ function SettingsConfirmationForAdmin({
         return left.localeCompare(right);
       })
       .map(([category, count]) => ({ category, count }));
-  }, [campaignConfig, catalogueByKey, displayConfigs]);
+  }, [catalogueByKey, groupRows]);
 
   const configCategoryOptions = [
     {
       value: 'all',
-      label: `All categories (${displayConfigs.length})`,
-      description: 'Show every persisted system configuration.',
+      label: `All categories (${groupRows.length})`,
+      description: 'Show all settings in this group, including defaults.',
     },
     ...configCategories.map(({ category, count }) => ({
       value: category,
@@ -2738,7 +2732,7 @@ function SettingsConfirmationForAdmin({
   const filteredDisplayConfigs = useMemo(() => {
     const normalizedSearch = configSearchInput.trim().toLowerCase();
 
-    return displayConfigs.filter((config) => {
+    return groupRows.filter((config) => {
       const catalogueEntry = catalogueByKey.get(config.key);
       const declared = config.category ?? catalogueEntry?.category;
       const category = configCategory(config.key, declared);
@@ -2750,44 +2744,20 @@ function SettingsConfirmationForAdmin({
         return false;
       }
 
-      if (!normalizedSearch) {
-        return true;
-      }
-
-      const formattedName = getConfigDisplayLabel(
-        config.key,
-        config.label || catalogueEntry?.label,
-      );
-      const rawKey = config.key;
-      const configLabel = config.label ?? '';
-      const catalogueLabel = catalogueEntry?.label ?? '';
-      const configDesc = getConfigDisplayDescription(
-        config.key,
-        config.description,
-      );
-      const catalogueDesc = catalogueEntry?.description ?? '';
-
-      return (
-        category.toLowerCase().includes(normalizedSearch) ||
-        rawKey.toLowerCase().includes(normalizedSearch) ||
-        configLabel.toLowerCase().includes(normalizedSearch) ||
-        catalogueLabel.toLowerCase().includes(normalizedSearch) ||
-        formattedName.toLowerCase().includes(normalizedSearch) ||
-        configDesc.toLowerCase().includes(normalizedSearch) ||
-        catalogueDesc.toLowerCase().includes(normalizedSearch)
-      );
+      return configMatches(config, catalogueEntry, category, normalizedSearch);
     });
   }, [
-    campaignConfig,
     catalogueByKey,
-    displayConfigs,
+    groupRows,
     selectedConfigCategories,
     configSearchInput,
   ]);
 
-  const tableDescription = (row: SystemConfiguration) => getConfigDisplayDescription(row.key, row.description);
+  const tableDescription = (row: SystemConfiguration) =>
+    getConfigDisplayDescription(row.key, row.description || catalogueByKey.get(row.key)?.description);
   const promotionSearch = configSearchInput.trim().toLowerCase();
   const showPromotionGroup =
+    (activeGroup === 'All' || activeGroup === 'Promotions') &&
     (selectedConfigCategories.length === 0 || selectedConfigCategories.includes(DRIVER_PROMOTIONS_CATEGORY)) &&
     (!promotionSearch || DRIVER_PROMOTIONS_CATEGORY.toLowerCase().includes(promotionSearch) ||
       DRIVER_PROMOTIONS_SETTINGS.some(({ key, label, description }) =>
@@ -3177,7 +3147,20 @@ function SettingsConfirmationForAdmin({
         />
       </div>
 
-      {/* <div className="mb-4 flex items-start justify-between gap-4"> */}
+      {activeTab === 'configs' && (
+        <div className={PAGE_TAB_WRAPPER}>
+          <ScrollableTabNav<ConfigGroup | 'All'>
+            ariaLabel="Configuration groups"
+            className={PAGE_TAB_NAV}
+            items={groupTabs}
+            activeValue={activeGroup}
+            onChange={group => {
+              setSelectedGroup(group);
+              setSelectedConfigCategories([]);
+            }}
+          />
+        </div>
+      )}
       <PageHeader
         title="System Configurations"
         subtitle="Manage system-wide settings and pricing rules."
@@ -3196,7 +3179,7 @@ function SettingsConfirmationForAdmin({
               {activeTab === 'configs' ? (
                 <button
                   type="button"
-                  disabled={draftsLocked}
+                  disabled={draftsLocked || configCatalogueLoading || configCatalogueOptions.length === 0}
                   onClick={() => {
                     if (!canChangeDraft()) return;
                     resetConfigForm();
@@ -3271,10 +3254,10 @@ function SettingsConfirmationForAdmin({
               />
               <SearchInputControl
                 wrapperClassName="sm:w-72 lg:w-80"
-                placeholder="Search config names or descriptions..."
+                placeholder="Search key, name or description..."
                 value={configSearchInput}
                 onValueChange={setConfigSearchInput}
-                aria-label="Search configurations by name or description"
+                aria-label="Search configurations by key, name or description"
               />
             </div>
             {/* Confirmations */}
@@ -3373,6 +3356,7 @@ function SettingsConfirmationForAdmin({
           {(() => {
             const normalizedInlineSearch = configSearchInput.trim().toLowerCase();
             const showMapsSection =
+              (activeGroup === 'All' || activeGroup === 'Maps & Tracking') &&
               (selectedConfigCategories.length === 0 ||
                 selectedConfigCategories.includes('Maps')) &&
               (!normalizedInlineSearch ||
@@ -3383,6 +3367,7 @@ function SettingsConfirmationForAdmin({
                   normalizedInlineSearch,
                 ));
             const showChainedSection =
+              (activeGroup === 'All' || activeGroup === 'Dispatch') &&
               (selectedConfigCategories.length === 0 ||
                 selectedConfigCategories.includes('Dispatch')) &&
               (!normalizedInlineSearch ||
@@ -3666,7 +3651,12 @@ function SettingsConfirmationForAdmin({
             );
           })()}
 
-          {configsLoading ? (
+          {catalogueFailed && (
+            <InlineNotice tone="error" className="mb-4">
+              We couldn’t load the full catalogue. Refresh to check for missing settings.
+            </InlineNotice>
+          )}
+          {configsLoading || configCatalogueLoading ? (
             <DataState
               kind="loading"
               label="Loading configurations"
@@ -3677,7 +3667,7 @@ function SettingsConfirmationForAdmin({
               title={
                 configSearchInput.trim()
                   ? `No configurations match "${configSearchInput.trim()}"${selectedConfigCategories.length > 0 ? ` in ${selectedConfigCategories.join(', ')}` : ''}.`
-                  : 'No configurations are persisted in this category.'
+                  : 'No configurations match these filters.'
               }
               action={
                 configSearchInput.trim() ? (
@@ -3713,23 +3703,14 @@ function SettingsConfirmationForAdmin({
                             config.label || catalogueEntry?.label,
                           )}
                         </p>
+                        <div className="mt-1 break-all text-xs text-muted-foreground">{config.key}</div>
                         <p className="mt-1 break-words text-xs font-medium text-muted-foreground">
                           <ConfigValue
                             configKey={config.key}
-                            value={
-                              isDriverPromotionsConfig(config.key) &&
-                              config.isActive &&
-                              !config.pendingOperation
-                                ? config.effectiveValue ?? config.value
-                                : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
-                                    !config.isActive &&
-                                    !isCatalogueConfig(config)
-                                  ? 'Off'
-                                  : config.value
-                            }
+                            value={configTableValue(config)}
                           />
                         </p>
-                        {config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !isCatalogueConfig(config) && config.effectiveValue ? (
+                        {config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.pendingOperation && !isCatalogueConfig(config) && config.effectiveSource !== 'database' && config.effectiveValue ? (
                           <p className="mt-1 text-xs font-medium text-[color:var(--status-info-fg)]">
                             Effective fallback:{' '}
                             <ConfigValue
@@ -3740,15 +3721,7 @@ function SettingsConfirmationForAdmin({
                         ) : null}
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        <StatusPill status={config.isActive ? 'active' : 'pending'}>
-                          {config.isActive
-                            ? 'Database Override'
-                            : isCatalogueConfig(config)
-                              ? 'Default'
-                              : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY
-                                ? 'Inactive'
-                                : `${config.effectiveSource ?? 'Environment'} Fallback`}
-                        </StatusPill>
+                        <ConfigSourceBadge row={config} />
                         {config.pendingOperation ? (
                           <StatusPill status="pending">
                             Pending {config.pendingOperation}
@@ -3851,25 +3824,16 @@ function SettingsConfirmationForAdmin({
                                   config.label || catalogueEntry?.label,
                                 )}
                               </div>
+                              <div className="mt-1 break-all text-xs text-muted-foreground">{config.key}</div>
                             </td>
                             <td className="px-4 py-2 text-xs font-medium text-foreground">
                               <div>
                                 <ConfigValue
                                   configKey={config.key}
-                                  value={
-                                    isDriverPromotionsConfig(config.key) &&
-                                    config.isActive &&
-                                    !config.pendingOperation
-                                      ? config.effectiveValue ?? config.value
-                                      : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
-                                          !config.isActive &&
-                                          !isCatalogueConfig(config)
-                                        ? 'Off'
-                                        : config.value
-                                  }
+                                  value={configTableValue(config)}
                                 />
                               </div>
-                              {config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !isCatalogueConfig(config) && config.effectiveValue ? (
+                              {config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.pendingOperation && !isCatalogueConfig(config) && config.effectiveSource !== 'database' && config.effectiveValue ? (
                                 <div className="mt-1 whitespace-nowrap text-xs font-medium text-[color:var(--status-info-fg)]">
                                   Effective:{' '}
                                   <ConfigValue
@@ -3885,17 +3849,7 @@ function SettingsConfirmationForAdmin({
                             {/* Status pill */}
                             <td className="px-4 py-2 whitespace-nowrap text-xs">
                               <div className="flex items-center gap-2">
-                                <StatusPill
-                                  status={config.isActive ? 'active' : 'pending'}
-                                >
-                                  {config.isActive
-                                    ? 'Database override'
-                                    : isCatalogueConfig(config)
-                                      ? 'Default'
-                                      : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY
-                                        ? 'Inactive'
-                                        : `${config.effectiveSource ?? 'environment'} fallback`}
-                                </StatusPill>
+                                <ConfigSourceBadge row={config} />
                                 {config.pendingOperation ? (
                                   <StatusPill status="pending">
                                     Pending {config.pendingOperation}
@@ -4519,7 +4473,9 @@ function SettingsConfirmationForAdmin({
                 >
                   {editingConfig && isDriverPromotionsConfig(editingConfig.key)
                     ? `Edit ${getConfigDisplayLabel(editingConfig.key, editingConfig.label || selectedCatalogueEntry?.label)}`
-                    : editingConfig ? 'Edit Configuration' : 'Add Configuration'}
+                    : editingConfig && isCatalogueConfig(editingConfig)
+                      ? 'Create Configuration Override'
+                      : editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                 </h3>
                 {configFormError ? (
                   <InlineNotice
@@ -4554,6 +4510,8 @@ function SettingsConfirmationForAdmin({
                             : 'Select a configuration key'
                       }
                       options={configCatalogueOptions}
+                      ariaLabel="Configuration key"
+                      searchPlaceholder="Search key, name or description"
                       onToggle={configKeyMenu.toggleMenu}
                       onSelect={(value) => {
                         const entry = configCatalogue.find(
@@ -4567,14 +4525,14 @@ function SettingsConfirmationForAdmin({
                             key: entry.key,
                             description: entry.description,
                             dataType: entry.dataType,
-                            value: editingConfig ? current.value : entry.defaultValue,
+                            value: catalogueValue(entry),
                           }));
                         }
                         configKeyMenu.closeMenu();
                       }}
                       showDescriptions
                       wrapperClassName="w-full"
-                      menuClassName="max-h-72 overflow-y-auto"
+                      menuClassName="!w-full max-h-72 !overflow-y-auto"
                       disabled={
                         configCatalogueLoading ||
                         configCatalogueOptions.length === 0

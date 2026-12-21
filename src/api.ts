@@ -6421,7 +6421,7 @@ export interface SystemConfiguration {
   dataType: string;
   isActive: boolean;
   effectiveValue?: string;
-  effectiveSource?: 'database' | 'environment' | 'default';
+  effectiveSource?: 'database' | 'environment' | 'default' | 'unavailable';
   label?: string | null;
   category?: string | null;
   campaignManaged?: boolean;
@@ -6443,6 +6443,8 @@ export interface ConfigCatalogueEntry {
   description: string;
   dataType: string;
   defaultValue: string;
+  fallbackSource?: 'environment' | 'default';
+  deploymentValue?: string | null;
   layer: 'db' | 'appsettings';
   category: string;
   campaignManaged?: boolean;
