@@ -279,6 +279,13 @@ const AUTOMATIC_TRIP_LIMITS: Record<
     label: 'Pickup confirmation progress',
     unit: 'percent',
   },
+  'AutomaticTrip:PickupRouteDeviationMeters': {
+    min: 50,
+    max: 100,
+    whole: true,
+    label: 'Automatic pickup route deviation',
+    unit: 'metres',
+  },
   'AutomaticTrip:CountdownSeconds': {
     min: 5,
     max: 45,
