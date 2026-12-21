@@ -1,3 +1,4 @@
+import { EMERGENCY_ORDER_KEY, emergencyOrderQueryKey, validateEmergencyOrder } from '../../utils/showcase-emergency';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
 import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
@@ -227,6 +228,7 @@ const AUTOMATIC_TRIP_FLAG_KEYS = [
   'Features:DriverAutomaticTripTransitionsEnabled',
   'Features:DriverAutomaticTripTransitionsObserveOnly',
 ];
+const PICKUP_ROUTE_DEVIATION_KEY = 'AutomaticTrip:PickupRouteDeviationMeters';
 const AUTOMATIC_TRIP_LIMITS: Record<
   string,
   {
@@ -279,7 +281,7 @@ const AUTOMATIC_TRIP_LIMITS: Record<
     label: 'Pickup confirmation progress',
     unit: 'percent',
   },
-  'AutomaticTrip:PickupRouteDeviationMeters': {
+  [PICKUP_ROUTE_DEVIATION_KEY]: {
     min: 50,
     max: 100,
     whole: true,
@@ -631,11 +633,12 @@ function getConfirmChangesErrorMessage(error: unknown): string {
   return CONFIRM_CHANGES_FALLBACK_ERROR;
 }
 
-function validateConfigValue(
+export function validateConfigValue(
   configKey: string,
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === EMERGENCY_ORDER_KEY) return validateEmergencyOrder(value, dataType);
   if (isDriverPromotionsConfig(configKey)) {
     return validateDriverPromotionsConfig(configKey, value);
   }
@@ -667,6 +670,7 @@ function validateConfigValue(
       !value.trim() ||
       !Number.isFinite(number) ||
       (whole && !Number.isInteger(number)) ||
+      (configKey === PICKUP_ROUTE_DEVIATION_KEY && !/^\+?\d+$/.test(value.trim())) ||
       number < min ||
       number > max
     ) {
@@ -1861,6 +1865,7 @@ function SettingsConfirmationForAdmin({
         setRowsRefresh('failed');
         return;
       }
+      void queryClient.invalidateQueries({ queryKey: emergencyOrderQueryKey });
       queryClient.setQueryData(systemConfigsKey, configsResult.value);
       queryClient.setQueryData(pricingRulesKey, pricingResult.value);
       setRowsRevision(revision);
@@ -2135,7 +2140,9 @@ function SettingsConfirmationForAdmin({
     const validationError = validateConfigValue(configForm.key, configForm.dataType, value);
     if (validationError) {
       if (
+        configForm.key === EMERGENCY_ORDER_KEY ||
         configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
+        configForm.key === PICKUP_ROUTE_DEVIATION_KEY ||
         isDriverPromotionsConfig(configForm.key) ||
         isTrack2ConfigKey(configForm.key)
       ) {
@@ -2153,7 +2160,10 @@ function SettingsConfirmationForAdmin({
       setConfigFormError('This setting changed while the editor was open. Review the latest value before staging again.');
       return;
     }
-    const operation = driverPromotionEdit?.operation ?? (editingConfig ? 'update' : 'create');
+    const createEmergencyOrder = configForm.key === EMERGENCY_ORDER_KEY && editingConfig &&
+      (isCatalogueConfig(editingConfig) || isStagedConfigCreate(editingConfig));
+    const operation = driverPromotionEdit?.operation ??
+      (editingConfig && !createEmergencyOrder ? 'update' : 'create');
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
@@ -2161,7 +2171,8 @@ function SettingsConfirmationForAdmin({
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
-      expectedUpdatedAt: driverPromotionEdit ? driverPromotionEdit.expectedUpdatedAt : editingConfig?.updatedAt,
+      expectedUpdatedAt: createEmergencyOrder ? undefined :
+        driverPromotionEdit ? driverPromotionEdit.expectedUpdatedAt : editingConfig?.updatedAt,
     });
 
     setIsConfigModalOpen(false);
@@ -2405,7 +2416,7 @@ function SettingsConfirmationForAdmin({
     );
 
     for (const entry of remoteConfigCatalogue) {
-      if (!byKey.has(entry.key) && isDriverPromotionsConfig(entry.key)) {
+      if (!byKey.has(entry.key) && (isDriverPromotionsConfig(entry.key) || entry.key === EMERGENCY_ORDER_KEY)) {
         byKey.set(entry.key, {
           id: `catalogue:${entry.key}`,
           key: entry.key,
