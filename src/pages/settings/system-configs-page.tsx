@@ -6,6 +6,7 @@ import { AdminSidePanel } from '../../components/admin-side-panel';
 import { ConfigSwitch, DriverPromotionsSettingsSection, InlineConfigKey } from './driver-promotion-controls';
 import { compareTableValues } from '../../utils/table-sort';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
+import { ServiceStatusSection } from './service-status-section';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -182,7 +183,8 @@ type TabType =
   | 'corporate_billing'
   | 'mobile_money'
   | 'app_version'
-  | 'maps_limits';
+  | 'maps_limits'
+  | 'service_status';
 type ChangelogTarget =
   | { type: 'config'; key: string; title: string }
   | { type: 'pricing'; id: string; title: string };
@@ -1764,6 +1766,7 @@ function SettingsConfirmationForAdmin({
       count: 1,
     },
     { value: 'maps_limits', label: 'Maps Limits + Policy' },
+    { value: 'service_status', label: 'Service Status' },
   ];
 
   const configuredKeys = useMemo(
@@ -4489,6 +4492,8 @@ function SettingsConfirmationForAdmin({
       )}
 
       {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
+
+      {activeTab === 'service_status' && <ServiceStatusSection />}
 
       {isConfigModalOpen && (
         <AdminSidePanel

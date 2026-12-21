@@ -365,6 +365,114 @@ export interface DriverAppVersionPolicyStatus {
   nextReminderUtc?: string | null;
 }
 
+// Service status (ecoridemw.com/status). The admin contract is
+// `api/admin/system-configurations/service-status` (ecoridemw/ecoride#634).
+// `normalizeServiceStatusOverview` in api.ts is the one place that maps the
+// response onto these types.
+
+/** Derived status of a component or of the whole service. */
+export type ServiceStatusLevel =
+  | 'operational'
+  | 'degraded'
+  | 'partial_outage'
+  | 'major_outage'
+  | 'maintenance';
+
+export type ServiceStatusIncidentKind = 'incident' | 'maintenance';
+
+export type ServiceStatusImpact =
+  | 'degraded'
+  | 'partial_outage'
+  | 'major_outage'
+  | 'maintenance';
+
+export type ServiceStatusIncidentState =
+  | 'investigating'
+  | 'identified'
+  | 'monitoring'
+  | 'resolved';
+
+export type ServiceStatusMaintenanceState =
+  | 'scheduled'
+  | 'in_progress'
+  | 'completed';
+
+export type ServiceStatusState =
+  | ServiceStatusIncidentState
+  | ServiceStatusMaintenanceState;
+
+export interface ServiceStatusComponent {
+  /** Stable identifier; never changes once created. */
+  key: string;
+  name: string;
+  description: string;
+  sortOrder: number;
+  isPublic: boolean;
+  status: ServiceStatusLevel;
+}
+
+/** One public timeline entry. */
+export interface ServiceStatusUpdate {
+  id: string;
+  state: ServiceStatusState;
+  message: string;
+  createdAt: string;
+}
+
+export interface ServiceStatusIncident {
+  id: string;
+  title: string;
+  kind: ServiceStatusIncidentKind;
+  impact: ServiceStatusImpact;
+  state: ServiceStatusState;
+  componentKeys: string[];
+  scheduledStart: string | null;
+  scheduledEnd: string | null;
+  startedAt: string | null;
+  resolvedAt: string | null;
+  createdAt: string | null;
+  /** Newest first. */
+  updates: ServiceStatusUpdate[];
+}
+
+export interface AdminServiceStatusOverview {
+  overall: ServiceStatusLevel;
+  components: ServiceStatusComponent[];
+  /** Open incidents and maintenance that is scheduled or in progress. */
+  openIncidents: ServiceStatusIncident[];
+  /** Resolved incidents and completed maintenance from the last 90 days, newest first. */
+  history: ServiceStatusIncident[];
+}
+
+export interface CreateServiceStatusIncidentRequest {
+  title: string;
+  kind: ServiceStatusIncidentKind;
+  impact: ServiceStatusImpact;
+  componentKeys: string[];
+  /** The first public update. */
+  message: string;
+  /** Maintenance only (ISO 8601). */
+  scheduledStart?: string;
+  scheduledEnd?: string;
+}
+
+export interface AddServiceStatusUpdateRequest {
+  state: ServiceStatusState;
+  message: string;
+}
+
+export interface ServiceStatusComponentInput {
+  key: string;
+  name: string;
+  description: string;
+  sortOrder: number;
+  isPublic: boolean;
+}
+
+export interface UpdateServiceStatusComponentsRequest {
+  components: ServiceStatusComponentInput[];
+}
+
 export interface GoogleMapsQuotaLimit {
   defaultLimit?: number | null;
   dimensions?: Record<string, string>;
