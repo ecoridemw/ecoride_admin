@@ -222,112 +222,136 @@ export function ServiceStatusPanels({
     (component) => component.isPublic,
   );
 
+  // Wide screens: the work (open items, report, components) sits on the left
+  // and the reference (status, history) in a sticky column on the right.
+  // Below xl both wrappers use `display: contents`, so `order-*` keeps one
+  // column: status, open items, report, history, components.
   return (
     <div className="space-y-4">
       {notice && <InlineNotice tone="success">✓ {notice}</InlineNotice>}
 
-      <BorderedPageSection
-        title="Current Public Status"
-        right={
-          <a
-            className="text-xs text-primary underline"
-            href={SERVICE_STATUS_PAGE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:items-start">
+        <div className="contents xl:col-start-1 xl:row-start-1 xl:block xl:space-y-4">
+          <BorderedPageSection
+            className="order-2 xl:order-none"
+            title="Open Incidents and Maintenance"
           >
-            Open status page
-          </a>
-        }
-      >
-        <p className="text-xs text-muted-foreground">
-          Derived from open incidents. Services with no open incident show as
-          operational.
-        </p>
-        <StatusPill
-          tone={overall.tone}
-          className="mt-2"
-        >
-          Overall: {overall.label}
-        </StatusPill>
-        <ul className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 xl:grid-cols-4">
-          {publicComponents.map((component) => {
-            const status = SERVICE_STATUS_PRESENTATION[component.status];
-            return (
-              <li
-                key={component.key}
-                className="flex items-center justify-between gap-2 border-b border-border py-2"
-              >
-                <span className="text-foreground">{component.name}</span>
-                <StatusPill tone={status.tone}>{status.label}</StatusPill>
-              </li>
-            );
-          })}
-        </ul>
-      </BorderedPageSection>
-
-      <BorderedPageSection title="Open Incidents and Maintenance">
-        {overview.openIncidents.length === 0 ? (
-          <DataState
-            kind="empty"
-            title="No open incidents or maintenance"
-            description="Report an incident or schedule maintenance below."
-          />
-        ) : (
-          <div className="divide-y divide-border">
-            {overview.openIncidents.map((incident) => (
-              <OpenServiceStatusItem
-                key={incident.id}
-                incident={incident}
-                components={overview.components}
-                onUpdate={onUpdate}
+            {overview.openIncidents.length === 0 ? (
+              <DataState
+                kind="empty"
+                title="No open incidents or maintenance"
+                description="Report an incident or schedule maintenance below."
               />
-            ))}
-          </div>
-        )}
-      </BorderedPageSection>
+            ) : (
+              <div className="divide-y divide-border">
+                {overview.openIncidents.map((incident) => (
+                  <OpenServiceStatusItem
+                    key={incident.id}
+                    incident={incident}
+                    components={overview.components}
+                    onUpdate={onUpdate}
+                  />
+                ))}
+              </div>
+            )}
+          </BorderedPageSection>
 
-      <BorderedPageSection title="Report">
-        <ServiceStatusReportPanel
-          components={overview.components}
-          onReport={onReport}
-        />
-      </BorderedPageSection>
+          <BorderedPageSection
+            className="order-3 xl:order-none"
+            title="Report"
+          >
+            <ServiceStatusReportPanel
+              components={overview.components}
+              onReport={onReport}
+            />
+          </BorderedPageSection>
+          {canEditComponents && (
+            <BorderedPageSection
+              className="order-5 xl:order-none"
+              title="Components"
+            >
+              <ServiceStatusComponentsEditor
+                components={overview.components}
+                onSave={onSaveComponents}
+              />
+            </BorderedPageSection>
+          )}
+        </div>
 
-      <BorderedPageSection title="History (90 days)">
-        {overview.history.length === 0 ? (
-          <DataState
-            kind="empty"
-            title="No incidents in the last 90 days"
-          />
-        ) : (
-          <ul className="divide-y divide-border text-xs">
-            {overview.history.map((incident) => {
-              const impact = SERVICE_STATUS_PRESENTATION[incident.impact];
-              return (
-                <li
-                  key={incident.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                >
-                  <span className="text-foreground">{incident.title}</span>
-                  <span className="flex items-center gap-2 text-muted-foreground">
-                    {serviceStatusWindow(incident)}
-                    <StatusPill tone={impact.tone}>{impact.label}</StatusPill>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </BorderedPageSection>
+        <aside className="contents xl:sticky xl:top-4 xl:col-start-2 xl:row-start-1 xl:block xl:space-y-4">
+          <BorderedPageSection
+            className="order-1 xl:order-none"
+            title="Current Public Status"
+            right={
+              <a
+                className="text-xs text-primary underline"
+                href={SERVICE_STATUS_PAGE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open status page
+              </a>
+            }
+          >
+            <p className="text-xs text-muted-foreground">
+              Derived from open incidents. Services with no open incident show
+              as operational.
+            </p>
+            <StatusPill
+              tone={overall.tone}
+              className="mt-2"
+            >
+              Overall: {overall.label}
+            </StatusPill>
+            <ul className="mt-3 grid grid-cols-1 gap-x-4 text-xs sm:grid-cols-2 xl:grid-cols-1">
+              {publicComponents.map((component) => {
+                const status = SERVICE_STATUS_PRESENTATION[component.status];
+                return (
+                  <li
+                    key={component.key}
+                    className="flex items-center justify-between gap-2 border-b border-border py-2"
+                  >
+                    <span className="text-foreground">{component.name}</span>
+                    <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                  </li>
+                );
+              })}
+            </ul>
+          </BorderedPageSection>
 
-      {canEditComponents && (
-        <BorderedPageSection title="Components">
-          <ServiceStatusComponentsEditor
-            components={overview.components}
-            onSave={onSaveComponents}
-          />
-        </BorderedPageSection>
-      )}
+          <BorderedPageSection
+            className="order-4 xl:order-none"
+            title="History (90 days)"
+          >
+            {overview.history.length === 0 ? (
+              <DataState
+                kind="empty"
+                title="No incidents in the last 90 days"
+              />
+            ) : (
+              <ul className="divide-y divide-border text-xs">
+                {overview.history.map((incident) => {
+                  const impact = SERVICE_STATUS_PRESENTATION[incident.impact];
+                  return (
+                    <li
+                      key={incident.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    >
+                      <span className="text-foreground">{incident.title}</span>
+                      <span className="flex items-center gap-2 text-muted-foreground">
+                        {serviceStatusWindow(incident)}
+                        <StatusPill tone={impact.tone}>
+                          {impact.label}
+                        </StatusPill>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </BorderedPageSection>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -386,84 +410,90 @@ function OpenServiceStatusItem({
         {serviceStatusComponentNames(incident.componentKeys, components)}
         {timeWindow ? ` · ${timeWindow}` : ''}
       </p>
-      {incident.updates.length > 0 && (
-        <ol className="mt-3 space-y-3 border-l border-border pl-4">
-          {incident.updates.map((update) => (
-            <li
-              key={update.id}
-              className="text-xs"
-            >
-              <p className="font-medium text-foreground">
-                {SERVICE_STATUS_STATE_LABELS[update.state]}{' '}
-                <span className="text-muted-foreground">
-                  · {formatDate(update.createdAt)}
-                </span>
-              </p>
-              <p className="mt-0.5 text-muted-foreground">{update.message}</p>
-            </li>
-          ))}
-        </ol>
-      )}
-      <div className="mt-3 space-y-2 text-xs">
-        <label
-          htmlFor={messageId}
-          className={`mb-1 ${FORM_LABEL_CLASS}`}
+      <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
+        {incident.updates.length > 0 && (
+          <ol className="mt-3 space-y-3 border-l border-border pl-4">
+            {incident.updates.map((update) => (
+              <li
+                key={update.id}
+                className="text-xs"
+              >
+                <p className="font-medium text-foreground">
+                  {SERVICE_STATUS_STATE_LABELS[update.state]}{' '}
+                  <span className="text-muted-foreground">
+                    · {formatDate(update.createdAt)}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-muted-foreground">{update.message}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div
+          className={`mt-3 space-y-2 text-xs ${
+            incident.updates.length > 0 ? '' : 'lg:col-span-2'
+          }`}
         >
-          Add Public Update
-        </label>
-        <ClickableSelectorTab<ServiceStatusState>
-          items={serviceStatusStateOptions(incident.kind)}
-          activeValue={state}
-          onChange={setState}
-          ariaLabel={maintenance ? 'Maintenance state' : 'Incident state'}
-        />
-        <TextAreaControl
-          id={messageId}
-          rows={3}
-          className="input w-full text-xs"
-          value={message}
-          onChange={(event) => setMessage(event.target.value)}
-          placeholder="Say what changed and what people can do."
-        />
-        {fieldError ? (
-          <p
-            role="alert"
-            className={`mt-1 ${ERROR_CLASS}`}
+          <label
+            htmlFor={messageId}
+            className={`mb-1 ${FORM_LABEL_CLASS}`}
           >
-            {fieldError}
-          </p>
-        ) : (
-          <span className={HINT_CLASS}>
-            Shown publicly with the time you publish it.
-          </span>
-        )}
-        {actionError && (
-          <p
-            role="alert"
-            className={ERROR_CLASS}
-          >
-            {actionError}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy}
-            onClick={() =>
-              void submit(closingServiceStatusState(incident.kind))
-            }
-          >
-            {maintenance ? 'Complete Maintenance' : 'Resolve Incident'}
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={busy}
-            onClick={() => void submit(state)}
-          >
-            {busy ? 'Publishing...' : 'Publish Update'}
-          </button>
+            Add Public Update
+          </label>
+          <ClickableSelectorTab<ServiceStatusState>
+            items={serviceStatusStateOptions(incident.kind)}
+            activeValue={state}
+            onChange={setState}
+            ariaLabel={maintenance ? 'Maintenance state' : 'Incident state'}
+          />
+          <TextAreaControl
+            id={messageId}
+            rows={3}
+            className="input w-full text-xs"
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            placeholder="Say what changed and what people can do."
+          />
+          {fieldError ? (
+            <p
+              role="alert"
+              className={`mt-1 ${ERROR_CLASS}`}
+            >
+              {fieldError}
+            </p>
+          ) : (
+            <span className={HINT_CLASS}>
+              Shown publicly with the time you publish it.
+            </span>
+          )}
+          {actionError && (
+            <p
+              role="alert"
+              className={ERROR_CLASS}
+            >
+              {actionError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={busy}
+              onClick={() =>
+                void submit(closingServiceStatusState(incident.kind))
+              }
+            >
+              {maintenance ? 'Complete Maintenance' : 'Resolve Incident'}
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={busy}
+              onClick={() => void submit(state)}
+            >
+              {busy ? 'Publishing...' : 'Publish Update'}
+            </button>
+          </div>
         </div>
       </div>
     </article>
