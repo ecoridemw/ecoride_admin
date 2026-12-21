@@ -1,3 +1,4 @@
+import { validEmergencyOrder } from './utils/showcase-emergency';
 import { combineCorporateCsv } from './utils/corporate-csv';
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
 import type { CorporateAccountHealthResponse, DeviceIdentity } from './types';
@@ -73,6 +74,8 @@ import type {
   UpdateDriverRequest,
   VehicleRequest,
   Vehicle,
+  VehicleActivityPage,
+  VehicleRegisterItem,
   VehicleActivity,
   ListDriversQuery,
   ListRidersQuery,
@@ -3010,6 +3013,29 @@ export async function activateVehicle(vehicleId: string): Promise<Vehicle> {
   return response.data;
 }
 
+export type VehicleRegisterQuery = {
+  page: number;
+  pageSize: number;
+  search: string;
+  status: 'active' | 'inactive' | 'all';
+  sharing: 'shared' | 'private' | 'fleet' | 'all';
+  sortBy: 'licensePlate' | 'createdAt' | 'updatedAt';
+  sortDirection: 'asc' | 'desc';
+};
+
+type VehicleRegisterPage = VehicleActivityPage<VehicleRegisterItem> & {
+  sharedCount: number;
+};
+
+export async function getVehicleRegister(
+  params: VehicleRegisterQuery,
+): Promise<VehicleRegisterPage> {
+  const response = await api.get<VehicleRegisterPage>('/admin/vehicles', {
+    params,
+  });
+  return response.data;
+}
+
 export async function getVehicleActivity(
   vehicleId: string,
   params: {
@@ -4651,6 +4677,17 @@ export async function getPromoStats(
   return response.data;
 }
 
+export async function getShowcaseEmergencyOrder(signal?: AbortSignal) {
+  const { data } = await api.get<{ showcaseEmergencyDisplayOrder?: number }>(
+    '/config/client', { signal },
+  );
+  const order = data?.showcaseEmergencyDisplayOrder;
+  if (!validEmergencyOrder(order)) {
+    throw new UserFacingError('Emergency order is unavailable.');
+  }
+  return order;
+}
+
 export async function getMarketingShowcases(
   includeInactive = true,
 ): Promise<MarketingShowcaseCard[]> {
@@ -4692,7 +4729,7 @@ export async function createMarketingShowcase(
 }
 export async function updateMarketingShowcase(
   id: string,
-  data: SaveMarketingShowcaseRequest,
+  data: SaveMarketingShowcaseRequest & { specialCase?: boolean },
 ): Promise<MarketingShowcaseCard> {
   try {
     return (
@@ -4704,6 +4741,17 @@ export async function updateMarketingShowcase(
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
+    if (axios.isAxiosError(error) && error.response?.status === 409 &&
+        error.response.data?.code === 'showcase_emergency_conflict') {
+      const name = error.response.data.existingCardName;
+      const holder = typeof name === 'string' && name.trim()
+        ? name.trim()
+        : 'Another showcase';
+      throw new UserFacingError(
+        `${holder} already has emergency priority. Remove its priority before choosing another showcase.`,
+        409,
+      );
+    }
     if (axios.isAxiosError(error) && error.response?.status === 404)
       throw new UserFacingError(
         'This showcase no longer exists. Refresh the page and try again.',
@@ -4846,6 +4894,7 @@ type VehicleRequestsListResponse = {
     year?: number | null;
     color?: string | null;
     licensePlate?: string | null;
+    licensePlateColor?: string | null;
     vehicleType?: string | null;
     capacity?: number | null;
     notes?: string | null;
@@ -4870,7 +4919,7 @@ type VehicleRequestsListResponse = {
   totalPages: number;
 };
 
-function mapVehicleRequestToUi(
+export function mapVehicleRequestToUi(
   request: VehicleRequestsListResponse['requests'][number],
 ): DriverVehicleRequest {
   return {
@@ -4888,6 +4937,7 @@ function mapVehicleRequestToUi(
     year: request.year ?? undefined,
     color: request.color ?? undefined,
     licensePlate: request.licensePlate ?? undefined,
+    licensePlateColor: request.licensePlateColor,
     vehicleType: request.vehicleType ?? undefined,
     capacity: request.capacity ?? undefined,
     notes: request.notes ?? undefined,
@@ -6962,7 +7012,16 @@ export async function getSystemConfigurations(
 export type DriverPromotionKind = 'shortRidesChampion' | 'mostRides';
 export type DriverPromotionStatus = 'draft' | 'scheduled' | 'active' | 'ended' | 'paused';
 
+export type DriverPromotionAwardCadence = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+interface DriverPromotionAwardTerms {
+  awardCadence?: DriverPromotionAwardCadence | null;
+  awardDay?: number | null;
+  awardMonth?: number | null;
+}
+
 export interface DriverPromotionDefinition {
+  awardCadenceEnabled?: boolean;
   kind: string;
   multipleWinnersEnabled?: boolean;
   displayName: string;
@@ -7037,7 +7096,10 @@ export async function getDriverPromotionDefinitions(
   return response.data;
 }
 
-export interface DriverPromotionCampaign {
+export interface DriverPromotionCampaign extends DriverPromotionAwardTerms {
+  awardCount?: number | null;
+  firstSettlementLocal?: string | null;
+  lastSettlementLocal?: string | null;
   campaignId: string;
   winnerCount?: number;
   kind: DriverPromotionKind;
@@ -7067,7 +7129,7 @@ export interface DriverPromotionCampaign {
   reportAcceptanceMinutes?: number | null;
 }
 
-export interface DriverPromotionDraft {
+export interface DriverPromotionDraft extends DriverPromotionAwardTerms {
   campaignId: string;
   winnerCount?: number;
   title: string;
@@ -7093,6 +7155,7 @@ export interface DriverPromotionDraft {
 export type DriverPromotionSafetyAction = 'stop' | 'hold';
 
 export interface DriverPromotionPreview {
+  awardCount?: number | null;
   configChanges: PendingSystemConfigurationChange[];
   validationError: string | null;
   maximumLiabilityMwk: number | null;

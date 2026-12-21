@@ -1,3 +1,4 @@
+import { EMERGENCY_ORDER_KEY, emergencyOrderQueryKey, validateEmergencyOrder } from '../../utils/showcase-emergency';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
 import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
@@ -90,6 +91,9 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
 import {
   DRIVER_PROMOTION_AUDIT_QUERY_KEY,
+  awardScheduleLabel,
+  awardSettlementLabel,
+  supportsAwardCadence,
   finishDriverPromotionAttempt,
   hasDriverPromotionAttempt,
   rememberDriverPromotionAttempt,
@@ -626,6 +630,7 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === EMERGENCY_ORDER_KEY) return validateEmergencyOrder(value, dataType);
   if (isDriverPromotionsConfig(configKey)) {
     return validateDriverPromotionsConfig(configKey, value);
   }
@@ -1687,6 +1692,8 @@ function SettingsConfirmationForAdmin({
     promotionDefinitionsQuery.isFetching || promotionDefinitionsQuery.isError ||
     !reviewDefinition?.managementAvailable ||
     reviewDefinition.currentRevisionId !== driverPromotionReview.expectedRevisionId ||
+    (!requestedSafetyAction && driverPromotionReview.draft.awardCadence != null &&
+      driverPromotionReview.draft.awardCadence !== 'daily' && !supportsAwardCadence(reviewDefinition)) ||
     ((requestedSafetyAction === 'stop' || requestedSafetyAction === 'hold') &&
       !reviewDefinition.actions.includes(requestedSafetyAction))
   ));
@@ -1849,6 +1856,7 @@ function SettingsConfirmationForAdmin({
         setRowsRefresh('failed');
         return;
       }
+      void queryClient.invalidateQueries({ queryKey: emergencyOrderQueryKey });
       queryClient.setQueryData(systemConfigsKey, configsResult.value);
       queryClient.setQueryData(pricingRulesKey, pricingResult.value);
       setRowsRevision(revision);
@@ -2123,6 +2131,7 @@ function SettingsConfirmationForAdmin({
     const validationError = validateConfigValue(configForm.key, configForm.dataType, value);
     if (validationError) {
       if (
+        configForm.key === EMERGENCY_ORDER_KEY ||
         configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
         isDriverPromotionsConfig(configForm.key) ||
         isTrack2ConfigKey(configForm.key)
@@ -2141,7 +2150,10 @@ function SettingsConfirmationForAdmin({
       setConfigFormError('This setting changed while the editor was open. Review the latest value before staging again.');
       return;
     }
-    const operation = driverPromotionEdit?.operation ?? (editingConfig ? 'update' : 'create');
+    const createEmergencyOrder = configForm.key === EMERGENCY_ORDER_KEY && editingConfig &&
+      (isCatalogueConfig(editingConfig) || isStagedConfigCreate(editingConfig));
+    const operation = driverPromotionEdit?.operation ??
+      (editingConfig && !createEmergencyOrder ? 'update' : 'create');
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
@@ -2149,7 +2161,8 @@ function SettingsConfirmationForAdmin({
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
-      expectedUpdatedAt: driverPromotionEdit ? driverPromotionEdit.expectedUpdatedAt : editingConfig?.updatedAt,
+      expectedUpdatedAt: createEmergencyOrder ? undefined :
+        driverPromotionEdit ? driverPromotionEdit.expectedUpdatedAt : editingConfig?.updatedAt,
     });
 
     setIsConfigModalOpen(false);
@@ -2393,7 +2406,7 @@ function SettingsConfirmationForAdmin({
     );
 
     for (const entry of remoteConfigCatalogue) {
-      if (!byKey.has(entry.key) && isDriverPromotionsConfig(entry.key)) {
+      if (!byKey.has(entry.key) && (isDriverPromotionsConfig(entry.key) || entry.key === EMERGENCY_ORDER_KEY)) {
         byKey.set(entry.key, {
           id: `catalogue:${entry.key}`,
           key: entry.key,
@@ -3080,6 +3093,14 @@ function SettingsConfirmationForAdmin({
                   <>Admission {driverPromotionReview.draft.enabled ? 'enabled' : 'disabled'} · Settlement {driverPromotionReview.draft.pauseSettlement ? 'paused' : 'scheduled'}</>
                 )}
             </p>
+            {!requestedSafetyAction && (
+              <p className="text-xs text-muted-foreground">
+                {awardScheduleLabel(driverPromotionReview.draft)}
+                {driverPromotionReview.preview.awardCount != null && (
+                  <> · {driverPromotionReview.preview.awardCount} award {driverPromotionReview.preview.awardCount === 1 ? 'period' : 'periods'}</>
+                )}
+              </p>
+            )}
             {driverPromotionReview.preview.maximumLiabilityMwk != null && (
               <p className="text-xs text-muted-foreground">
                 Maximum campaign spend {formatMoney(driverPromotionReview.preview.maximumLiabilityMwk)}
@@ -3094,9 +3115,9 @@ function SettingsConfirmationForAdmin({
             )}
             {driverPromotionReview.preview.firstSettlementLocal && (
               <p className="text-xs text-muted-foreground">
-                Settlement (CAT) {driverPromotionReview.preview.firstSettlementLocal}
-                {driverPromotionReview.preview.lastSettlementLocal !== driverPromotionReview.preview.firstSettlementLocal
-                  ? ` to ${driverPromotionReview.preview.lastSettlementLocal}`
+                Settlement (CAT) {awardSettlementLabel(driverPromotionReview.preview.firstSettlementLocal)}
+                {driverPromotionReview.preview.lastSettlementLocal && driverPromotionReview.preview.lastSettlementLocal !== driverPromotionReview.preview.firstSettlementLocal
+                  ? ` to ${awardSettlementLabel(driverPromotionReview.preview.lastSettlementLocal)}`
                   : ''}
               </p>
             )}

@@ -1,4 +1,6 @@
+import { emergencyOrderQueryKey } from '../../utils/showcase-emergency';
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { ConfigSwitch } from '../settings/driver-promotion-controls';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -24,6 +26,7 @@ import {
   getMarketingColorOptions,
   getMarketingRouteOptions,
   getMarketingShowcases,
+  getShowcaseEmergencyOrder,
   getMarketingShowcaseMetrics,
   removeMarketingShowcaseImage,
   updateMarketingShowcase,
@@ -90,6 +93,7 @@ const defaults: SaveMarketingShowcaseRequest = {
   backgroundEndColor: 'infoBlueDark',
   textColor: 'white',
   displayOrder: 0,
+  isEmergency: false,
   isActive: false,
   audienceMode: 'allRiders',
   audienceCompanyIds: [],
@@ -109,6 +113,7 @@ function hasMarketingShowcaseDraftContent(
   form: SaveMarketingShowcaseRequest,
 ): boolean {
   return Boolean(
+    form.isEmergency ||
     (form.heroText && form.heroText !== defaults.heroText) ||
     (form.supportingText && form.supportingText !== defaults.supportingText) ||
     form.badgeText?.trim() ||
@@ -370,6 +375,7 @@ function toRequest(card: MarketingShowcaseCard): SaveMarketingShowcaseRequest {
     textColor: card.textColorToken ?? card.textColor,
     action: card.action,
     displayOrder: card.displayOrder,
+    isEmergency: card.isEmergency ?? false,
     startsAt: card.startsAt,
     endsAt: card.endsAt,
     isActive: card.isActive,
@@ -475,6 +481,20 @@ export default function MarketingShowcasesPage() {
     null,
   );
   const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
+  const emergencyOrder = useQuery({
+    queryKey: emergencyOrderQueryKey,
+    queryFn: ({ signal }) => getShowcaseEmergencyOrder(signal),
+    enabled: !!editing && !!form.isEmergency,
+    staleTime: 0,
+  });
+  const holder = cards.find((card) =>
+    card.isActive && card.isEmergency &&
+    (editing === 'new' || card.id !== editing?.id),
+  );
+  const conflict = form.isActive && holder
+    ? `${holder.heroText} already has emergency priority. Remove its priority before choosing another showcase.`
+    : '';
+  const [specialCase, setSpecialCase] = useState(false);
   const [draftStatus, setDraftStatus] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imageDetails, setImageDetails] =
@@ -535,6 +555,7 @@ export default function MarketingShowcasesPage() {
   };
 
   const clearDraft = () => {
+    setSpecialCase(false);
     removeCreateMarketingShowcaseDraft();
     setForm(defaults);
     clearSelectedImage();
@@ -566,17 +587,23 @@ export default function MarketingShowcasesPage() {
           );
         }
       }
+      if (form.isEmergency && conflict) throw new UserFacingError(conflict, 409);
       const requestedActive = form.isActive;
+      const publication = {
+        ...form,
+        isActive: requestedActive,
+        specialCase: requestedActive && lowContrast && specialCase,
+      };
       let card =
         editing === 'new'
           ? await createMarketingShowcase({
               ...form,
               isActive: false,
             })
-          : await updateMarketingShowcase(editing!.id, {
-              ...form,
-              isActive: image ? false : requestedActive,
-            });
+          : await updateMarketingShowcase(
+              editing!.id,
+              image || removeImage ? { ...form, isActive: false } : publication,
+            );
 
       if (removeImage && editing !== 'new') {
         await removeMarketingShowcaseImage(card.id);
@@ -585,10 +612,19 @@ export default function MarketingShowcasesPage() {
         card = await uploadMarketingShowcaseImage(card.id, image);
       }
       if (requestedActive && !card.isActive) {
-        card = await updateMarketingShowcase(card.id, {
-          ...form,
-          isActive: true,
-        });
+        try {
+          card = await updateMarketingShowcase(card.id, publication);
+        } catch (reason) {
+          // The inactive card and any uploaded image already exist. Retry by ID.
+          if (editing === 'new') removeCreateMarketingShowcaseDraft();
+          setEditing(card);
+          setImage(null);
+          setImageDetails(null);
+          setRemoveImage(false);
+          if (imageInputRef.current) imageInputRef.current.value = '';
+          refresh();
+          throw reason;
+        }
       }
       return card;
     },
@@ -606,8 +642,10 @@ export default function MarketingShowcasesPage() {
       if (imageInputRef.current) imageInputRef.current.value = '';
       setError('');
     },
-    onError: (reason) =>
-      setError(getUserFacingError(reason, 'Unable to save showcase')),
+    onError: (reason) => {
+      if (reason instanceof UserFacingError && reason.status === 409) refresh();
+      setError(getUserFacingError(reason, 'Unable to save showcase'));
+    },
   });
 
   const deactivate = useMutation({
@@ -634,6 +672,7 @@ export default function MarketingShowcasesPage() {
   };
 
   const openModal = (card?: MarketingShowcaseCard) => {
+    setSpecialCase(false);
     if (card) {
       setEditing(card);
       setForm(toRequest(card));
@@ -732,7 +771,10 @@ export default function MarketingShowcasesPage() {
     ),
   );
   const imagePresent = Boolean(previewUrl && !removeImage);
-  const canPublish = imagePresent || contrast >= 4.5;
+  const lowContrast = !imagePresent && contrast < 4.5;
+  useEffect(() => {
+    if (!lowContrast) setSpecialCase(false);
+  }, [lowContrast]);
 
   const field = (
     label: string,
@@ -1658,9 +1700,9 @@ export default function MarketingShowcasesPage() {
               className="flex-1"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
-                if (form.isActive && !canPublish) {
+                if (form.isActive && lowContrast && !specialCase) {
                   setError(
-                    'Text contrast must be at least 4.5:1 for a colour-only card.',
+                    'Increase text contrast to 4.5:1 or turn on Special case to publish.',
                   );
                   return;
                 }
@@ -1850,6 +1892,25 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
                     </div>
+                    {lowContrast && (
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        <div>
+                          <p className={FORM_LABEL_CLASS}>Special case</p>
+                          <p className="text-xs text-muted-foreground">
+                            Allow contrast below 4.5:1 for this save only.
+                          </p>
+                        </div>
+                        <ConfigSwitch
+                          label="Special case"
+                          checked={specialCase}
+                          disabled={save.isPending}
+                          onClick={() => {
+                            setSpecialCase(!specialCase);
+                            setError('');
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Section 3: Sponsor & Audience */}
@@ -2038,6 +2099,32 @@ export default function MarketingShowcasesPage() {
                       {field('Display Order', 'displayOrder', {
                         type: 'number',
                       })}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <div>
+                        <p className={FORM_LABEL_CLASS}>Emergency showcase</p>
+                        <p className="text-xs text-muted-foreground">
+                          {conflict || (form.isEmergency
+                            ? 'Shown first, before verification and the wallet. Switch off to use Display Order again.'
+                            : 'Show this card before the Rider wallet.')}
+                        </p>
+                        {form.isEmergency && (
+                          <p className={FORM_LABEL_CLASS}>
+                            Emergency order number: {emergencyOrder.isError
+                              ? 'Unavailable'
+                              : emergencyOrder.data ?? 'Loading…'}
+                          </p>
+                        )}
+                      </div>
+                      <ConfigSwitch
+                        label="Emergency showcase"
+                        checked={!!form.isEmergency}
+                        disabled={save.isPending || (!!conflict && !form.isEmergency)}
+                        onClick={() => {
+                          setForm({ ...form, isEmergency: !form.isEmergency });
+                          setError('');
+                        }}
+                      />
                     </div>
                   </div>
 
@@ -2279,12 +2366,10 @@ export default function MarketingShowcasesPage() {
                         type="checkbox"
                         className="rounded border-border text-primary focus:ring-primary/30"
                         checked={form.isActive}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            isActive: event.target.checked,
-                          })
-                        }
+                        onChange={(event) => {
+                          setError('');
+                          setForm({ ...form, isActive: event.target.checked });
+                        }}
                       />
                       Publish card active after saving
                     </label>
@@ -2366,7 +2451,7 @@ export default function MarketingShowcasesPage() {
                       </span>
                       <strong
                         className={
-                          !imagePresent && contrast < 4.5
+                          lowContrast
                             ? 'text-destructive font-medium'
                             : 'text-foreground'
                         }
@@ -2374,10 +2459,12 @@ export default function MarketingShowcasesPage() {
                         {contrast.toFixed(2)}:1
                       </strong>
                     </div>
-                    {!imagePresent && contrast < 4.5 && (
+                    {lowContrast && (
                       <p className="text-xs text-destructive">
-                        Publishing blocked: Contrast is below minimum W3C 4.5:1
-                        ratio for text readability.
+                        Contrast below 4.5:1 may make this text hard to read.{' '}
+                        {specialCase
+                          ? 'Special case allows publishing for this save only.'
+                          : 'Increase contrast or turn on Special case to publish.'}
                       </p>
                     )}
                     <p className="text-xs text-muted-foreground">

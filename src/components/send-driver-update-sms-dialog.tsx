@@ -1,3 +1,4 @@
+import { ContactPhone } from './active-contact-details';
 import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
@@ -419,7 +420,7 @@ export function SendDriverUpdateSmsDialog({
                 className="input w-full text-xs"
                 aria-label="Driver phone number"
               >
-                {phoneNumber || 'No phone number on file'}
+                <ContactPhone phone={phoneNumber} fallbackText="No phone number on file" />
               </div>
             )}
           </div>

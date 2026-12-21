@@ -1,3 +1,4 @@
+import { ContactPhone } from '../../components/active-contact-details';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import {
@@ -413,9 +414,9 @@ export default function GrantAdminPage() {
               <p>
                 Consumer match:{' '}
                 {preview.linkedConsumerName || 'Existing consumer account'}
-                {preview.linkedConsumerPhone
-                  ? ` · ${preview.linkedConsumerPhone}`
-                  : ''}
+                {preview.linkedConsumerPhone && (
+                  <> · <ContactPhone phone={preview.linkedConsumerPhone} /></>
+                )}
                 {preview.linkedConsumerRoles?.length
                   ? ` · Roles: ${preview.linkedConsumerRoles.join(', ')}`
                   : ''}

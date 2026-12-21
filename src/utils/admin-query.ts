@@ -106,6 +106,8 @@ export const adminQueryKeys = {
     pendingRequestsCount: ['corporateDriverRequestsCount', 'pending'] as const,
   },
   vehicles: {
+    register: ['vehicleRegister'] as const,
+    registerPage: (params: unknown) => ['vehicleRegister', params] as const,
     activity: (id: string) => ['vehicleActivity', id] as const,
     activityPage: (id: string, pages: unknown) =>
       ['vehicleActivity', id, pages] as const,
@@ -144,6 +146,11 @@ export const adminQueryKeys = {
     mapsLimits: ['googleMapsLimits'] as const,
     resendUsage: ['resendUsage'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
+  },
+  vehicleShares: {
+    all: ['vehicleShareReviews'] as const,
+    list: (actorId: string | undefined, params: unknown) =>
+      ['vehicleShareReviews', actorId, params] as const,
   },
   approvalAssignments: {
     all: ['approvalAssignments'] as const,

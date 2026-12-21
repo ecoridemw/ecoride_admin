@@ -1,4 +1,5 @@
 import { filterCombinations, unionPage } from '../../utils/filter-union';
+import { ActiveContactDetails } from '../../components/active-contact-details';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { DriverLeaderboard } from '../../components/driver-leaderboard';
@@ -25,7 +26,6 @@ import {
 } from '../../api';
 import {
   BorderedPageSection,
-  ContactCell,
   DataPagination,
   DataState,
   InlineNotice,
@@ -1079,7 +1079,7 @@ export default function DriversPage() {
                         >
                           {driver.fullName}
                         </Link>
-                        <ContactCell
+                        <ActiveContactDetails
                           email={driver.email}
                           phone={driver.phone}
                           primaryClassName="break-all admin-text-caption"
@@ -1360,7 +1360,7 @@ export default function DriversPage() {
                                 >
                                   {driver.fullName}
                                 </Link>
-                                <ContactCell
+                                <ActiveContactDetails
                                   email={driver.email}
                                   phone={driver.phone}
                                   primaryClassName="truncate text-xs text-muted-foreground"

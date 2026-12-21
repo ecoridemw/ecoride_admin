@@ -19,6 +19,7 @@ import {
   DataState,
   DateInputField,
   InlineNotice,
+  SelectorMenu,
 } from '../../components';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import {
@@ -30,9 +31,14 @@ import {
   PANEL_BOTTOM_STYLE,
   SUBTITLE_STYLE_2,
 } from '../../components/shared-classes-2';
+import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { changeAwardCadence, driverPromotionSchedule } from '../../utils/driver-promotion-schedule';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import {
   DRIVER_PROMOTION_AUDIT_QUERY_KEY,
+  awardCadenceOptions,
+  awardScheduleLabel,
+  awardSettlementLabel,
   changeDriverPromotionKind,
   canSetUpDriverPromotion,
   driverPromotionEditorFields,
@@ -150,9 +156,16 @@ export default function DriverPromotionEditor({
   const extraFields = driverPromotionEditorFields(definition);
   const hasWinnerCount = definition?.fields.some(({ name, dataType }) =>
     name === 'winnerCount' && dataType === 'int') ?? false;
-  const winnerCount = Number(form.winnerCount);
+  const cadenceMenu = useDropdownMenu();
+  const cadenceEnabled = extraFields.has('awardCadence');
+  const cadence = awardCadenceOptions.find(({ value }) => value === form.awardCadence);
+  const schedule = driverPromotionSchedule(form);
+  const winnerCount = hasWinnerCount ? Number(form.winnerCount) : 1;
   const prizePerWinner = Number(form.rewardAmount);
-  const maximumDailyPayout = winnerCount * prizePerWinner;
+  const maximumPayout = Number.isSafeInteger(winnerCount) && winnerCount > 0 &&
+    Number.isSafeInteger(prizePerWinner) && prizePerWinner > 0
+    ? BigInt(winnerCount) * BigInt(prizePerWinner) : null;
+  const period = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' }[form.awardCadence];
   const kindOptions = definitions
     .filter(
       ({ kind }) =>
@@ -480,6 +493,24 @@ export default function DriverPromotionEditor({
       {fieldError(key)}
     </Field>
   );
+  const awardNumber = (key: 'awardDay' | 'awardMonth', label: string, max: number, hint: string) => (
+    <Field label={label} id={fieldProps(key).id}>
+      <InputControl
+        {...fieldProps(key)}
+        type="number"
+        value={form[key]}
+        onChange={(event) => change(key, event.target.value)}
+        className="input-promotion"
+        placeholder="4"
+        min="1"
+        max={max}
+        required
+        disabled={!cadenceEnabled}
+      />
+      <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>
+      {fieldError(key)}
+    </Field>
+  );
   const dateField = (
     label: string,
     key: 'startsOn' | 'endsOn' | 'cutoffLocalTime' | 'paymentLocalTime',
@@ -633,6 +664,42 @@ export default function DriverPromotionEditor({
                 {dateField('Start date', 'startsOn', 'date')}
                 {dateField('End date', 'endsOn', 'date')}
               </div>
+              {(cadenceEnabled || form.awardCadence !== 'daily') && (
+                <div className={twoColumns}>
+                  <Field label="Award cadence">
+                    <SelectorMenu
+                      ariaLabel="Award cadence"
+                      menuRef={cadenceMenu.menuRef}
+                      isOpen={cadenceMenu.isOpen}
+                      selectedLabel={cadence?.label ?? 'Schedule unavailable'}
+                      options={awardCadenceOptions}
+                      disabled={!cadenceEnabled}
+                      onToggle={cadenceMenu.toggleMenu}
+                      onSelect={(value) => {
+                        const option = awardCadenceOptions.find((item) => item.value === value);
+                        if (option) {
+                          setForm((previous) => changeAwardCadence(previous, option.value));
+                          setFieldErrors({});
+                          setNotice('');
+                        }
+                        cadenceMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full"
+                    />
+                    {fieldError('awardCadence')}
+                  </Field>
+                  {form.awardCadence === 'weekly' &&
+                    awardNumber('awardDay', 'Award day (1–7)', 7, '1=Mon, 4=Thu, 7=Sun')}
+                  {form.awardCadence === 'monthly' &&
+                    awardNumber('awardDay', 'Award day (1–31)', 31, 'Shorter months use the last day.')}
+                  {form.awardCadence === 'yearly' && (
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {awardNumber('awardMonth', 'Award month (1–12)', 12, '1=Jan, 12=Dec')}
+                      {awardNumber('awardDay', 'Award day (1–31)', 31, '29 February moves to 28 February in other years.')}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className={twoColumns}>
                 {dateField(
                   'Counting cutoff (Blantyre time)',
@@ -647,7 +714,7 @@ export default function DriverPromotionEditor({
               </div>
               <div className={twoColumns}>
                 {field(
-                  'Minimum completed rides',
+                  `Minimum completed rides per ${period}`,
                   'minimumCompletedRides',
                   'number',
                   '1',
@@ -664,13 +731,12 @@ export default function DriverPromotionEditor({
                 <>
                   <div className={twoColumns}>
                     {field('Number of winners', 'winnerCount', 'number', '1')}
-                    {field('Daily prize per winner (MWK)', 'rewardAmount', 'number', '1')}
+                    {field(`${cadence?.label} prize per winner (MWK)`, 'rewardAmount', 'number', '1')}
                   </div>
-                  {Number.isInteger(winnerCount) && winnerCount > 0 &&
-                   prizePerWinner > 0 && Number.isFinite(maximumDailyPayout) && (
+                  {maximumPayout !== null && (
                     <p className="text-xs text-muted-foreground">
-                      Up to {winnerCount} qualifying {winnerCount === 1 ? 'driver can win' : 'drivers can each win'} {formatMoney(prizePerWinner)} per day.
-                      {winnerCount > 1 && <> Maximum daily payout {formatMoney(maximumDailyPayout)}.</>}
+                      Up to {winnerCount} qualifying {winnerCount === 1 ? 'driver can win' : 'drivers can each win'} {formatMoney(prizePerWinner)} per {period}.
+                      {winnerCount > 1 && <> Maximum payout per {period} MWK {maximumPayout.toLocaleString('en-GB')}.</>}
                     </p>
                   )}
                   <div className={twoColumns}>
@@ -679,8 +745,24 @@ export default function DriverPromotionEditor({
                 </>
               ) : (
                 <div className={twoColumns}>
-                  {field('Daily prize (MWK)', 'rewardAmount', 'number', '1')}
+                  {field(`${cadence?.label} prize (MWK)`, 'rewardAmount', 'number', '1')}
                   {field('Campaign budget (MWK)', 'budgetAmount', 'number', '1')}
+                </div>
+              )}
+              {schedule && (
+                <div className="space-y-1 border-l border-border pl-2 text-xs text-muted-foreground" aria-live="polite">
+                  <p className="font-medium text-foreground">
+                    {awardScheduleLabel({ awardCadence: form.awardCadence, awardDay: Number(form.awardDay), awardMonth: Number(form.awardMonth) })}
+                    {' · '}{schedule.awardCount} award {schedule.awardCount === 1 ? 'period' : 'periods'}
+                  </p>
+                  <p>First payment (CAT) {awardSettlementLabel(schedule.firstSettlementLocal)}</p>
+                  <p>Last payment (CAT) {awardSettlementLabel(schedule.lastSettlementLocal)}</p>
+                  {form.awardCadence !== 'daily' && schedule.lastSettlementLocal.slice(0, 10) > form.endsOn && (
+                    <p>The final partial period pays after the campaign ends.</p>
+                  )}
+                  {maximumPayout !== null && (
+                    <p>Maximum campaign spend MWK {(BigInt(schedule.awardCount) * maximumPayout).toLocaleString('en-GB')}</p>
+                  )}
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
@@ -709,7 +791,7 @@ export default function DriverPromotionEditor({
                   Pause settlement
                 </label>
               </div>
-              {extraFields.size > 0 && (
+              {extraFields.size > (cadenceEnabled ? 1 : 0) && (
                 <div className={`${twoColumns} border-t border-border pt-3`}>
                   {extraFields.has('announceEnabled') && (
                     <label className="flex items-center gap-2">
@@ -776,7 +858,7 @@ export default function DriverPromotionEditor({
                           <p className="font-medium">{publicationCopy.title}</p>
                           <p>{publicationCopy.body}</p>
                         </>
-                      ) : <p>Enter a title, daily prize and qualifying ride rules to preview the push.</p>}
+                      ) : <p>Enter a title, prize and qualifying ride rules to preview the push.</p>}
                     </div>
                   )}
                 </div>

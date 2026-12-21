@@ -1,4 +1,5 @@
 import type {
+  DriverPromotionAwardCadence,
   DriverPromotionCampaign,
   DriverPromotionDefinition,
   DriverPromotionDraft,
@@ -9,10 +10,12 @@ import type {
 } from '../api';
 import type { AdminPeriodBounds } from './admin-periods';
 import { addDays, dateInBusinessTimezone } from './corporate-reporting';
+import { validateChampionValue } from './short-rides-champion';
 import {
-  championSchedule,
-  validateChampionValue,
-} from './short-rides-champion';
+  awardScheduleErrors,
+  driverPromotionSchedule,
+  type AwardScheduleForm,
+} from './driver-promotion-schedule';
 
 export const driverPromotionKinds: Record<DriverPromotionKind, string> = {
   shortRidesChampion: 'Short Rides Champion',
@@ -221,7 +224,7 @@ export function driverPromotionMetrics(campaigns: DriverPromotionCampaign[]) {
   );
 }
 
-export interface DriverPromotionForm {
+export interface DriverPromotionForm extends AwardScheduleForm {
   campaignId: string;
   title: string;
   description: string;
@@ -254,15 +257,24 @@ const optionalEditorFields = {
   reportAcceptanceMinutes: { key: 'ReportAcceptanceMinutes', dataType: 'int' },
 } as const;
 
-type OptionalEditorField = keyof typeof optionalEditorFields;
+type OptionalEditorField = keyof typeof optionalEditorFields | 'awardCadence';
+
+export function supportsAwardCadence(definition?: DriverPromotionDefinition): boolean {
+  return definition?.awardCadenceEnabled === true &&
+    ['awardCadence', 'awardDay', 'awardMonth'].every((name) =>
+      definition.fields.some((field) => field.name === name &&
+        field.dataType === (name === 'awardCadence' ? 'string' : 'int')),
+    );
+}
 
 export function driverPromotionEditorFields(
   definition: DriverPromotionDefinition | undefined,
 ): Set<OptionalEditorField> {
   const fields = new Set<OptionalEditorField>();
+  if (supportsAwardCadence(definition)) fields.add('awardCadence');
   for (const name of Object.keys(
     optionalEditorFields,
-  ) as OptionalEditorField[]) {
+  ) as (keyof typeof optionalEditorFields)[]) {
     if (
       definition?.fields.some(
         (field) =>
@@ -291,6 +303,9 @@ export function driverPromotionForm(
     kind: campaign?.kind ?? 'shortRidesChampion',
     enabled: campaign?.enabled ?? false,
     pauseSettlement: campaign?.pauseSettlement ?? false,
+    awardCadence: campaign?.awardCadence ?? 'daily',
+    awardDay: String(campaign?.awardDay ?? ''),
+    awardMonth: String(campaign?.awardMonth ?? ''),
     startsOn: campaign?.startsOn ?? '',
     endsOn: campaign?.endsOn ?? '',
     cutoffLocalTime: campaign?.cutoffLocalTime ?? '',
@@ -437,30 +452,27 @@ export function validateDriverPromotion(
     errors.distanceKm =
       'Enter a distance from 0.001 to 2,147,483.647 km, in whole metres.';
   }
-  if (!errors.startsOn && !errors.endsOn) {
-    if (form.endsOn < form.startsOn) {
-      errors.endsOn = 'End date must be on or after the start date.';
-    } else if (
-      !errors.cutoffLocalTime &&
-      !errors.paymentLocalTime &&
-      !championSchedule(
-        form.startsOn,
-        form.endsOn,
-        form.cutoffLocalTime,
-        form.paymentLocalTime,
-      )
-    ) {
+  const cadenceAvailable = fields.has('awardCadence');
+  const scheduleErrors = awardScheduleErrors(form);
+  if (!cadenceAvailable && form.awardCadence !== 'daily')
+    scheduleErrors.awardCadence = 'This campaign cannot use a non-daily schedule until award cadence is enabled.';
+  if (errors.paymentLocalTime || errors.cutoffLocalTime) delete scheduleErrors.paymentLocalTime;
+  Object.assign(errors, scheduleErrors);
+  if (!errors.startsOn && !errors.endsOn && form.endsOn < form.startsOn)
+    errors.endsOn = 'End date must be on or after the start date.';
+  if (!errors.startsOn && !errors.endsOn && !errors.cutoffLocalTime &&
+      !errors.paymentLocalTime && !Object.keys(scheduleErrors).length) {
+    const schedule = driverPromotionSchedule(form);
+    if (!schedule) {
       errors.endsOn = 'Enter dates within the supported settlement calendar.';
     } else if (!errors.rewardAmount && !errors.budgetAmount && !errors.winnerCount) {
-      const days =
-        (Date.parse(form.endsOn) - Date.parse(form.startsOn)) / 86400000 + 1;
-      if (
-        BigInt(days) * BigInt(winnerCount) * BigInt(Number(form.rewardAmount)) >
-        BigInt(Number(form.budgetAmount))
-      ) {
-        errors.budgetAmount = winnerCount === 1
-          ? 'Cover the daily prize for every campaign day.'
-          : 'Cover the daily prize for every winner on every campaign day.';
+      const liability = BigInt(schedule.awardCount) * BigInt(winnerCount) * BigInt(Number(form.rewardAmount));
+      if (liability > BigInt(Number(form.budgetAmount))) {
+        errors.budgetAmount = form.awardCadence === 'daily'
+          ? winnerCount === 1
+            ? 'Cover the daily prize for every campaign day.'
+            : 'Cover the daily prize for every winner on every campaign day.'
+          : `Cover all ${schedule.awardCount} award periods with at least MWK ${liability.toLocaleString('en-GB')}.`;
       }
     }
   }
@@ -490,6 +502,11 @@ export function validateDriverPromotion(
       kind: form.kind,
       enabled: form.enabled,
       pauseSettlement: form.pauseSettlement,
+      ...(cadenceAvailable && {
+        awardCadence: form.awardCadence,
+        ...(form.awardCadence !== 'daily' && { awardDay: Number(form.awardDay) }),
+        ...(form.awardCadence === 'yearly' && { awardMonth: Number(form.awardMonth) }),
+      }),
       startsOn: form.startsOn,
       endsOn: form.endsOn,
       cutoffLocalTime: form.cutoffLocalTime,
@@ -521,6 +538,32 @@ export function validateDriverPromotion(
   };
 }
 
+export const awardCadenceOptions: { value: DriverPromotionAwardCadence; label: string }[] = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+];
+
+export function awardScheduleLabel(terms: Pick<DriverPromotionCampaign, 'awardCadence' | 'awardDay' | 'awardMonth'>) {
+  const { awardCadence, awardDay, awardMonth } = terms;
+  if (awardCadence == null || awardCadence === 'daily') return 'Daily';
+  const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  if (awardCadence === 'weekly' && awardDay && weekdays[awardDay - 1])
+    return `Weekly · ${weekdays[awardDay - 1]}`;
+  if (awardCadence === 'monthly' && awardDay)
+    return `Monthly · Day ${awardDay}`;
+  if (awardCadence === 'yearly' && awardDay && awardMonth && months[awardMonth - 1])
+    return `Yearly · ${awardDay} ${months[awardMonth - 1]}`;
+  return 'Schedule unavailable';
+}
+
+export function awardSettlementLabel(local: string) {
+  // Keep the server's Blantyre wall time regardless of the browser timezone.
+  return local.replace(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}).*$/, '$3-$2-$1, $4');
+}
+
 export function driverPromotionPublicationCopy(
   form: DriverPromotionForm,
   now = new Date(),
@@ -537,7 +580,9 @@ export function driverPromotionPublicationCopy(
   ) return;
   const amount = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(prize);
   const distanceText = form.kind === 'shortRidesChampion' ? ` under ${distance} km` : '';
-  let body = `Compete for MWK ${amount} each day. Complete at least ${rides} ${rides === 1 ? 'ride' : 'rides'}${distanceText} to qualify.`;
+  const period = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' }[form.awardCadence];
+  if (!period) return;
+  let body = `Compete for MWK ${amount} each ${period}. Complete at least ${rides} ${rides === 1 ? 'ride' : 'rides'}${distanceText} to qualify.`;
   const start = new Date(`${form.startsOn}T12:00:00Z`);
   if (form.startsOn > dateInBusinessTimezone(now) && Number.isFinite(start.getTime())) {
     const date = new Intl.DateTimeFormat('en-GB', {
@@ -553,7 +598,7 @@ export interface DriverPromotionReview {
   loginSessionId: string | null;
   draft: Pick<
     DriverPromotionDraft,
-    'kind' | 'title' | 'enabled' | 'pauseSettlement'
+    'kind' | 'title' | 'enabled' | 'pauseSettlement' | 'awardCadence' | 'awardDay' | 'awardMonth'
   >;
   safetyAction?: DriverPromotionSafetyAction;
   expectedRevisionId: string | null;
@@ -593,9 +638,15 @@ export function readDriverPromotionDraft(
     )
       return undefined;
     const template = driverPromotionForm();
-    const form = 'winnerCount' in storedForm
-      ? storedForm
-      : { ...storedForm, winnerCount: template.winnerCount };
+    const form = {
+      winnerCount: template.winnerCount,
+      awardCadence: template.awardCadence,
+      awardDay: template.awardDay,
+      awardMonth: template.awardMonth,
+      ...storedForm,
+    };
+    if (!['daily', 'weekly', 'monthly', 'yearly'].includes(form.awardCadence))
+      return undefined;
     for (const [field, defaultValue] of Object.entries(template)) {
       const read = Object.getOwnPropertyDescriptor(form, field);
       if (!read || typeof read.value !== typeof defaultValue) return undefined;

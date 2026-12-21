@@ -1,4 +1,7 @@
+import { ContactEmail, ContactPhone } from '../../components/active-contact-details';
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { PassengerRow } from '../../components/ride-passengers-panel';
+import { setSelectedRiderId } from '../../utils/common-functions';
 import {
   PaymentInvestigationPanel,
   type PaymentInvestigationSelection,
@@ -35,6 +38,7 @@ import {
   DataSelector,
   PageHeader,
   ResponsiveDataSurface,
+  RiderDetailsDialog,
   ScrollableTabNav,
   SearchInputControl,
   SelectorMenu,
@@ -60,9 +64,16 @@ import type {
 import { EcorideCloseIcon } from '@/icons-barrel';
 import {
   PAGE_TAB_NAV,
+  LINK_STYLE_1,
   PAGE_TAB_WRAPPER,
   PANEL_BOTTOM_STYLE,
 } from '@/components/shared-classes-2';
+
+function customerDriverId(item: CriticalityCase) {
+  // Older APIs only identify the customer as the driver on registration refunds.
+  return item.customerDriverId ??
+    (item.category === 'driver_registration_fee_refund_required' ? item.driverId : null);
+}
 
 function pingLocation(item: CriticalityCase | undefined) {
   const event = item?.events.find(
@@ -143,6 +154,37 @@ export default function CriticalityCentrePage() {
   const navigateToFareDispute = (id: string) =>
     navigate(`/fare-disputes/${encodeURIComponent(id)}`);
   const selectedId = params.get('case');
+  const selectedRiderId = params.get('riderId');
+  const selectRider = (riderId: string | null) =>
+    setSelectedRiderId({ searchParams: params, setSearchParams: setParams, riderId });
+  const customerName = (item: CriticalityCase) => {
+    const driverId = customerDriverId(item);
+    const label = item.userName || item.userEmail;
+    if (!label || (!driverId && !item.userId)) {
+      return item.userName || <ContactEmail email={item.userEmail} />;
+    }
+    return driverId ? (
+      <Link
+        to={`/drivers/${encodeURIComponent(driverId)}`}
+        className={LINK_STYLE_1}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {label}
+      </Link>
+    ) : (
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className={`text-left ${LINK_STYLE_1}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          selectRider(item.userId!);
+        }}
+      >
+        {label}
+      </button>
+    );
+  };
   const [reviewGuard, setReviewGuard] = useState<CaseReviewGuard>();
   const reviewGuardRef = useRef<CaseReviewGuard>();
   const updateReviewGuard = useCallback((guard: CaseReviewGuard) => {
@@ -195,6 +237,8 @@ export default function CriticalityCentrePage() {
 
   const isSafetyPing = detail.data?.category === 'driver_safety_ping';
   const pingDriverId = isSafetyPing ? detail.data?.driverId : null;
+  const customer = detail.data;
+  const profileId = customer && customerDriverId(customer);
   const pingDriver = useQuery({
     queryKey: ['driver', pingDriverId],
     queryFn: () => getDriver(pingDriverId!),
@@ -202,11 +246,6 @@ export default function CriticalityCentrePage() {
   });
   const location = isSafetyPing ? pingLocation(detail.data) : null;
   const phone = pingDriver.data?.phone?.trim();
-  const dialNumber = phone?.replace(/[\s().-]/g, '');
-  const phoneHref =
-    dialNumber && /^\+?[0-9]{5,15}$/.test(dialNumber)
-      ? `tel:${dialNumber}`
-      : null;
   const liveRide = useMutation({
     mutationFn: (rideId: string) =>
       openExternalTrackingLink(() => createAdminRideTrackingLink(rideId)),
@@ -589,7 +628,7 @@ export default function CriticalityCentrePage() {
             displayedCases.map((item) => (
               <div
                 key={item.id}
-                role="button"
+                role="group"
                 tabIndex={0}
                 aria-label={`Open case CR-${item.caseNumber}`}
                 onClick={() =>
@@ -598,7 +637,7 @@ export default function CriticalityCentrePage() {
                     : setParams({ case: item.id })
                 }
                 onKeyDown={(event) => {
-                  if (event.key !== 'Enter') return;
+                  if (event.target !== event.currentTarget || event.key !== 'Enter') return;
                   if (item.category === 'fare_dispute')
                     navigateToFareDispute(item.id);
                   else setParams({ case: item.id });
@@ -628,7 +667,7 @@ export default function CriticalityCentrePage() {
                   <div className="col-span-2 min-w-0">
                     <p className="admin-mobile-stat-label">Customer</p>
                     <p className="admin-mobile-stat-value truncate font-medium">
-                      {item.userName || item.userEmail}
+                      {customerName(item)}
                     </p>
                     <p className="admin-mobile-stat-label truncate">
                       {item.maskedPhone || 'No phone'} ·{' '}
@@ -716,7 +755,7 @@ export default function CriticalityCentrePage() {
                       </td>
                       <td className="px-4 py-2">
                         <div className="font-medium text-foreground">
-                          {item.userName || item.userEmail}
+                          {customerName(item)}
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {item.maskedPhone || 'No phone'} ·{' '}
@@ -787,6 +826,23 @@ export default function CriticalityCentrePage() {
                 }
               />
             </div>
+            {customer && (customer.userId || profileId) && (
+              <ul className="mt-4" aria-label="Case customer">
+                <PassengerRow
+                  className="rounded-lg border border-border p-[5px]"
+                  passenger={{
+                    displayName: customer.userName || customer.userEmail || (profileId ? 'Driver' : 'Rider'),
+                    profilePictureUrl: customer.userProfilePictureUrl ?? null,
+                    email: customer.userEmail ?? null,
+                    phone: customer.maskedPhone ?? null,
+                  }}
+                  opensDialog={!profileId}
+                  onOpen={() => profileId
+                    ? navigate(`/drivers/${encodeURIComponent(profileId)}`)
+                    : selectRider(customer.userId!)}
+                />
+              </ul>
+            )}
             <div className="my-4 grid grid-cols-2 gap-2 text-xs">
               <div>
                 <span className="text-muted-foreground">Status</span>
@@ -895,16 +951,16 @@ export default function CriticalityCentrePage() {
                 <p className="font-medium text-foreground">
                   Driver contact & ping location
                 </p>
+                {pingDriverId && pingDriver.data?.fullName && (
+                  <Link className={LINK_STYLE_1} to={`/drivers/${encodeURIComponent(pingDriverId)}`}>
+                    {pingDriver.data.fullName}
+                  </Link>
+                )}
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <div>
                     <p className="text-muted-foreground">Driver phone</p>
-                    {phoneHref ? (
-                      <a
-                        className="mt-1 inline-block underline underline-offset-2"
-                        href={phoneHref}
-                      >
-                        {phone}
-                      </a>
+                    {phone ? (
+                      <ContactPhone phone={phone} />
                     ) : (
                       <p className="mt-1">
                         {pingDriver.isLoading && pingDriverId
@@ -1210,6 +1266,12 @@ export default function CriticalityCentrePage() {
           </section>
         </AdminSidePanel>
       ) : null}
+      {selectedRiderId && (
+        <RiderDetailsDialog
+          riderId={selectedRiderId}
+          onClose={() => selectRider(null)}
+        />
+      )}
     </div>
   );
 }

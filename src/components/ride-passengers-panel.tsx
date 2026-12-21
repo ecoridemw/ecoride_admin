@@ -1,10 +1,10 @@
+import { ActiveContactDetails } from './active-contact-details';
 import { useEffect, useId, useRef, useState } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { useQuery } from '@tanstack/react-query';
 import { getAdminRidePassengers, type AdminRidePassenger } from '../api';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
 import { AdminSidePanel } from './admin-side-panel';
-import { ContactCell } from './contact-cell';
 import { DataState } from './data-state';
 import { LINK_STYLE_1, TITLE_STYLE_1 } from './shared-classes-2';
 
@@ -13,7 +13,7 @@ function PassengerContact({
   phone,
 }: Pick<AdminRidePassenger, 'email' | 'phone'>) {
   return (
-    <ContactCell
+    <ActiveContactDetails
       email={email}
       phone={phone}
       showEmail={Boolean(email?.trim())}
@@ -24,12 +24,16 @@ function PassengerContact({
   );
 }
 
-function PassengerRow({
+export function PassengerRow({
   passenger,
   onOpen,
+  className = 'py-3',
+  opensDialog = true,
 }: {
-  passenger: AdminRidePassenger;
+  passenger: Pick<AdminRidePassenger, 'displayName' | 'profilePictureUrl' | 'phone' | 'email'>;
   onOpen: (trigger: HTMLButtonElement) => void;
+  className?: string;
+  opensDialog?: boolean;
 }) {
   const { displayName, profilePictureUrl, phone, email } = passenger;
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
@@ -41,7 +45,7 @@ function PassengerRow({
     .join('');
 
   return (
-    <li className="relative flex items-center gap-3 py-3">
+    <li className={`relative flex items-center gap-3 ${className}`}>
       {profilePictureUrl && profilePictureUrl !== failedPhoto ? (
         <img
           src={profilePictureUrl}
@@ -61,7 +65,7 @@ function PassengerRow({
         <h3 className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
           <button
             type="button"
-            aria-haspopup="dialog"
+            aria-haspopup={opensDialog ? 'dialog' : undefined}
             className={`text-left after:absolute after:inset-0 ${LINK_STYLE_1}`}
             onClick={(event) => onOpen(event.currentTarget)}
           >

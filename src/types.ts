@@ -568,6 +568,7 @@ export interface Driver {
   createdAt: string;
   updatedAt: string;
   vehicles: Vehicle[];
+  guestVehicles?: (Vehicle & { primaryDriverId: string })[];
   // New fields for approval workflow and statistics
   nationalId?: string;
   approvalStatus: 'pending_approval' | 'approved' | 'rejected' | 'suspended';
@@ -809,6 +810,7 @@ export interface DriverSummary {
 }
 
 export interface Vehicle {
+  isShared?: boolean;
   id: string;
   make: string;
   model: string;
@@ -839,6 +841,26 @@ export interface Vehicle {
     | 'pending_documents';
   hasValidCof?: boolean;
   hasValidInsurance?: boolean;
+}
+
+export interface VehicleRegisterDriver {
+  driverId: string;
+  name: string;
+  role: 'primary' | 'guest';
+  phoneNumber?: string | null;
+  email?: string | null;
+  profilePhotoUrl?: string | null;
+}
+
+export interface VehicleRegisterItem extends Vehicle {
+  driverId: string;
+  updatedAt: string | null;
+  isShared: boolean;
+  isFleetVehicle: boolean;
+  fleetId?: string | null;
+  rideCount: number;
+  updateCount: number;
+  drivers: VehicleRegisterDriver[];
 }
 
 export interface VehicleActivityPage<T> {
@@ -1182,6 +1204,7 @@ export interface AdminShellSummary {
   unreadMessages: number;
   upcomingCalendar: number;
   totalDrivers: number;
+  totalVehicles?: number;
   totalRiders: number;
   totalAdminUsers?: number | null;
   /** Unexpired login sessions across all apps; super admins only (null otherwise). */
@@ -1514,6 +1537,7 @@ export interface MarketingShowcaseCard {
   textColorToken?: string;
   action?: MarketingShowcaseAction;
   displayOrder: number;
+  isEmergency?: boolean;
   startsAt?: string;
   endsAt?: string;
   isActive: boolean;
@@ -1616,6 +1640,7 @@ export type VehicleRequestType = 'add' | 'update' | 'remove' | 'link_fleet';
 export type VehicleRequestStatus = 'pending' | 'approved' | 'rejected';
 
 export interface DriverVehicleRequest {
+  licensePlateColor?: string | null;
   id: string;
   driverId: string;
   driverName?: string;
@@ -3064,6 +3089,8 @@ export interface CriticalityCase {
   } | null;
   userId?: string | null;
   userName?: string | null;
+  userProfilePictureUrl?: string | null;
+  customerDriverId?: string | null;
   userEmail?: string | null;
   maskedPhone?: string | null;
   phoneVerified: boolean;
