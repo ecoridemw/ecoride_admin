@@ -338,10 +338,17 @@ function ServiceStatusPanels({
                     key={incident.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-2"
                   >
-                    <span className="text-foreground">{incident.title}</span>
-                    <span className="flex items-center gap-2 text-muted-foreground">
+                    <span className="min-w-0 break-words text-foreground">
+                      {incident.title}
+                    </span>
+                    <span className="flex min-w-0 flex-wrap items-center gap-2 text-muted-foreground">
                       {serviceStatusWindow(incident)}
-                      <StatusPill tone={impact.tone}>{impact.label}</StatusPill>
+                      <StatusPill
+                        tone={impact.tone}
+                        className="shrink-0"
+                      >
+                        {impact.label}
+                      </StatusPill>
                     </span>
                   </li>
                 );
@@ -405,9 +412,9 @@ function OpenServiceStatusItem({
   return (
     <article className="space-y-2 py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">
+        <h4 className="text-sm font-semibold text-foreground">
           {incident.title}
-        </h3>
+        </h4>
         <div className="flex gap-2">
           <StatusPill tone={impact.tone}>{impact.label}</StatusPill>
           <StatusPill tone="neutral">
@@ -856,16 +863,39 @@ function ServiceStatusComponentsEditor({
         ))}
         desktop={
           <TableSurface>
-            <StandardTable resizable={false}>
+            {/* Fixed widths for key, name, order and visibility; description takes
+                the rest. The lower minimum fits the content width at 1280. */}
+            <StandardTable
+              resizable={false}
+              className="w-full min-w-0 sm:min-w-[760px] table-fixed text-sm"
+            >
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell sortable={false}>Key</StandardHeadCell>
-                  <StandardHeadCell sortable={false}>Name</StandardHeadCell>
+                  <StandardHeadCell
+                    sortable={false}
+                    className="w-40"
+                  >
+                    Key
+                  </StandardHeadCell>
+                  <StandardHeadCell
+                    sortable={false}
+                    className="w-56"
+                  >
+                    Name
+                  </StandardHeadCell>
                   <StandardHeadCell sortable={false}>
                     Description
                   </StandardHeadCell>
-                  <StandardHeadCell sortable={false}>Order</StandardHeadCell>
-                  <StandardHeadCell sortable={false}>
+                  <StandardHeadCell
+                    sortable={false}
+                    className="w-24"
+                  >
+                    Order
+                  </StandardHeadCell>
+                  <StandardHeadCell
+                    sortable={false}
+                    className="w-32"
+                  >
                     Visibility
                   </StandardHeadCell>
                 </tr>

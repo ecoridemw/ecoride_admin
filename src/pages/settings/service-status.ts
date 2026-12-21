@@ -271,24 +271,35 @@ export function reportConfirmation(
         components.find((component) => component.key === key)?.isPublic ===
         false,
     );
-  const hiddenWarning = hiddenOnly
-    ? ' Every selected service is hidden, so it will not show on the public page.'
-    : '';
-  if (request.kind === 'maintenance') {
-    const timeWindow =
-      request.scheduledStart && request.scheduledEnd
-        ? `, ${formatServiceStatusRange(request.scheduledStart, request.scheduledEnd)}`
-        : '';
+  const timeWindow =
+    request.kind === 'maintenance' &&
+    request.scheduledStart &&
+    request.scheduledEnd
+      ? `, ${formatServiceStatusRange(request.scheduledStart, request.scheduledEnd)}`
+      : '';
+  const maintenance = request.kind === 'maintenance';
+  const title = maintenance ? 'Schedule Maintenance?' : 'Publish Incident?';
+  const confirmLabel = maintenance
+    ? 'Schedule Maintenance'
+    : 'Publish Incident';
+  if (hiddenOnly) {
     return {
-      title: 'Schedule Maintenance?',
-      message: `"${request.title}" appears on ecoridemw.com/status as scheduled maintenance for ${services}${timeWindow}.${hiddenWarning}`,
-      confirmLabel: 'Schedule Maintenance',
+      title,
+      message: `"${request.title}" is saved for ${services}${timeWindow}, but every selected service is hidden, so it will not appear on ecoridemw.com/status.`,
+      confirmLabel,
+    };
+  }
+  if (maintenance) {
+    return {
+      title,
+      message: `"${request.title}" appears on ecoridemw.com/status as scheduled maintenance for ${services}${timeWindow}.`,
+      confirmLabel,
     };
   }
   return {
-    title: 'Publish Incident?',
-    message: `"${request.title}" appears on ecoridemw.com/status straight away as ${SERVICE_STATUS_PRESENTATION[request.impact].label.toLowerCase()} for ${services}.${hiddenWarning}`,
-    confirmLabel: 'Publish Incident',
+    title,
+    message: `"${request.title}" appears on ecoridemw.com/status straight away as ${SERVICE_STATUS_PRESENTATION[request.impact].label.toLowerCase()} for ${services}.`,
+    confirmLabel,
   };
 }
 

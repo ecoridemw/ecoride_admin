@@ -7671,24 +7671,34 @@ function normalizeServiceStatusIncident(
   const id = serviceStatusText(record?.id);
   const kind = serviceStatusEnum(record?.kind, ['incident', 'maintenance']);
   if (!record || !id || !kind) return null;
+  // States and impacts must belong to the item's kind (docs/api/ServiceStatus.md).
+  const states: readonly ServiceStatusState[] =
+    kind === 'maintenance'
+      ? ['scheduled', 'in_progress', 'completed']
+      : ['investigating', 'identified', 'monitoring', 'resolved'];
+  const impacts: readonly ServiceStatusImpact[] =
+    kind === 'maintenance'
+      ? SERVICE_STATUS_IMPACTS
+      : ['degraded', 'partial_outage', 'major_outage'];
+  const impact = serviceStatusEnum(record.impact, impacts);
+  const state = serviceStatusEnum(record.state, states);
+  if (!impact || !state) return null;
   const keys = serviceStatusList(record.componentKeys).filter(
     (key): key is string => typeof key === 'string',
   );
   const updates = serviceStatusList(record.updates)
     .map(normalizeServiceStatusUpdate)
-    .filter((update): update is ServiceStatusUpdate => update !== null)
+    .filter(
+      (update): update is ServiceStatusUpdate =>
+        update !== null && states.includes(update.state),
+    )
     .sort((a, b) => newestFirst(a.createdAt, b.createdAt));
   return {
     id,
     title: serviceStatusText(record.title) ?? 'Untitled',
     kind,
-    impact:
-      serviceStatusEnum(record.impact, SERVICE_STATUS_IMPACTS) ??
-      (kind === 'maintenance' ? 'maintenance' : 'degraded'),
-    state:
-      serviceStatusEnum(record.state, SERVICE_STATUS_STATES) ??
-      updates[0]?.state ??
-      (kind === 'maintenance' ? 'scheduled' : 'investigating'),
+    impact,
+    state,
     componentKeys: keys,
     scheduledStart: serviceStatusText(record.scheduledStart),
     scheduledEnd: serviceStatusText(record.scheduledEnd),
@@ -7729,15 +7739,23 @@ function readServiceStatusComponent(entry: unknown): ServiceStatusComponent {
 /**
  * Maps `AdminServiceStatusResponse` (docs/api/ServiceStatus.md in the API) onto our types.
  * Open items are `activeIncidents` followed by `scheduledMaintenance`. A response without a
- * known `overall`, or with a component missing its status, visibility or order, is refused.
- * Malformed incidents and updates are dropped rather than shown.
+ * known `overall`, without the four lists, or with a component missing its status,
+ * visibility or order, is refused. Malformed incidents (unknown kind, or an impact or state
+ * that does not belong to the kind) and updates are dropped rather than shown.
  */
 export function normalizeServiceStatusOverview(
   raw: unknown,
 ): AdminServiceStatusOverview {
   const record = serviceStatusRecord(raw);
   const overall = serviceStatusEnum(record?.overall, SERVICE_STATUS_SEVERITY);
-  if (!record || !overall || !Array.isArray(record.components)) {
+  if (
+    !record ||
+    !overall ||
+    !Array.isArray(record.components) ||
+    !Array.isArray(record.activeIncidents) ||
+    !Array.isArray(record.scheduledMaintenance) ||
+    !Array.isArray(record.history)
+  ) {
     throw new UserFacingError(SERVICE_STATUS_UNREADABLE);
   }
   const components = record.components
@@ -7751,10 +7769,10 @@ export function normalizeServiceStatusOverview(
     overall,
     components,
     openIncidents: toIncidents([
-      ...serviceStatusList(record.activeIncidents),
-      ...serviceStatusList(record.scheduledMaintenance),
+      ...record.activeIncidents,
+      ...record.scheduledMaintenance,
     ]),
-    history: toIncidents(serviceStatusList(record.history)).sort((a, b) =>
+    history: toIncidents(record.history).sort((a, b) =>
       newestFirst(a.resolvedAt ?? a.createdAt, b.resolvedAt ?? b.createdAt),
     ),
   };

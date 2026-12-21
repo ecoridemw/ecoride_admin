@@ -418,7 +418,7 @@ describe('maintenance and hidden-service confirmations', () => {
     });
   });
 
-  it('warns when every selected service is hidden, and only then', () => {
+  it('says a hidden-only item is saved but not shown publicly, and only then', () => {
     const request = {
       title: 'Tools down',
       kind: 'incident' as const,
@@ -427,15 +427,37 @@ describe('maintenance and hidden-service confirmations', () => {
       message: 'Down.',
     };
 
-    expect(reportConfirmation(request, withHidden).message).toBe(
-      '"Tools down" appears on ecoridemw.com/status straight away as major outage for Internal tools. Every selected service is hidden, so it will not show on the public page.',
-    );
+    expect(reportConfirmation(request, withHidden)).toEqual({
+      title: 'Publish Incident?',
+      message:
+        '"Tools down" is saved for Internal tools, but every selected service is hidden, so it will not appear on ecoridemw.com/status.',
+      confirmLabel: 'Publish Incident',
+    });
+    expect(
+      reportConfirmation(
+        {
+          ...request,
+          kind: 'maintenance',
+          impact: 'maintenance',
+          scheduledStart: '2026-12-23T01:00:00',
+          scheduledEnd: '2026-12-23T02:00:00',
+        },
+        withHidden,
+      ),
+    ).toEqual({
+      title: 'Schedule Maintenance?',
+      message:
+        '"Tools down" is saved for Internal tools, 23-12-2026, 01:00:00 – 02:00:00, but every selected service is hidden, so it will not appear on ecoridemw.com/status.',
+      confirmLabel: 'Schedule Maintenance',
+    });
     expect(
       reportConfirmation(
         { ...request, componentKeys: ['internal-tools', 'payments'] },
         withHidden,
       ).message,
-    ).not.toContain('hidden');
+    ).toBe(
+      '"Tools down" appears on ecoridemw.com/status straight away as major outage for Payments, Internal tools.',
+    );
   });
 
   it('marks the form pending only after the admin confirms', async () => {
@@ -465,6 +487,8 @@ describe('maintenance and hidden-service confirmations', () => {
     expect(cancelledPending).not.toHaveBeenCalled();
   });
 });
+
+const lists = { activeIncidents: [], scheduledMaintenance: [], history: [] };
 
 const component = (overrides: Record<string, unknown> = {}) => ({
   key: 'payments',
@@ -549,9 +573,64 @@ describe('normalizeServiceStatusOverview', () => {
     });
   });
 
+  it('drops items whose impact or state does not belong to their kind', () => {
+    const item = (overrides: Record<string, unknown>) => ({
+      id: 'x',
+      title: 'Item',
+      kind: 'incident',
+      impact: 'degraded',
+      state: 'investigating',
+      componentKeys: ['payments'],
+      updates: [],
+      ...overrides,
+    });
+    const overview = normalizeServiceStatusOverview({
+      ...lists,
+      overall: 'operational',
+      components: [component()],
+      activeIncidents: [
+        item({ id: 'ok' }),
+        item({ id: 'maintenance-impact', impact: 'maintenance' }),
+        item({ id: 'unknown-impact', impact: 'catastrophic' }),
+        item({ id: 'maintenance-state', state: 'in_progress' }),
+        item({ id: 'no-state', state: undefined }),
+      ],
+      scheduledMaintenance: [
+        item({
+          id: 'mnt-ok',
+          kind: 'maintenance',
+          impact: 'partial_outage',
+          state: 'scheduled',
+        }),
+        item({
+          id: 'mnt-incident-state',
+          kind: 'maintenance',
+          impact: 'maintenance',
+          state: 'resolved',
+        }),
+      ],
+    });
+
+    expect(overview.openIncidents.map((i) => i.id)).toEqual(['ok', 'mnt-ok']);
+  });
+
   it.each([
     ['a payload that is not an object', '<html>'],
-    ['an unknown overall', { overall: 'fine', components: [] }],
+    ['an unknown overall', { ...lists, overall: 'fine', components: [] }],
+    ['missing open-item lists', { overall: 'operational', components: [] }],
+    [
+      'a history that is not a list',
+      { ...lists, overall: 'operational', components: [], history: null },
+    ],
+    [
+      'scheduled maintenance that is not a list',
+      {
+        ...lists,
+        overall: 'operational',
+        components: [],
+        scheduledMaintenance: {},
+      },
+    ],
     [
       'a component without a status',
       {
@@ -561,15 +640,27 @@ describe('normalizeServiceStatusOverview', () => {
     ],
     [
       'a component with an unknown status',
-      { overall: 'operational', components: [component({ status: 'ok' })] },
+      {
+        ...lists,
+        overall: 'operational',
+        components: [component({ status: 'ok' })],
+      },
     ],
     [
       'a component whose visibility is not a boolean',
-      { overall: 'operational', components: [component({ isPublic: 'yes' })] },
+      {
+        ...lists,
+        overall: 'operational',
+        components: [component({ isPublic: 'yes' })],
+      },
     ],
     [
       'a component without an order',
-      { overall: 'operational', components: [component({ sortOrder: null })] },
+      {
+        ...lists,
+        overall: 'operational',
+        components: [component({ sortOrder: null })],
+      },
     ],
   ])('refuses %s instead of assuming operational or public', (_, payload) => {
     expect(() => normalizeServiceStatusOverview(payload)).toThrow(
