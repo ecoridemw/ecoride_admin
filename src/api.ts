@@ -88,6 +88,16 @@ import type {
   DriverAppEnforcementMode,
   DriverAppVersionPolicy,
   DriverAppVersionPolicyStatus,
+  AddServiceStatusUpdateRequest,
+  AdminServiceStatusOverview,
+  CreateServiceStatusIncidentRequest,
+  ServiceStatusComponent,
+  ServiceStatusImpact,
+  ServiceStatusIncident,
+  ServiceStatusLevel,
+  ServiceStatusState,
+  ServiceStatusUpdate,
+  UpdateServiceStatusComponentsRequest,
   GoogleMapsPlatformLimitsResponse,
   ResendUsage,
   ChangeAdminPasswordRequest,
@@ -7586,6 +7596,205 @@ export async function updateDriverAppVersionPolicy(
     }
     return policy;
   }
+}
+
+// Service status (ecoridemw.com/status), contract in ecoridemw/ecoride#634.
+const SERVICE_STATUS_PATH = '/admin/system-configurations/service-status';
+
+const SERVICE_STATUS_SEVERITY: readonly ServiceStatusLevel[] = [
+  'operational',
+  'maintenance',
+  'degraded',
+  'partial_outage',
+  'major_outage',
+];
+const SERVICE_STATUS_IMPACTS: readonly ServiceStatusImpact[] = [
+  'degraded',
+  'partial_outage',
+  'major_outage',
+  'maintenance',
+];
+const SERVICE_STATUS_STATES: readonly ServiceStatusState[] = [
+  'investigating',
+  'identified',
+  'monitoring',
+  'resolved',
+  'scheduled',
+  'in_progress',
+  'completed',
+];
+
+function serviceStatusRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function serviceStatusText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function serviceStatusEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+): T | null {
+  const text = serviceStatusText(value)?.toLowerCase();
+  return allowed.find((entry) => entry === text) ?? null;
+}
+
+function serviceStatusList(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function newestFirst(a: string | null, b: string | null): number {
+  return (Date.parse(b ?? '') || 0) - (Date.parse(a ?? '') || 0);
+}
+
+function normalizeServiceStatusUpdate(raw: unknown): ServiceStatusUpdate | null {
+  const record = serviceStatusRecord(raw);
+  const id = serviceStatusText(record?.id);
+  const state = serviceStatusEnum(record?.state, SERVICE_STATUS_STATES);
+  const createdAt = serviceStatusText(record?.createdAt);
+  if (!record || !id || !state || !createdAt) return null;
+  return {
+    id,
+    state,
+    message: serviceStatusText(record.message) ?? '',
+    createdAt,
+  };
+}
+
+function normalizeServiceStatusIncident(
+  raw: unknown,
+): ServiceStatusIncident | null {
+  const record = serviceStatusRecord(raw);
+  const id = serviceStatusText(record?.id);
+  const kind = serviceStatusEnum(record?.kind, ['incident', 'maintenance']);
+  if (!record || !id || !kind) return null;
+  const keys = serviceStatusList(
+    record.componentKeys ?? record.affectedComponentKeys,
+  ).filter((key): key is string => typeof key === 'string');
+  const updates = serviceStatusList(record.updates)
+    .map(normalizeServiceStatusUpdate)
+    .filter((update): update is ServiceStatusUpdate => update !== null)
+    .sort((a, b) => newestFirst(a.createdAt, b.createdAt));
+  return {
+    id,
+    title: serviceStatusText(record.title) ?? 'Untitled',
+    kind,
+    impact:
+      serviceStatusEnum(record.impact, SERVICE_STATUS_IMPACTS) ??
+      (kind === 'maintenance' ? 'maintenance' : 'degraded'),
+    state:
+      serviceStatusEnum(record.state, SERVICE_STATUS_STATES) ??
+      updates[0]?.state ??
+      (kind === 'maintenance' ? 'scheduled' : 'investigating'),
+    componentKeys: keys,
+    scheduledStart: serviceStatusText(record.scheduledStart),
+    scheduledEnd: serviceStatusText(record.scheduledEnd),
+    startedAt: serviceStatusText(record.startedAt),
+    resolvedAt: serviceStatusText(record.resolvedAt),
+    createdAt: serviceStatusText(record.createdAt),
+    updates,
+  };
+}
+
+function worstServiceStatus(levels: ServiceStatusLevel[]): ServiceStatusLevel {
+  return levels.reduce<ServiceStatusLevel>(
+    (worst, level) =>
+      SERVICE_STATUS_SEVERITY.indexOf(level) >
+      SERVICE_STATUS_SEVERITY.indexOf(worst)
+        ? level
+        : worst,
+    'operational',
+  );
+}
+
+/**
+ * Maps the admin service-status response onto our types. Unknown or malformed entries are
+ * dropped rather than shown. Open items arrive as `openIncidents`, or as the public
+ * `activeIncidents` plus `scheduledMaintenance` pair.
+ */
+export function normalizeServiceStatusOverview(
+  raw: unknown,
+): AdminServiceStatusOverview {
+  const record = serviceStatusRecord(raw);
+  if (!record) {
+    throw new UserFacingError('Could not read the service status.');
+  }
+  const components = serviceStatusList(record.components)
+    .map((entry, index): ServiceStatusComponent | null => {
+      const component = serviceStatusRecord(entry);
+      const key = serviceStatusText(component?.key);
+      if (!component || !key) return null;
+      return {
+        key,
+        name: serviceStatusText(component.name) ?? key,
+        description: serviceStatusText(component.description) ?? '',
+        sortOrder:
+          typeof component.sortOrder === 'number' &&
+          Number.isFinite(component.sortOrder)
+            ? component.sortOrder
+            : index,
+        isPublic: component.isPublic !== false,
+        status:
+          serviceStatusEnum(component.status, SERVICE_STATUS_SEVERITY) ??
+          'operational',
+      };
+    })
+    .filter((entry): entry is ServiceStatusComponent => entry !== null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const open =
+    record.openIncidents !== undefined
+      ? serviceStatusList(record.openIncidents)
+      : [
+          ...serviceStatusList(record.activeIncidents),
+          ...serviceStatusList(record.scheduledMaintenance),
+        ];
+  const toIncidents = (entries: unknown[]) =>
+    entries
+      .map(normalizeServiceStatusIncident)
+      .filter((entry): entry is ServiceStatusIncident => entry !== null);
+  return {
+    overall:
+      serviceStatusEnum(record.overall, SERVICE_STATUS_SEVERITY) ??
+      worstServiceStatus(
+        components.filter((c) => c.isPublic).map((c) => c.status),
+      ),
+    components,
+    openIncidents: toIncidents(open),
+    history: toIncidents(serviceStatusList(record.history)).sort((a, b) =>
+      newestFirst(a.resolvedAt ?? a.createdAt, b.resolvedAt ?? b.createdAt),
+    ),
+  };
+}
+
+export async function getAdminServiceStatus(): Promise<AdminServiceStatusOverview> {
+  const res = await api.get<unknown>(SERVICE_STATUS_PATH);
+  return normalizeServiceStatusOverview(res.data);
+}
+
+export async function createServiceStatusIncident(
+  input: CreateServiceStatusIncidentRequest,
+): Promise<void> {
+  await api.post(`${SERVICE_STATUS_PATH}/incidents`, input);
+}
+
+export async function addServiceStatusUpdate(
+  incidentId: string,
+  input: AddServiceStatusUpdateRequest,
+): Promise<void> {
+  await api.post(
+    `${SERVICE_STATUS_PATH}/incidents/${encodeURIComponent(incidentId)}/updates`,
+    input,
+  );
+}
+
+/** Super admins only. */
+export async function updateServiceStatusComponents(
+  input: UpdateServiceStatusComponentsRequest,
+): Promise<void> {
+  await api.put(`${SERVICE_STATUS_PATH}/components`, input);
 }
 
 export async function getGoogleMapsPlatformLimits(
