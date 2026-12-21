@@ -161,7 +161,7 @@ export function isStagedConfigCreate(row: ConfigRevision): boolean {
   return row.id.startsWith('pending:');
 }
 
-export function getDriverPromotionsConfigEdit(
+export function getConfigEdit(
   editing: ConfigRevision | null,
   current: ConfigRevision | undefined,
 ): { operation: 'create' | 'update'; expectedUpdatedAt?: string } | null {
@@ -260,6 +260,8 @@ export function getConfigDisplayLabel(
     // Older catalogues supply only the leaf label.
     return label?.startsWith(campaign + ' · ') ? label : `${campaign} · ${formatConfigName(label || key)}`;
   }
+  // Preserve the subject of labels such as "Stop: required travel" and "Drop-off: required travel".
+  if (label && label !== key && label.includes(':')) return label.trim();
   return formatConfigName(label || key);
 }
 
