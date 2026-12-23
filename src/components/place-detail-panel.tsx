@@ -382,7 +382,7 @@ function PlaceForm({
           </button>
         }
       />
-      {success && (
+      {success && !failure && (
         <InlineNotice tone="success">
           {success.title}. {success.description}
         </InlineNotice>
