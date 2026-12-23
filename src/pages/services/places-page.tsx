@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import {
   keepPreviousData,
   useQuery,
@@ -205,11 +211,18 @@ export default function PlacesPage() {
     setSearch('');
     setQuery(defaults);
   };
-  const changed = (message: ActionSnackbarMessage | null) => {
-    setNotice(message);
-    void client.invalidateQueries({ queryKey: adminQueryKeys.places.lists });
-    void client.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });
-  };
+  // The open panel covers the list and the left pane, so read them once when it goes away.
+  const outdatedRef = useRef(false);
+  const isOpen = openedId !== null;
+  useEffect(() => {
+    if (!isOpen) return;
+    return () => {
+      if (!outdatedRef.current) return;
+      outdatedRef.current = false;
+      void client.invalidateQueries({ queryKey: adminQueryKeys.places.lists });
+      void client.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });
+    };
+  }, [client, isOpen]);
 
   const opened = rows.find((place) => place.id === openedId);
   const rowProps = (place: AdminPlaceListItem) => ({
@@ -485,8 +498,13 @@ export default function PlacesPage() {
           title={opened && placeTitle(opened)}
           scope={{ city: query.city, minRequests: query.minRequests }}
           onOpen={setOpenedId}
-          onClose={() => setOpenedId(null)}
-          onChanged={changed}
+          onClose={(message) => {
+            setNotice(message ?? null);
+            setOpenedId(null);
+          }}
+          onSend={() => {
+            outdatedRef.current = true;
+          }}
         />
       )}
     </div>

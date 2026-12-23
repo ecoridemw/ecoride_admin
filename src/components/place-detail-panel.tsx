@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   getAdminPlace,
+  getAdminPlaces,
   hideAdminPlace,
   saveAdminPlace,
   type AdminPlaceScope,
@@ -18,22 +19,27 @@ import type { AdminPlaceDetail, AdminPlaceSuggestion } from '../types';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
-  PLACE_CONFIRM_DELAY_MS,
   PLACE_KINDS,
   PLACE_NAME_MAX_LENGTH,
   PLACE_RADIUS,
   PLACE_SOURCE_LABELS,
   PLACE_STATES,
+  isPlaceClickTooSoon,
   isPlaceDraftChanged,
   isPlaceRadiusValid,
+  isPlaceSaved,
   placeDraft,
+  placeHiddenNotice,
+  placeIdAfter,
   placeKindLabel,
   placeSaveRequest,
+  placeSavedNotice,
   placeSavedValues,
   placeTitle,
   readPlaceFailure,
   type PlaceDraft,
   type PlaceFailure,
+  type PlaceSaveMode,
 } from '../utils/admin-places';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
 import { registerDate } from '../utils/admin-vehicle';
@@ -55,8 +61,18 @@ import { StatusPill } from './status-pill';
 
 const PANEL_BODY =
   'flex min-h-full flex-col gap-4 px-6 pt-6 max-sm:px-gutter max-sm:pt-4';
+const PANEL_FOOTER = `${PANEL_BOTTOM_STYLE} !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`;
 const PANEL_SECTION =
   'border-t border-border -mx-6 px-6 pt-4 max-sm:-mx-gutter max-sm:px-gutter';
+
+/** One save or hide. `isDone` tells whether the place already is what the action makes of it. */
+type PlaceAction = {
+  kind: 'publish' | 'internal' | 'hide';
+  run: () => Promise<AdminPlaceDetail>;
+  isDone: (current: AdminPlaceDetail) => boolean;
+  notice: ActionSnackbarMessage;
+  fallback: string;
+};
 
 export function PossiblyPrivatePill() {
   return <StatusPill tone="warning">Possibly private</StatusPill>;
@@ -72,30 +88,30 @@ export function PlaceDetailPanel({
   scope,
   onOpen,
   onClose,
-  onChanged,
+  onSend,
 }: {
   id: string;
   /** Title from the list, shown while the place loads. */
   title?: string;
   scope: AdminPlaceScope;
   onOpen: (id: string) => void;
-  onClose: () => void;
-  /** After each save or hide. The notice is null while the panel stays open and shows it itself. */
-  onChanged: (notice: ActionSnackbarMessage | null) => void;
+  /** The notice is the result of the last save or hide, when the panel cannot show it any more. */
+  onClose: (notice?: ActionSnackbarMessage) => void;
+  /** At each save or hide, whatever its answer: an answer can be lost. */
+  onSend: () => void;
 }) {
   const titleId = useId();
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<ActionSnackbarMessage | null>(null);
   // The form asks before it drops an unsaved name; nothing else in the panel can be lost.
   const leaveRef = useRef<(go: () => void) => void>((go) => go());
-  const close = () => leaveRef.current(onClose);
+  const close = () => leaveRef.current(() => onClose());
   const open = (next: string) => {
     setSuccess(null);
     onOpen(next);
   };
   const saved = (nextId: string | null, notice: ActionSnackbarMessage) => {
-    onChanged(nextId ? null : notice);
-    if (!nextId) return onClose();
+    if (!nextId) return onClose(notice);
     setSuccess(notice);
     onOpen(nextId);
   };
@@ -126,6 +142,7 @@ export function PlaceDetailPanel({
           onOpen={open}
           onClose={onClose}
           onSaved={saved}
+          onSend={onSend}
         />
       ) : (
         <div className={PANEL_BODY}>
@@ -141,11 +158,14 @@ export function PlaceDetailPanel({
               </button>
             }
           />
+          {success && <SuccessNotice notice={success} />}
           {result.isError ? (
-            <DataState
-              kind="error"
-              message="This place could not be loaded."
+            <PlaceLoadError
+              key={id}
+              id={id}
+              scope={scope}
               onRetry={() => void result.refetch()}
+              onSkip={(next) => leaveRef.current(() => open(next))}
             />
           ) : (
             <DataState
@@ -159,6 +179,76 @@ export function PlaceDetailPanel({
   );
 }
 
+function SuccessNotice({ notice }: { notice: ActionSnackbarMessage }) {
+  return (
+    <InlineNotice tone="success">
+      {notice.title}. {notice.description}
+    </InlineNotice>
+  );
+}
+
+/** A place that does not load must not end the run: "Skip" reads the list for the one after it. */
+function PlaceLoadError({
+  id,
+  scope,
+  onRetry,
+  onSkip,
+}: {
+  id: string;
+  scope: AdminPlaceScope;
+  onRetry: () => void;
+  onSkip: (id: string) => void;
+}) {
+  const next = useMutation({
+    mutationFn: async () => {
+      const { items } = await getAdminPlaces({
+        ...scope,
+        page: 1,
+        pageSize: 100,
+        search: '',
+        state: 'without_name',
+        kind: 'all',
+        sortBy: 'requests',
+        sortDirection: 'desc',
+      });
+      return placeIdAfter(items, id);
+    },
+  });
+  return (
+    <>
+      <DataState
+        kind="error"
+        message="This place could not be loaded."
+        onRetry={onRetry}
+      />
+      {next.isError && (
+        <InlineNotice tone="error">
+          The next place could not be found. Try again.
+        </InlineNotice>
+      )}
+      {next.data === null && (
+        <InlineNotice tone="info">
+          There is no other place without a name.
+        </InlineNotice>
+      )}
+      <div className={PANEL_FOOTER}>
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={next.isPending || next.data === null}
+          onClick={() =>
+            next.mutate(undefined, {
+              onSuccess: (found) => found && onSkip(found),
+            })
+          }
+        >
+          Skip
+        </button>
+      </div>
+    </>
+  );
+}
+
 function PlaceForm({
   titleId,
   initial,
@@ -169,6 +259,7 @@ function PlaceForm({
   onOpen,
   onClose,
   onSaved,
+  onSend,
 }: {
   titleId: string;
   initial: AdminPlaceDetail;
@@ -180,47 +271,48 @@ function PlaceForm({
   onOpen: (id: string) => void;
   onClose: () => void;
   onSaved: (nextId: string | null, notice: ActionSnackbarMessage) => void;
+  onSend: () => void;
 }) {
   const dialog = useAdminDialog();
   const fieldId = useId();
   // The values the admin has seen. A save sends their version, so it never replaces newer ones unseen.
   const [place, setPlace] = useState(initial);
   const [draft, setDraft] = useState<PlaceDraft>(() => placeDraft(initial));
-  const [askedAt, setAskedAt] = useState<number | null>(null);
+  const [asked, setAsked] = useState(false);
   const [failure, setFailure] = useState<PlaceFailure | null>(null);
   const headingRef = useRef<HTMLSpanElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
+  // When this place, the warning or newer values came into view under the buttons.
+  const shownAtRef = useRef(0);
 
   const mutation = useMutation({
-    mutationFn: (run: () => Promise<AdminPlaceDetail>) => run(),
+    mutationFn: (action: PlaceAction) => action.run(),
   });
   // `busyRef` stops a second click in the same moment, before the buttons are disabled.
-  const send = async (
-    run: () => Promise<AdminPlaceDetail>,
-    done: ActionSnackbarMessage,
-    fallback: string,
-  ) => {
+  const send = async (action: PlaceAction) => {
     if (busyRef.current) return;
     busyRef.current = true;
     onBusyChange(true);
+    onSend();
     setFailure(null);
     try {
-      const saved = await mutation.mutateAsync(run);
-      onSaved(saved.nextId, done);
+      const saved = await mutation.mutateAsync(action);
+      onSaved(saved.nextId, action.notice);
     } catch (error) {
-      await fail(readPlaceFailure(error, place.id, fallback), fallback);
+      await fail(readPlaceFailure(error, place.id, action.fallback), action);
     } finally {
       busyRef.current = false;
       onBusyChange(false);
     }
   };
-  const fail = async (next: PlaceFailure, fallback: string) => {
-    if (next.kind === 'possibly_private') {
-      setAskedAt(performance.now());
-      return;
-    }
+  const ask = () => {
+    shownAtRef.current = performance.now();
+    setAsked(true);
+  };
+  const fail = async (next: PlaceFailure, action: PlaceAction) => {
+    if (next.kind === 'possibly_private') return ask();
     if (next.kind !== 'changed') {
       setFailure(next);
       return;
@@ -229,21 +321,23 @@ function PlaceForm({
     try {
       current ??= await getAdminPlace(place.id, scope);
     } catch {
-      setFailure({ kind: 'other', message: fallback });
+      setFailure({ kind: 'other', message: action.fallback });
       return;
     }
+    if (action.isDone(current)) return onSaved(current.nextId, action.notice);
     // Keep what the admin typed. An untouched form shows the new values.
     if (!isPlaceDraftChanged(draft, place)) setDraft(placeDraft(current));
+    shownAtRef.current = performance.now();
     setPlace(current);
-    setAskedAt(null);
+    setAsked(false);
     setFailure({ kind: 'changed', current });
   };
 
   const busy = mutation.isPending;
+  const running = busy ? mutation.variables.kind : null;
   const changed = isPlaceDraftChanged(draft, place);
-  const asked = askedAt !== null;
   const radiusValid = isPlaceRadiusValid(draft.radius);
-  const request = placeSaveRequest(draft, place.version, asked);
+  const complete = placeSaveRequest(draft, place.version, 'publish') !== null;
 
   const leave = async (go: () => void) => {
     if (busyRef.current) return;
@@ -264,7 +358,10 @@ function PlaceForm({
   });
 
   // Each place starts at its title, also for a screen reader after "Save and next".
-  useEffect(() => headingRef.current?.focus(), []);
+  useEffect(() => {
+    shownAtRef.current = performance.now();
+    headingRef.current?.focus();
+  }, []);
   // The footer stays in view while the form scrolls, so bring its answer into view.
   useEffect(() => {
     if (!asked && !failure) return;
@@ -282,34 +379,39 @@ function PlaceForm({
   const applySuggestion = (item: AdminPlaceSuggestion) =>
     change({ name: item.name, kind: item.kind, source: item.source });
 
+  const tooSoon = () =>
+    isPlaceClickTooSoon(shownAtRef.current, performance.now());
+  const save = (mode: PlaceSaveMode) => {
+    const request = placeSaveRequest(draft, place.version, mode);
+    // The first click on "Save" can be quick; one after the warning or a conflict must be read first.
+    if (!request || ((asked || failure?.kind === 'changed') && tooSoon()))
+      return;
+    void send({
+      kind: request.publish ? 'publish' : 'internal',
+      run: () => saveAdminPlace(place.id, scope, request),
+      isDone: (current) => isPlaceSaved(current, request),
+      notice: placeSavedNotice(request),
+      fallback:
+        'The name could not be saved. It is still in the form. Try again.',
+    });
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!request || busyRef.current) return;
-    if (place.possiblyPrivate && askedAt === null) {
+    if (!complete || busyRef.current) return;
+    if (place.possiblyPrivate && !asked) {
       setFailure(null);
-      setAskedAt(performance.now());
+      ask();
       return;
     }
-    if (
-      askedAt !== null &&
-      performance.now() - askedAt < PLACE_CONFIRM_DELAY_MS
-    )
-      return;
-    void send(
-      () => saveAdminPlace(place.id, scope, request),
-      {
-        tone: 'success',
-        title: `“${request.name}” is published`,
-        description: 'Riders and drivers see the name within a few minutes.',
-      },
-      'The name could not be saved. It is still in the form. Try again.',
-    );
+    save(asked ? 'publish_private' : 'publish');
   };
   // A held Enter key must not publish on its own after the warning.
   const stopHeldEnter = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && event.repeat) event.preventDefault();
   };
   const hide = async () => {
+    // A second click on "Hide" must not hide the next place, which nobody has looked at.
+    if (tooSoon()) return;
     const question =
       place.state === 'published'
         ? `Hide “${place.name}”? Riders and drivers will no longer see this name.`
@@ -318,15 +420,13 @@ function PlaceForm({
           : null;
     if (question && !(await dialog.confirm(question, { confirmLabel: 'Hide' })))
       return;
-    void send(
-      () => hideAdminPlace(place.id, scope, place.version),
-      {
-        tone: 'success',
-        title: 'Place hidden',
-        description: 'We do not ask for its name again.',
-      },
-      'The place could not be hidden. Try again.',
-    );
+    void send({
+      kind: 'hide',
+      run: () => hideAdminPlace(place.id, scope, place.version),
+      isDone: (current) => current.state === 'hidden',
+      notice: placeHiddenNotice(place),
+      fallback: 'The place could not be hidden. Try again.',
+    });
   };
 
   const detail = (label: string, value: ReactNode) => (
@@ -335,6 +435,13 @@ function PlaceForm({
       <dd className="font-medium tabular-nums">{value}</dd>
     </div>
   );
+  // A name that we saved for us only still waits for this step.
+  const saveVerb = place.state === 'internal' ? 'Publish' : 'Save';
+  const saveLabel = asked
+    ? 'Publish anyway'
+    : place.nextId
+      ? `${saveVerb} and next`
+      : saveVerb;
   const nameError =
     failure?.kind === 'field' && failure.field === 'name'
       ? failure.message
@@ -376,17 +483,13 @@ function PlaceForm({
             type="button"
             className="btn-secondary"
             disabled={busy}
-            onClick={() => void leave(onClose)}
+            onClick={() => void leave(() => onClose())}
           >
             Close
           </button>
         }
       />
-      {success && !failure && (
-        <InlineNotice tone="success">
-          {success.title}. {success.description}
-        </InlineNotice>
-      )}
+      {success && !failure && <SuccessNotice notice={success} />}
       <PlaceMap
         place={place}
         radius={isPlaceRadiusValid(draft.radius) ? draft.radius : 0}
@@ -540,6 +643,12 @@ function PlaceForm({
                 role="alert"
                 icon
                 title="Only one rider has used this place."
+                action={{
+                  label:
+                    running === 'internal' ? 'Saving…' : 'Save for us only',
+                  disabled: busy || !complete,
+                  onClick: () => save('internal'),
+                }}
               >
                 It may be a home. Publish it only when it is a public place.
               </InlineNotice>
@@ -547,9 +656,7 @@ function PlaceForm({
           </div>
         )}
       </section>
-      <div
-        className={`${PANEL_BOTTOM_STYLE} !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
-      >
+      <div className={PANEL_FOOTER}>
         {place.state !== 'hidden' && !place.namedBy && (
           <button
             type="button"
@@ -557,7 +664,7 @@ function PlaceForm({
             disabled={busy}
             onClick={() => void hide()}
           >
-            Hide
+            {running === 'hide' ? 'Hiding…' : 'Hide'}
           </button>
         )}
         <button
@@ -574,9 +681,9 @@ function PlaceForm({
         <button
           type="submit"
           className="btn-green"
-          disabled={busy || !request}
+          disabled={busy || !complete}
         >
-          {asked ? 'Publish anyway' : place.nextId ? 'Save and next' : 'Save'}
+          {running === 'publish' ? 'Saving…' : saveLabel}
         </button>
       </div>
     </form>

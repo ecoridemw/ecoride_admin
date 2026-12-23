@@ -129,11 +129,17 @@ export function isPlaceRadiusValid(
   );
 }
 
+/**
+ * `publish` shows the name to riders and drivers, `publish_private` does so for a place of only one
+ * rider after the warning, and `internal` saves the name for us only.
+ */
+export type PlaceSaveMode = 'publish' | 'publish_private' | 'internal';
+
 /** The body of a save, or null while the form is incomplete. */
 export function placeSaveRequest(
   draft: PlaceDraft,
   version: number,
-  confirmPossiblyPrivate: boolean,
+  mode: PlaceSaveMode,
 ): AdminPlaceSaveRequest | null {
   const name = draft.name.trim();
   if (
@@ -148,10 +154,63 @@ export function placeSaveRequest(
     kind: draft.kind,
     radiusMeters: draft.radius,
     nameSource: draft.source,
-    publish: true,
-    confirmPossiblyPrivate,
+    publish: mode !== 'internal',
+    confirmPossiblyPrivate: mode === 'publish_private',
     version,
   };
+}
+
+/**
+ * True when the place already is what we asked for. After a lost answer the next try gets
+ * `place_changed`, although the change is our own.
+ */
+export function isPlaceSaved(
+  place: AdminPlaceDetail,
+  request: AdminPlaceSaveRequest,
+): boolean {
+  return (
+    !place.namedBy &&
+    place.state === (request.publish ? 'published' : 'internal') &&
+    place.name === request.name &&
+    place.kind === request.kind &&
+    place.radiusMeters === request.radiusMeters
+  );
+}
+
+/** A click so soon after the panel changed was meant for what stood there before. */
+export function isPlaceClickTooSoon(shownAt: number, now: number): boolean {
+  return now - shownAt < PLACE_CONFIRM_DELAY_MS;
+}
+
+export function placeSavedNotice(request: AdminPlaceSaveRequest) {
+  return request.publish
+    ? {
+        tone: 'success' as const,
+        title: `“${request.name}” is published`,
+        description: 'Riders and drivers see the name within a few minutes.',
+      }
+    : {
+        tone: 'success' as const,
+        title: `“${request.name}” is saved for us only`,
+        description: 'Riders and drivers do not see this name.',
+      };
+}
+
+export function placeHiddenNotice(place: AdminPlaceDetail) {
+  return {
+    tone: 'success' as const,
+    title: `“${placeTitle(place)}” is hidden`,
+    description: 'We do not ask for its name again.',
+  };
+}
+
+/** The place after `id` in a list, from the top again after the last one, or null without another. */
+export function placeIdAfter(
+  places: Pick<AdminPlaceListItem, 'id'>[],
+  id: string,
+): string | null {
+  const next = places[places.findIndex((place) => place.id === id) + 1];
+  return next?.id ?? places.find((place) => place.id !== id)?.id ?? null;
 }
 
 export type PlaceFailure =

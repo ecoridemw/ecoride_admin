@@ -2,17 +2,24 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
 import type { AdminPlaceDetail } from '../types';
 import {
+  PLACE_CONFIRM_DELAY_MS,
+  isPlaceClickTooSoon,
   isPlaceDraftChanged,
   isPlaceRadiusValid,
+  isPlaceSaved,
   lastPlacesPage,
   placeDraft,
+  placeHiddenNotice,
+  placeIdAfter,
   placeNote,
   placeSaveRequest,
+  placeSavedNotice,
   placeSavedValues,
   placeTitle,
   readPlaceFailure,
   shareWithoutName,
 } from './admin-places';
+import { getSearchItems } from './search-registry';
 
 const place: AdminPlaceDetail = {
   id: 'example-1',
@@ -148,7 +155,7 @@ describe('place form', () => {
   it('builds the request with the version the admin has seen', () => {
     const draft = { ...placeDraft(named), name: '  New name ' };
     expect(
-      placeSaveRequest({ ...draft, source: 'own' }, named.version, false),
+      placeSaveRequest({ ...draft, source: 'own' }, named.version, 'publish'),
     ).toEqual({
       name: 'New name',
       kind: 'shop',
@@ -162,12 +169,100 @@ describe('place form', () => {
 
   it('gives no request while the form is incomplete', () => {
     const draft = placeDraft(named);
-    expect(placeSaveRequest({ ...draft, name: '  ' }, 0, false)).toBeNull();
-    expect(placeSaveRequest({ ...draft, kind: null }, 0, false)).toBeNull();
-    expect(placeSaveRequest({ ...draft, radius: 5 }, 0, false)).toBeNull();
+    expect(placeSaveRequest({ ...draft, name: '  ' }, 0, 'publish')).toBeNull();
+    expect(placeSaveRequest({ ...draft, kind: null }, 0, 'publish')).toBeNull();
+    expect(placeSaveRequest({ ...draft, radius: 5 }, 0, 'publish')).toBeNull();
     expect(
-      placeSaveRequest({ ...draft, name: 'x'.repeat(201) }, 0, false),
+      placeSaveRequest({ ...draft, name: 'x'.repeat(201) }, 0, 'publish'),
     ).toBeNull();
+  });
+});
+
+describe('saving and hiding', () => {
+  const request = placeSaveRequest(placeDraft(named), named.version, 'publish');
+  const internal = placeSaveRequest(
+    placeDraft(named),
+    named.version,
+    'internal',
+  );
+  if (!request || !internal) throw new Error('The example form is complete.');
+
+  it('publishes a private place only after the warning, or saves it for us', () => {
+    expect(request).toMatchObject({
+      publish: true,
+      confirmPossiblyPrivate: false,
+    });
+    expect(
+      placeSaveRequest(placeDraft(named), 2, 'publish_private'),
+    ).toMatchObject({ publish: true, confirmPossiblyPrivate: true });
+    expect(internal).toMatchObject({
+      publish: false,
+      confirmPossiblyPrivate: false,
+    });
+  });
+
+  it('recognises our own save after a lost answer', () => {
+    const current = { ...named, version: 3 };
+    expect(isPlaceSaved(current, request)).toBe(true);
+    expect(isPlaceSaved({ ...current, state: 'internal' }, internal)).toBe(
+      true,
+    );
+  });
+
+  it('does not take the values of somebody else for our own', () => {
+    for (const other of [
+      { name: 'Other' },
+      { kind: 'fuel' as const },
+      { radiusMeters: 70 },
+      { state: 'internal' as const },
+      { state: 'hidden' as const },
+      { namedBy: { id: 'example-2', distanceMeters: 42 } },
+    ])
+      expect(isPlaceSaved({ ...named, ...other }, request)).toBe(false);
+    expect(isPlaceSaved(named, internal)).toBe(false);
+  });
+
+  it('ignores a click that follows too soon', () => {
+    expect(isPlaceClickTooSoon(1000, 1000)).toBe(true);
+    expect(isPlaceClickTooSoon(1000, 999 + PLACE_CONFIRM_DELAY_MS)).toBe(true);
+    expect(isPlaceClickTooSoon(1000, 1000 + PLACE_CONFIRM_DELAY_MS)).toBe(
+      false,
+    );
+  });
+
+  it('names the place in the result', () => {
+    expect(placeSavedNotice(request).title).toBe(
+      '“Example Market” is published',
+    );
+    expect(placeSavedNotice(internal)).toMatchObject({
+      title: '“Example Market” is saved for us only',
+      description: 'Riders and drivers do not see this name.',
+    });
+    expect(placeHiddenNotice(named).title).toBe('“Example Market” is hidden');
+    expect(placeHiddenNotice(place).title).toBe('“M1” is hidden');
+  });
+
+  it('finds the place after one that does not load', () => {
+    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(placeIdAfter(list, 'b')).toBe('c');
+    expect(placeIdAfter(list, 'c')).toBe('a');
+    expect(placeIdAfter(list, 'gone')).toBe('a');
+    expect(placeIdAfter([{ id: 'a' }], 'a')).toBeNull();
+    expect(placeIdAfter([], 'a')).toBeNull();
+  });
+});
+
+describe('page search', () => {
+  it('finds the page and its table, but not in the corporate portal', () => {
+    const entries = (corporate: boolean) =>
+      getSearchItems(corporate, { adminRole: 'admin' })
+        .filter(({ path }) => path === '/places')
+        .map(({ category, targetElementId }) => [category, targetElementId]);
+    expect(entries(false)).toEqual([
+      ['page', undefined],
+      ['table', 'table-places'],
+    ]);
+    expect(entries(true)).toEqual([]);
   });
 });
 

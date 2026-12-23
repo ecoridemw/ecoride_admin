@@ -391,6 +391,16 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     keywords: ['fleets', 'fleet partners', 'vehicle quotas', 'fleet managers'],
   },
   {
+    id: 'page-places',
+    title: 'All places',
+    description:
+      'Places that riders asked for, with our names for them and places without a name.',
+    category: 'page',
+    path: '/places',
+    portalScope: 'operations',
+    keywords: ['places', 'place names', 'without a name', 'pickups', 'map'],
+  },
+  {
     id: 'page-corporate',
     title: 'Corporate Accounts Directory',
     description:
@@ -947,6 +957,19 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     targetElementId: 'table-fleets-directory',
     portalScope: 'operations',
     keywords: ['fleets directory table', 'fleet partners', 'fleet operators'],
+  },
+
+  // All places Table
+  {
+    id: 'table-places',
+    title: 'All places Table',
+    description:
+      'Requested places with their city, requests, different riders and state.',
+    category: 'table',
+    path: '/places',
+    targetElementId: 'table-places',
+    portalScope: 'operations',
+    keywords: ['places table', 'place names', 'suggested names', 'hidden'],
   },
 
   // Corporate Companies Directory Table

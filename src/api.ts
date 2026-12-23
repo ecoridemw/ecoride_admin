@@ -3079,7 +3079,7 @@ export type AdminPlacesQuery = AdminPlaceScope & {
   page: number;
   pageSize: number;
   search: string;
-  state: 'all' | AdminPlaceState;
+  state: 'all' | 'without_name' | AdminPlaceState;
   kind: 'all' | AdminPlaceKind;
   sortBy:
     | 'priority'
