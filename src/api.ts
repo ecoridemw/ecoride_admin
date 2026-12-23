@@ -63,6 +63,11 @@ import type {
   RidersListResponse,
   AdminStats,
   AdminShellSummary,
+  AdminPlaceDetail,
+  AdminPlaceKind,
+  AdminPlacePage,
+  AdminPlaceSaveRequest,
+  AdminPlaceState,
   AdminReferralPage,
   AdminReferralQuery,
   AdminChartsResponse,
@@ -3059,6 +3064,79 @@ export async function getVehicleActivity(
     {
       params,
     },
+  );
+  return response.data;
+}
+
+/** The filters of the page that also limit "1 of 6 without a name" and the next place. */
+export type AdminPlaceScope = {
+  /** `all`, `other` (outside our cities) or a key from `cities` of the list. */
+  city: string;
+  minRequests: number;
+};
+
+export type AdminPlacesQuery = AdminPlaceScope & {
+  page: number;
+  pageSize: number;
+  search: string;
+  state: 'all' | AdminPlaceState;
+  kind: 'all' | AdminPlaceKind;
+  sortBy:
+    | 'priority'
+    | 'requests'
+    | 'lastRequestAt'
+    | 'name'
+    | 'city'
+    | 'riders'
+    | 'state';
+  sortDirection: 'asc' | 'desc';
+};
+
+export async function getAdminPlaces(
+  params: AdminPlacesQuery,
+  signal?: AbortSignal,
+): Promise<AdminPlacePage> {
+  const response = await api.get<AdminPlacePage>('/admin/places', {
+    params: { ...params, search: params.search || undefined },
+    signal,
+  });
+  return response.data;
+}
+
+export async function getAdminPlace(
+  id: string,
+  scope: AdminPlaceScope,
+  signal?: AbortSignal,
+): Promise<AdminPlaceDetail> {
+  const response = await api.get<AdminPlaceDetail>(
+    `/admin/places/${encodeURIComponent(id)}`,
+    { params: scope, signal },
+  );
+  return response.data;
+}
+
+export async function saveAdminPlace(
+  id: string,
+  scope: AdminPlaceScope,
+  data: AdminPlaceSaveRequest,
+): Promise<AdminPlaceDetail> {
+  const response = await api.put<AdminPlaceDetail>(
+    `/admin/places/${encodeURIComponent(id)}`,
+    data,
+    { params: scope },
+  );
+  return response.data;
+}
+
+export async function hideAdminPlace(
+  id: string,
+  scope: AdminPlaceScope,
+  version: number,
+): Promise<AdminPlaceDetail> {
+  const response = await api.post<AdminPlaceDetail>(
+    `/admin/places/${encodeURIComponent(id)}/hide`,
+    { version },
+    { params: scope },
   );
   return response.data;
 }

@@ -148,6 +148,12 @@ export const adminQueryKeys = {
     resendUsage: ['resendUsage'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
+  places: {
+    lists: ['adminPlaces', 'list'] as const,
+    list: (query: unknown) => ['adminPlaces', 'list', query] as const,
+    detail: (id: string, scope: unknown) =>
+      ['adminPlaces', 'detail', id, scope] as const,
+  },
   vehicleShares: {
     all: ['vehicleShareReviews'] as const,
     list: (actorId: string | undefined, params: unknown) =>

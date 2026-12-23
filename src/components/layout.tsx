@@ -49,6 +49,7 @@ import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import CommuteRoundedIcon from '@mui/icons-material/CommuteRounded';
 import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
+import PlaceRoundedIcon from '@mui/icons-material/PlaceRounded';
 import SettingsSuggestRoundedIcon from '@mui/icons-material/SettingsSuggestRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
@@ -907,6 +908,19 @@ export default function Layout() {
                       {renderNavIcon(CommuteRoundedIcon)}
                       {!isCollapsed && <span>Fleets</span>}
                     </SidebarNavLink>
+                    {isAdminTier && (
+                      <SidebarNavLink
+                        to="/places"
+                        collapsed={isCollapsed}
+                        badge={toSidebarBadgeCount(
+                          shellSummary?.placesWithoutName,
+                        )}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        {renderNavIcon(PlaceRoundedIcon)}
+                        {!isCollapsed && <span>All places</span>}
+                      </SidebarNavLink>
+                    )}
                     <SidebarNavLink
                       to="/corporate"
                       collapsed={isCollapsed}

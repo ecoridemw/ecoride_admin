@@ -1,0 +1,609 @@
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  getAdminPlace,
+  hideAdminPlace,
+  saveAdminPlace,
+  type AdminPlaceScope,
+} from '../api';
+import type { AdminPlaceDetail, AdminPlaceSuggestion } from '../types';
+import { useAdminDialog } from '../context/admin-dialog-context';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import {
+  PLACE_CONFIRM_DELAY_MS,
+  PLACE_KINDS,
+  PLACE_NAME_MAX_LENGTH,
+  PLACE_RADIUS,
+  PLACE_SOURCE_LABELS,
+  PLACE_STATES,
+  isPlaceDraftChanged,
+  isPlaceRadiusValid,
+  placeDraft,
+  placeKindLabel,
+  placeSaveRequest,
+  placeSavedValues,
+  placeTitle,
+  readPlaceFailure,
+  type PlaceDraft,
+  type PlaceFailure,
+} from '../utils/admin-places';
+import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
+import { registerDate } from '../utils/admin-vehicle';
+import type { ActionSnackbarMessage } from './action-snackbar';
+import { AdminSidePanel } from './admin-side-panel';
+import { CoordinateLink } from './coordinate-link';
+import { PageHeader } from './data-page-primitives';
+import { DataState } from './data-state';
+import {
+  FORM_LABEL_CLASS,
+  NumberInputField,
+  TextInputField,
+} from './form-controls';
+import { InlineNotice } from './inline-notice';
+import PlaceMap from './maps/place-map';
+import { SelectorMenu } from './selector-menu';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+import { StatusPill } from './status-pill';
+
+const PANEL_BODY =
+  'flex min-h-full flex-col gap-4 px-6 pt-6 max-sm:px-gutter max-sm:pt-4';
+const PANEL_SECTION =
+  'border-t border-border -mx-6 px-6 pt-4 max-sm:-mx-gutter max-sm:px-gutter';
+
+export function PossiblyPrivatePill() {
+  return <StatusPill tone="warning">Possibly private</StatusPill>;
+}
+
+/**
+ * One place with its map, the names nearby and the form for our name. The panel stays open while
+ * "Save and next", "Hide" and "Skip" move on to the next place without a name.
+ */
+export function PlaceDetailPanel({
+  id,
+  title,
+  scope,
+  onOpen,
+  onClose,
+  onChanged,
+}: {
+  id: string;
+  /** Title from the list, shown while the place loads. */
+  title?: string;
+  scope: AdminPlaceScope;
+  onOpen: (id: string) => void;
+  onClose: () => void;
+  onChanged: (notice: ActionSnackbarMessage) => void;
+}) {
+  const titleId = useId();
+  const [busy, setBusy] = useState(false);
+  // The form asks before it drops an unsaved name; nothing else in the panel can be lost.
+  const leaveRef = useRef<(go: () => void) => void>((go) => go());
+  const close = () => leaveRef.current(onClose);
+  const result = useQuery({
+    queryKey: adminQueryKeys.places.detail(id, scope),
+    queryFn: ({ signal }) => getAdminPlace(id, scope, signal),
+    retry: shouldRetryAdminQuery,
+    // Every opening reads the current version, and nothing replaces it under the form.
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  return (
+    <AdminSidePanel
+      labelledBy={titleId}
+      onClose={close}
+      closeDisabled={busy}
+      size="lg"
+    >
+      {result.data ? (
+        <PlaceForm
+          key={id}
+          titleId={titleId}
+          initial={result.data}
+          scope={scope}
+          leaveRef={leaveRef}
+          onBusyChange={setBusy}
+          onOpen={onOpen}
+          onClose={onClose}
+          onChanged={onChanged}
+        />
+      ) : (
+        <div className={PANEL_BODY}>
+          <PageHeader
+            title={<span id={titleId}>{title ?? 'Place'}</span>}
+            right={
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={close}
+              >
+                Close
+              </button>
+            }
+          />
+          {result.isError ? (
+            <DataState
+              kind="error"
+              message="This place could not be loaded."
+              onRetry={() => void result.refetch()}
+            />
+          ) : (
+            <DataState
+              kind="loading"
+              label="Loading place"
+            />
+          )}
+        </div>
+      )}
+    </AdminSidePanel>
+  );
+}
+
+function PlaceForm({
+  titleId,
+  initial,
+  scope,
+  leaveRef,
+  onBusyChange,
+  onOpen,
+  onClose,
+  onChanged,
+}: {
+  titleId: string;
+  initial: AdminPlaceDetail;
+  scope: AdminPlaceScope;
+  leaveRef: { current: (go: () => void) => void };
+  onBusyChange: (busy: boolean) => void;
+  onOpen: (id: string) => void;
+  onClose: () => void;
+  onChanged: (notice: ActionSnackbarMessage) => void;
+}) {
+  const dialog = useAdminDialog();
+  const fieldId = useId();
+  // The values the admin has seen. A save sends their version, so it never replaces newer ones unseen.
+  const [place, setPlace] = useState(initial);
+  const [draft, setDraft] = useState<PlaceDraft>(() => placeDraft(initial));
+  const [askedAt, setAskedAt] = useState<number | null>(null);
+  const [failure, setFailure] = useState<PlaceFailure | null>(null);
+  const headingRef = useRef<HTMLSpanElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(false);
+
+  const mutation = useMutation({
+    mutationFn: (run: () => Promise<AdminPlaceDetail>) => run(),
+  });
+  // `busyRef` stops a second click in the same moment, before the buttons are disabled.
+  const send = async (
+    run: () => Promise<AdminPlaceDetail>,
+    done: ActionSnackbarMessage,
+    fallback: string,
+  ) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    onBusyChange(true);
+    setFailure(null);
+    try {
+      const saved = await mutation.mutateAsync(run);
+      onChanged(done);
+      if (saved.nextId) onOpen(saved.nextId);
+      else onClose();
+    } catch (error) {
+      await fail(readPlaceFailure(error, place.id, fallback), fallback);
+    } finally {
+      busyRef.current = false;
+      onBusyChange(false);
+    }
+  };
+  const fail = async (next: PlaceFailure, fallback: string) => {
+    if (next.kind === 'possibly_private') {
+      setAskedAt(performance.now());
+      return;
+    }
+    if (next.kind !== 'changed') {
+      setFailure(next);
+      return;
+    }
+    let current = next.current;
+    try {
+      current ??= await getAdminPlace(place.id, scope);
+    } catch {
+      setFailure({ kind: 'other', message: fallback });
+      return;
+    }
+    // Keep what the admin typed. An untouched form shows the new values.
+    if (!isPlaceDraftChanged(draft, place)) setDraft(placeDraft(current));
+    setPlace(current);
+    setAskedAt(null);
+    setFailure({ kind: 'changed', current });
+  };
+
+  const busy = mutation.isPending;
+  const changed = isPlaceDraftChanged(draft, place);
+  const asked = askedAt !== null;
+  const radiusValid = isPlaceRadiusValid(draft.radius);
+  const request = placeSaveRequest(draft, place.version, asked);
+
+  const leave = async (go: () => void) => {
+    if (busyRef.current) return;
+    if (
+      changed &&
+      !(await dialog.confirm('Discard the unsaved name?', {
+        confirmLabel: 'Discard changes',
+      }))
+    )
+      return;
+    go();
+  };
+  useEffect(() => {
+    leaveRef.current = (go) => void leave(go);
+    return () => {
+      leaveRef.current = (go) => go();
+    };
+  });
+
+  // Each place starts at its title, also for a screen reader after "Save and next".
+  useEffect(() => headingRef.current?.focus(), []);
+  // The footer stays in view while the form scrolls, so bring its answer into view.
+  useEffect(() => {
+    if (!asked && !failure) return;
+    const target =
+      sectionRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      noticeRef.current;
+    target?.scrollIntoView({ block: 'center' });
+    if (failure) target?.focus({ preventScroll: true });
+  }, [asked, failure]);
+
+  const change = (patch: Partial<PlaceDraft>) => {
+    setDraft((prev) => ({ ...prev, ...patch }));
+    if (failure?.kind === 'field') setFailure(null);
+  };
+  const applySuggestion = (item: AdminPlaceSuggestion) =>
+    change({ name: item.name, kind: item.kind, source: item.source });
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!request || busyRef.current) return;
+    if (place.possiblyPrivate && askedAt === null) {
+      setFailure(null);
+      setAskedAt(performance.now());
+      return;
+    }
+    if (
+      askedAt !== null &&
+      performance.now() - askedAt < PLACE_CONFIRM_DELAY_MS
+    )
+      return;
+    void send(
+      () => saveAdminPlace(place.id, scope, request),
+      {
+        tone: 'success',
+        title: `“${request.name}” is published`,
+        description: 'Riders and drivers see the name within a few minutes.',
+      },
+      'The name could not be saved. It is still in the form. Try again.',
+    );
+  };
+  // A held Enter key must not publish on its own after the warning.
+  const stopHeldEnter = (event: KeyboardEvent) => {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  };
+  const hide = async () => {
+    const question =
+      place.state === 'published'
+        ? `Hide “${place.name}”? Riders and drivers will no longer see this name.`
+        : changed
+          ? 'Hide this place and discard the unsaved name?'
+          : null;
+    if (question && !(await dialog.confirm(question, { confirmLabel: 'Hide' })))
+      return;
+    void send(
+      () => hideAdminPlace(place.id, scope, place.version),
+      {
+        tone: 'success',
+        title: 'Place hidden',
+        description: 'We do not ask for its name again.',
+      },
+      'The place could not be hidden. Try again.',
+    );
+  };
+
+  const detail = (label: string, value: ReactNode) => (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium tabular-nums">{value}</dd>
+    </div>
+  );
+  const nameError =
+    failure?.kind === 'field' && failure.field === 'name'
+      ? failure.message
+      : null;
+  const radiusError =
+    failure?.kind === 'field' && failure.field === 'radiusMeters'
+      ? failure.message
+      : radiusValid
+        ? null
+        : `Enter a whole number from ${PLACE_RADIUS.min} to ${PLACE_RADIUS.max}.`;
+  const status = place.position
+    ? `${place.position} of ${place.withoutNameCount} without a name`
+    : place.namedBy
+      ? 'Named by a place nearby'
+      : PLACE_STATES[place.state].label;
+
+  return (
+    <form
+      noValidate
+      aria-labelledby={titleId}
+      className={PANEL_BODY}
+      onSubmit={submit}
+      onKeyDown={stopHeldEnter}
+    >
+      <PageHeader
+        title={
+          <span
+            id={titleId}
+            ref={headingRef}
+            tabIndex={-1}
+            className="[overflow-wrap:anywhere] focus:outline-none"
+          >
+            {placeTitle(place)}
+          </span>
+        }
+        subtitle={[place.city, status].filter(Boolean).join(' · ')}
+        right={
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy}
+            onClick={() => void leave(onClose)}
+          >
+            Close
+          </button>
+        }
+      />
+      <PlaceMap
+        place={place}
+        radius={isPlaceRadiusValid(draft.radius) ? draft.radius : 0}
+      />
+      <dl className="grid grid-cols-4 gap-3 text-xs max-sm:grid-cols-2">
+        {detail('Requests', place.requests)}
+        {detail(
+          'Different riders',
+          <>
+            {place.riders} {place.possiblyPrivate && <PossiblyPrivatePill />}
+          </>,
+        )}
+        {detail('Last request', registerDate(place.lastRequestAt))}
+        {detail(
+          'Open in Google Maps',
+          <CoordinateLink
+            latitude={place.latitude}
+            longitude={place.longitude}
+          />,
+        )}
+      </dl>
+      <section className={PANEL_SECTION}>
+        <h3 className="admin-text-section mb-1">Names nearby</h3>
+        {place.suggestions.length ? (
+          <ul className="divide-y divide-border">
+            {place.suggestions.map((item, index) => (
+              <li
+                key={`${item.source}-${index}`}
+                className="flex items-center gap-3 py-2 text-xs"
+              >
+                <span className="w-4 shrink-0 text-muted-foreground tabular-nums">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <p className="font-medium">{item.name}</p>
+                  <p className="text-muted-foreground">
+                    {placeKindLabel(item.kind)} ·{' '}
+                    {Math.round(item.distanceMeters)} m ·{' '}
+                    {PLACE_SOURCE_LABELS[item.source]}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  aria-label={`Use name ${item.name}`}
+                  disabled={busy}
+                  onClick={() => applySuggestion(item)}
+                >
+                  Use name
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            No name within 150 m in OpenStreetMap or Overture.
+          </p>
+        )}
+      </section>
+      <section
+        ref={sectionRef}
+        className={`${PANEL_SECTION} space-y-3 pb-4`}
+      >
+        <h3 className="admin-text-section">Our name</h3>
+        {place.namedBy && (
+          <InlineNotice
+            tone="info"
+            icon
+            title={`Riders already see “${place.name}” here.`}
+            action={{
+              label: 'Open that place',
+              disabled: busy,
+              onClick: () => {
+                const nearby = place.namedBy?.id;
+                if (nearby) void leave(() => onOpen(nearby));
+              },
+            }}
+          >
+            The name comes from our published place{' '}
+            {Math.round(place.namedBy.distanceMeters)} m away. Save a name here
+            only when this place needs its own.
+          </InlineNotice>
+        )}
+        <div>
+          <TextInputField
+            id={`${fieldId}-name`}
+            label="Name"
+            value={draft.name}
+            onChange={(name) => change({ name, source: 'own' })}
+            placeholder="Name that riders and drivers know"
+            maxLength={PLACE_NAME_MAX_LENGTH}
+            autoComplete="off"
+            readOnly={busy}
+            aria-invalid={Boolean(nameError)}
+            aria-describedby={nameError ? `${fieldId}-name-error` : undefined}
+          />
+          <FieldError
+            id={`${fieldId}-name-error`}
+            message={nameError}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <KindField
+            value={draft.kind}
+            disabled={busy}
+            onChange={(kind) => change({ kind })}
+          />
+          <div>
+            <NumberInputField
+              label="Radius (metres)"
+              value={draft.radius}
+              onChange={(radius) => change({ radius })}
+              min={PLACE_RADIUS.min}
+              max={PLACE_RADIUS.max}
+              allowClear={false}
+              readOnly={busy}
+              aria-invalid={Boolean(radiusError)}
+              aria-describedby={
+                radiusError ? `${fieldId}-radius-error` : undefined
+              }
+            />
+            <FieldError
+              id={`${fieldId}-radius-error`}
+              message={radiusError}
+            />
+          </div>
+        </div>
+        <div
+          ref={noticeRef}
+          tabIndex={-1}
+          className="space-y-3 focus:outline-none"
+        >
+          {failure?.kind === 'changed' && failure.current && (
+            <InlineNotice
+              tone="warning"
+              role="alert"
+              icon
+              title="Somebody else changed this place."
+            >
+              Saved now: {placeSavedValues(failure.current)}. Your change was
+              not saved. Check the form, then save or hide again.
+            </InlineNotice>
+          )}
+          {failure?.kind === 'other' && (
+            <InlineNotice tone="error">{failure.message}</InlineNotice>
+          )}
+          {asked && (
+            <InlineNotice
+              tone="warning"
+              role="alert"
+              icon
+              title="Only one rider has used this place."
+            >
+              It may be a home. Publish it only when it is a public place.
+            </InlineNotice>
+          )}
+        </div>
+      </section>
+      <div
+        className={`${PANEL_BOTTOM_STYLE} !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+      >
+        {place.state !== 'hidden' && !place.namedBy && (
+          <button
+            type="button"
+            className="btn-secondary mr-auto"
+            disabled={busy}
+            onClick={() => void hide()}
+          >
+            Hide
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={busy || !place.nextId}
+          onClick={() => {
+            const next = place.nextId;
+            if (next) void leave(() => onOpen(next));
+          }}
+        >
+          Skip
+        </button>
+        <button
+          type="submit"
+          className="btn-green"
+          disabled={busy || !request}
+        >
+          {asked ? 'Publish anyway' : place.nextId ? 'Save and next' : 'Save'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function FieldError({ id, message }: { id: string; message: string | null }) {
+  return message ? (
+    <p
+      id={id}
+      role="alert"
+      className="mt-1 text-xs text-destructive"
+    >
+      {message}
+    </p>
+  ) : null;
+}
+
+function KindField({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: PlaceDraft['kind'];
+  disabled: boolean;
+  onChange: (kind: PlaceDraft['kind']) => void;
+}) {
+  const menu = useDropdownMenu();
+  const selected = PLACE_KINDS.find((item) => item.value === value);
+  return (
+    <div className="min-w-0">
+      <span className={`${FORM_LABEL_CLASS} mb-1`}>Kind</span>
+      <SelectorMenu
+        menuRef={menu.menuRef}
+        isOpen={menu.isOpen}
+        ariaLabel={`Kind: ${selected?.label ?? 'not selected'}`}
+        selectedLabel={selected?.label ?? 'Select a kind'}
+        selectedValue={selected?.value}
+        options={PLACE_KINDS}
+        disabled={disabled}
+        onToggle={menu.toggleMenu}
+        onSelect={(next) => {
+          const kind = PLACE_KINDS.find((item) => item.value === next);
+          if (kind) onChange(kind.value);
+          menu.closeMenu();
+        }}
+        wrapperClassName="w-full"
+      />
+    </div>
+  );
+}
