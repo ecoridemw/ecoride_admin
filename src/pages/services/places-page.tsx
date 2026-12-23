@@ -205,7 +205,7 @@ export default function PlacesPage() {
     setSearch('');
     setQuery(defaults);
   };
-  const changed = (message: ActionSnackbarMessage) => {
+  const changed = (message: ActionSnackbarMessage | null) => {
     setNotice(message);
     void client.invalidateQueries({ queryKey: adminQueryKeys.places.lists });
     void client.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });

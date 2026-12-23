@@ -70,7 +70,9 @@ describe('place texts', () => {
     expect(placeTitle({ ...place, currentText: null })).toBe(
       '-13.981600, 33.783200',
     );
-    expect(placeTitle({ name: null, currentText: null })).toBe('No text');
+    expect(placeTitle({ name: null, currentText: null })).toBe(
+      'No address text',
+    );
   });
 
   it('says what riders see', () => {
@@ -80,6 +82,17 @@ describe('place texts', () => {
       'Riders still see: M1',
     );
     expect(placeNote(nearby)).toBe('Named by a place nearby');
+  });
+
+  it('works without a current text', () => {
+    const currentText = null;
+    expect(placeNote({ ...place, currentText })).toBe('Open it to see the map');
+    expect(placeNote({ ...named, currentText })).toBe(
+      'Before: no address text',
+    );
+    expect(placeNote({ ...named, currentText, state: 'internal' })).toBe(
+      'Riders do not see this name yet',
+    );
   });
 
   it('rounds the share and does not divide by zero', () => {

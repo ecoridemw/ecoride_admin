@@ -80,13 +80,25 @@ export function PlaceDetailPanel({
   scope: AdminPlaceScope;
   onOpen: (id: string) => void;
   onClose: () => void;
-  onChanged: (notice: ActionSnackbarMessage) => void;
+  /** After each save or hide. The notice is null while the panel stays open and shows it itself. */
+  onChanged: (notice: ActionSnackbarMessage | null) => void;
 }) {
   const titleId = useId();
   const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState<ActionSnackbarMessage | null>(null);
   // The form asks before it drops an unsaved name; nothing else in the panel can be lost.
   const leaveRef = useRef<(go: () => void) => void>((go) => go());
   const close = () => leaveRef.current(onClose);
+  const open = (next: string) => {
+    setSuccess(null);
+    onOpen(next);
+  };
+  const saved = (nextId: string | null, notice: ActionSnackbarMessage) => {
+    onChanged(nextId ? null : notice);
+    if (!nextId) return onClose();
+    setSuccess(notice);
+    onOpen(nextId);
+  };
   const result = useQuery({
     queryKey: adminQueryKeys.places.detail(id, scope),
     queryFn: ({ signal }) => getAdminPlace(id, scope, signal),
@@ -110,9 +122,10 @@ export function PlaceDetailPanel({
           scope={scope}
           leaveRef={leaveRef}
           onBusyChange={setBusy}
-          onOpen={onOpen}
+          success={success}
+          onOpen={open}
           onClose={onClose}
-          onChanged={onChanged}
+          onSaved={saved}
         />
       ) : (
         <div className={PANEL_BODY}>
@@ -152,18 +165,21 @@ function PlaceForm({
   scope,
   leaveRef,
   onBusyChange,
+  success,
   onOpen,
   onClose,
-  onChanged,
+  onSaved,
 }: {
   titleId: string;
   initial: AdminPlaceDetail;
   scope: AdminPlaceScope;
   leaveRef: { current: (go: () => void) => void };
   onBusyChange: (busy: boolean) => void;
+  /** The result of the place before this one. */
+  success: ActionSnackbarMessage | null;
   onOpen: (id: string) => void;
   onClose: () => void;
-  onChanged: (notice: ActionSnackbarMessage) => void;
+  onSaved: (nextId: string | null, notice: ActionSnackbarMessage) => void;
 }) {
   const dialog = useAdminDialog();
   const fieldId = useId();
@@ -192,9 +208,7 @@ function PlaceForm({
     setFailure(null);
     try {
       const saved = await mutation.mutateAsync(run);
-      onChanged(done);
-      if (saved.nextId) onOpen(saved.nextId);
-      else onClose();
+      onSaved(saved.nextId, done);
     } catch (error) {
       await fail(readPlaceFailure(error, place.id, fallback), fallback);
     } finally {
@@ -368,6 +382,11 @@ function PlaceForm({
           </button>
         }
       />
+      {success && (
+        <InlineNotice tone="success">
+          {success.title}. {success.description}
+        </InlineNotice>
+      )}
       <PlaceMap
         place={place}
         radius={isPlaceRadiusValid(draft.radius) ? draft.radius : 0}
@@ -495,36 +514,38 @@ function PlaceForm({
             />
           </div>
         </div>
-        <div
-          ref={noticeRef}
-          tabIndex={-1}
-          className="space-y-3 focus:outline-none"
-        >
-          {failure?.kind === 'changed' && failure.current && (
-            <InlineNotice
-              tone="warning"
-              role="alert"
-              icon
-              title="Somebody else changed this place."
-            >
-              Saved now: {placeSavedValues(failure.current)}. Your change was
-              not saved. Check the form, then save or hide again.
-            </InlineNotice>
-          )}
-          {failure?.kind === 'other' && (
-            <InlineNotice tone="error">{failure.message}</InlineNotice>
-          )}
-          {asked && (
-            <InlineNotice
-              tone="warning"
-              role="alert"
-              icon
-              title="Only one rider has used this place."
-            >
-              It may be a home. Publish it only when it is a public place.
-            </InlineNotice>
-          )}
-        </div>
+        {(asked || (failure && failure.kind !== 'field')) && (
+          <div
+            ref={noticeRef}
+            tabIndex={-1}
+            className="space-y-3 focus:outline-none"
+          >
+            {failure?.kind === 'changed' && failure.current && (
+              <InlineNotice
+                tone="warning"
+                role="alert"
+                icon
+                title="Somebody else changed this place."
+              >
+                Saved now: {placeSavedValues(failure.current)}. Your change was
+                not saved. Check the form, then save or hide again.
+              </InlineNotice>
+            )}
+            {failure?.kind === 'other' && (
+              <InlineNotice tone="error">{failure.message}</InlineNotice>
+            )}
+            {asked && (
+              <InlineNotice
+                tone="warning"
+                role="alert"
+                icon
+                title="Only one rider has used this place."
+              >
+                It may be a home. Publish it only when it is a public place.
+              </InlineNotice>
+            )}
+          </div>
+        )}
       </section>
       <div
         className={`${PANEL_BOTTOM_STYLE} !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}

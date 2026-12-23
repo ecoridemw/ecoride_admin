@@ -61,18 +61,21 @@ export function placeTitle(
   if (place.name) return place.name;
   if (place.currentText) return place.currentText;
   return place.latitude === undefined
-    ? 'No text'
+    ? 'No address text'
     : formatCoordinates(place.latitude, place.longitude);
 }
 
 /** The second line under the title in the list. */
 export function placeNote(place: AdminPlaceListItem): string {
   if (place.namedBy) return 'Named by a place nearby';
-  if (!place.name) return 'Text riders see now';
-  const text = place.currentText ?? 'no text';
-  return place.state === 'internal'
-    ? `Riders still see: ${text}`
-    : `Before: ${text}`;
+  // The API leaves the text out when it is a rider's own label.
+  if (!place.name)
+    return place.currentText ? 'Text riders see now' : 'Open it to see the map';
+  if (place.state === 'internal')
+    return place.currentText
+      ? `Riders still see: ${place.currentText}`
+      : 'Riders do not see this name yet';
+  return `Before: ${place.currentText ?? 'no address text'}`;
 }
 
 /** Whole per cent of the requests that went to places without a name. */
