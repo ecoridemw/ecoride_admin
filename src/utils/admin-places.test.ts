@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { AdminPlaceDetail } from '../types';
 import {
   PLACE_CONFIRM_DELAY_MS,
+  PLACE_SKIP_MAX_PAGES,
+  findPlaceIdAfter,
   isPlaceClickTooSoon,
   isPlaceDraftChanged,
   isPlaceRadiusValid,
@@ -10,7 +12,6 @@ import {
   lastPlacesPage,
   placeDraft,
   placeHiddenNotice,
-  placeIdAfter,
   placeNote,
   placeSaveRequest,
   placeSavedNotice,
@@ -98,7 +99,7 @@ describe('place texts', () => {
       'Before: no address text',
     );
     expect(placeNote({ ...named, currentText, state: 'internal' })).toBe(
-      'Riders do not see this name yet',
+      'Saved for us only',
     );
   });
 
@@ -231,10 +232,10 @@ describe('saving and hiding', () => {
   });
 
   it('names the place in the result', () => {
-    expect(placeSavedNotice(request).title).toBe(
+    expect(placeSavedNotice(request, place).title).toBe(
       '“Example Market” is published',
     );
-    expect(placeSavedNotice(internal)).toMatchObject({
+    expect(placeSavedNotice(internal, place)).toMatchObject({
       title: '“Example Market” is saved for us only',
       description: 'Riders and drivers do not see this name.',
     });
@@ -242,13 +243,50 @@ describe('saving and hiding', () => {
     expect(placeHiddenNotice(place).title).toBe('“M1” is hidden');
   });
 
-  it('finds the place after one that does not load', () => {
-    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-    expect(placeIdAfter(list, 'b')).toBe('c');
-    expect(placeIdAfter(list, 'c')).toBe('a');
-    expect(placeIdAfter(list, 'gone')).toBe('a');
-    expect(placeIdAfter([{ id: 'a' }], 'a')).toBeNull();
-    expect(placeIdAfter([], 'a')).toBeNull();
+  it('does not promise that a name that was public is gone', () => {
+    expect(placeSavedNotice(internal, named).description).toMatch(
+      /rides already booked with it keep it/,
+    );
+  });
+
+  describe('the place after one that does not load', () => {
+    const pages = (...lists: string[][]) => {
+      const read: number[] = [];
+      return {
+        read,
+        readPage: async (page: number) => {
+          read.push(page);
+          return {
+            items: (lists[page - 1] ?? []).map((id) => ({ id })),
+            totalPages: lists.length,
+          };
+        },
+      };
+    };
+
+    it('is the next one, or the first after the last one', async () => {
+      const { readPage } = pages(['a', 'b', 'c']);
+      expect(await findPlaceIdAfter('b', readPage)).toBe('c');
+      expect(await findPlaceIdAfter('c', readPage)).toBe('a');
+      expect(await findPlaceIdAfter('gone', readPage)).toBe('a');
+      expect(await findPlaceIdAfter('a', pages(['a']).readPage)).toBeNull();
+      expect(await findPlaceIdAfter('a', pages().readPage)).toBeNull();
+    });
+
+    it('can be on a later page, and we read no more pages than needed', async () => {
+      const list = pages(['a', 'b'], ['c', 'd'], ['e']);
+      expect(await findPlaceIdAfter('c', list.readPage)).toBe('d');
+      expect(list.read).toEqual([1, 2]);
+      expect(await findPlaceIdAfter('b', list.readPage)).toBe('c');
+      expect(await findPlaceIdAfter('d', list.readPage)).toBe('e');
+      expect(await findPlaceIdAfter('e', list.readPage)).toBe('a');
+    });
+
+    it('stops at the limit', async () => {
+      const list = pages(...Array.from({ length: 50 }, (_, n) => [`p${n}`]));
+      expect(await findPlaceIdAfter('gone', list.readPage)).toBe('p0');
+      expect(list.read).toHaveLength(PLACE_SKIP_MAX_PAGES);
+    });
   });
 });
 

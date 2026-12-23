@@ -24,13 +24,13 @@ import {
   PLACE_RADIUS,
   PLACE_SOURCE_LABELS,
   PLACE_STATES,
+  findPlaceIdAfter,
   isPlaceClickTooSoon,
   isPlaceDraftChanged,
   isPlaceRadiusValid,
   isPlaceSaved,
   placeDraft,
   placeHiddenNotice,
-  placeIdAfter,
   placeKindLabel,
   placeSaveRequest,
   placeSavedNotice,
@@ -200,19 +200,19 @@ function PlaceLoadError({
   onSkip: (id: string) => void;
 }) {
   const next = useMutation({
-    mutationFn: async () => {
-      const { items } = await getAdminPlaces({
-        ...scope,
-        page: 1,
-        pageSize: 100,
-        search: '',
-        state: 'without_name',
-        kind: 'all',
-        sortBy: 'requests',
-        sortDirection: 'desc',
-      });
-      return placeIdAfter(items, id);
-    },
+    mutationFn: () =>
+      findPlaceIdAfter(id, (page) =>
+        getAdminPlaces({
+          ...scope,
+          page,
+          pageSize: 100,
+          search: '',
+          state: 'without_name',
+          kind: 'all',
+          sortBy: 'requests',
+          sortDirection: 'desc',
+        }),
+      ),
   });
   return (
     <>
@@ -362,15 +362,21 @@ function PlaceForm({
     shownAtRef.current = performance.now();
     headingRef.current?.focus();
   }, []);
-  // The footer stays in view while the form scrolls, so bring its answer into view.
+  // The footer stays in view while the form scrolls, so bring its answer into view. The focus goes
+  // along, so the key that opened the warning cannot also answer it.
   useEffect(() => {
-    if (!asked && !failure) return;
+    if (!asked) return;
+    noticeRef.current?.scrollIntoView({ block: 'center' });
+    noticeRef.current?.focus({ preventScroll: true });
+  }, [asked]);
+  useEffect(() => {
+    if (!failure) return;
     const target =
       sectionRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
       noticeRef.current;
     target?.scrollIntoView({ block: 'center' });
-    if (failure) target?.focus({ preventScroll: true });
-  }, [asked, failure]);
+    target?.focus({ preventScroll: true });
+  }, [failure]);
 
   const change = (patch: Partial<PlaceDraft>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -390,22 +396,23 @@ function PlaceForm({
       kind: request.publish ? 'publish' : 'internal',
       run: () => saveAdminPlace(place.id, scope, request),
       isDone: (current) => isPlaceSaved(current, request),
-      notice: placeSavedNotice(request),
+      notice: placeSavedNotice(request, place),
       fallback:
         'The name could not be saved. It is still in the form. Try again.',
     });
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!complete || busyRef.current) return;
-    if (place.possiblyPrivate && !asked) {
+    // While the warning is open, only its two buttons save. Enter in a field does nothing.
+    if (!complete || busyRef.current || asked) return;
+    if (place.possiblyPrivate) {
       setFailure(null);
       ask();
       return;
     }
-    save(asked ? 'publish_private' : 'publish');
+    save('publish');
   };
-  // A held Enter key must not publish on its own after the warning.
+  // A held Enter key must not press the button that gets the focus next.
   const stopHeldEnter = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && event.repeat) event.preventDefault();
   };
@@ -414,7 +421,7 @@ function PlaceForm({
     if (tooSoon()) return;
     const question =
       place.state === 'published'
-        ? `Hide “${place.name}”? Riders and drivers will no longer see this name.`
+        ? `Hide “${place.name}”? It can stay in lists for up to 2 minutes. Rides already booked with this name keep it in the history, receipts and shared links.`
         : changed
           ? 'Hide this place and discard the unsaved name?'
           : null;
@@ -437,11 +444,7 @@ function PlaceForm({
   );
   // A name that we saved for us only still waits for this step.
   const saveVerb = place.state === 'internal' ? 'Publish' : 'Save';
-  const saveLabel = asked
-    ? 'Publish anyway'
-    : place.nextId
-      ? `${saveVerb} and next`
-      : saveVerb;
+  const saveLabel = place.nextId ? `${saveVerb} and next` : saveVerb;
   const nameError =
     failure?.kind === 'field' && failure.field === 'name'
       ? failure.message
@@ -651,6 +654,7 @@ function PlaceForm({
                 }}
               >
                 It may be a home. Publish it only when it is a public place.
+                Rides booked with a published name keep it for good.
               </InlineNotice>
             )}
           </div>
@@ -678,13 +682,26 @@ function PlaceForm({
         >
           Skip
         </button>
-        <button
-          type="submit"
-          className="btn-green"
-          disabled={busy || !complete}
-        >
-          {running === 'publish' ? 'Saving…' : saveLabel}
-        </button>
+        {asked ? (
+          <button
+            key="publish"
+            type="button"
+            className="btn-green"
+            disabled={busy || !complete}
+            onClick={() => save('publish_private')}
+          >
+            {running === 'publish' ? 'Saving…' : 'Publish anyway'}
+          </button>
+        ) : (
+          <button
+            key="save"
+            type="submit"
+            className="btn-green"
+            disabled={busy || !complete}
+          >
+            {running === 'publish' ? 'Saving…' : saveLabel}
+          </button>
+        )}
       </div>
     </form>
   );

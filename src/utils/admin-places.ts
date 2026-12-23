@@ -74,7 +74,7 @@ export function placeNote(place: AdminPlaceListItem): string {
   if (place.state === 'internal')
     return place.currentText
       ? `Riders still see: ${place.currentText}`
-      : 'Riders do not see this name yet';
+      : 'Saved for us only';
   return `Before: ${place.currentText ?? 'no address text'}`;
 }
 
@@ -182,7 +182,11 @@ export function isPlaceClickTooSoon(shownAt: number, now: number): boolean {
   return now - shownAt < PLACE_CONFIRM_DELAY_MS;
 }
 
-export function placeSavedNotice(request: AdminPlaceSaveRequest) {
+/** `before` is the place as it was. Riders keep a name that was public in the rides booked with it. */
+export function placeSavedNotice(
+  request: AdminPlaceSaveRequest,
+  before: Pick<AdminPlaceDetail, 'version'>,
+) {
   return request.publish
     ? {
         tone: 'success' as const,
@@ -192,7 +196,10 @@ export function placeSavedNotice(request: AdminPlaceSaveRequest) {
     : {
         tone: 'success' as const,
         title: `“${request.name}” is saved for us only`,
-        description: 'Riders and drivers do not see this name.',
+        description:
+          before.version === 0
+            ? 'Riders and drivers do not see this name.'
+            : 'Lists can show a published name for up to 2 minutes, and rides already booked with it keep it.',
       };
 }
 
@@ -204,13 +211,31 @@ export function placeHiddenNotice(place: AdminPlaceDetail) {
   };
 }
 
-/** The place after `id` in a list, from the top again after the last one, or null without another. */
-export function placeIdAfter(
-  places: Pick<AdminPlaceListItem, 'id'>[],
+/** At most this many pages, so "Skip" ends in time when the place is in none of them. */
+export const PLACE_SKIP_MAX_PAGES = 10;
+
+/**
+ * The place after `id` in a list that comes in pages. The first other place follows after the last
+ * one, or when we do not find `id`. Null when there is no other place.
+ */
+export async function findPlaceIdAfter(
   id: string,
-): string | null {
-  const next = places[places.findIndex((place) => place.id === id) + 1];
-  return next?.id ?? places.find((place) => place.id !== id)?.id ?? null;
+  readPage: (
+    page: number,
+  ) => Promise<{ items: Pick<AdminPlaceListItem, 'id'>[]; totalPages: number }>,
+): Promise<string | null> {
+  let first: string | null = null;
+  let found = false;
+  for (let page = 1; page <= PLACE_SKIP_MAX_PAGES; page++) {
+    const { items, totalPages } = await readPage(page);
+    for (const place of items) {
+      if (place.id === id) found = true;
+      else if (found) return place.id;
+      else first ??= place.id;
+    }
+    if (page >= totalPages) break;
+  }
+  return first;
 }
 
 export type PlaceFailure =
