@@ -3716,7 +3716,7 @@ export interface ShowcaseImpressionsPage {
   pageSize: number;
 }
 
-// Server load, contract version 1 (ecoridemw/ecoride#760). `normalizeServerLoad`
+// Server load, contract version 2 (ecoridemw/ecoride#760). `normalizeServerLoad`
 // in api.ts is the one place that maps the answer. A value that the API does
 // not know is `null`, never 0.
 export type ServerLoadRange = 'hour' | 'day' | 'week';
@@ -3747,6 +3747,9 @@ export interface ServerLoadLimit {
   critical: number;
 }
 
+/** Why database connections failed. The first of a list explains most. */
+export type ServerLoadCause = 'full' | 'timeout' | 'refused' | 'pool';
+
 export interface ServerLoadOutage {
   at: string;
   minutes: number;
@@ -3754,6 +3757,8 @@ export interface ServerLoadOutage {
   openingSeconds: number | null;
   failed: number | null;
   errors: number | null;
+  /** Empty when we do not know the cause, as with version 1 of the contract. */
+  causes: ServerLoadCause[];
 }
 
 export interface ServerLoadDay {
@@ -3783,6 +3788,8 @@ export interface ServerLoad {
   outages: ServerLoadOutage[];
   outageCount: number;
   days: ServerLoadDay[];
+  /** The causes of the last measured minute. */
+  currentCauses: ServerLoadCause[];
 }
 
 // Re-Dispatch tier switching (contract: ecoride tasks/ridetier-plan.md)

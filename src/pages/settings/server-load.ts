@@ -2,6 +2,7 @@
 // sentences and chart scales. Sizes, limits and usual peaks come from the API.
 import type {
   ServerLoad,
+  ServerLoadCause,
   ServerLoadDay,
   ServerLoadMetric,
   ServerLoadOutage,
@@ -58,6 +59,11 @@ const seconds = (value: number) =>
   value >= 1 ? `${Math.round(value)} s` : `${value.toFixed(2)} s`;
 const plural = (value: number, one: string, many: string) =>
   `${count(value)} ${value === 1 ? one : many}`;
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const inOneSentence = (parts: string[]) =>
+  parts.length > 1
+    ? `${parts.slice(0, -1).join(', ')}, and ${lastOf(parts)}`
+    : (parts[0] ?? '');
 
 export interface ServerLoadMetricView {
   title: string;
@@ -74,13 +80,22 @@ export interface ServerLoadMetricView {
   limit: (value: number) => string;
   sentence: Record<JudgedLevel, string>;
   /** Part of the line at the top: "It answers, but …". */
-  cause: Record<'high' | 'critical', (value: string, load: ServerLoad) => string>;
+  cause: Record<
+    'high' | 'critical',
+    (value: string, load: ServerLoad) => string
+  >;
 }
 
-const ofSize = (value: string, size: number | null, format: (v: number) => string) =>
-  size === null ? value : `${value} of ${format(size)}`;
+const ofSize = (
+  value: string,
+  size: number | null,
+  format: (v: number) => string,
+) => (size === null ? value : `${value} of ${format(size)}`);
 
-export const SERVER_LOAD_METRICS: Record<ServerLoadMetric, ServerLoadMetricView> = {
+export const SERVER_LOAD_METRICS: Record<
+  ServerLoadMetric,
+  ServerLoadMetricView
+> = {
   memory: {
     title: 'Memory available',
     short: 'Memory',
@@ -187,12 +202,13 @@ export const SERVER_LOAD_METRICS: Record<ServerLoadMetric, ServerLoadMetricView>
     sentence: {
       fine: 'The database answers at once.',
       high: 'The database answers slowly, and the apps feel slower.',
-      critical: 'The database does not answer in time, so the apps show errors.',
+      critical: 'The database answers very slowly, so people wait.',
     },
     cause: {
-      high: (value) => `the database answers slowly: ${value} to open a connection`,
+      high: (value) =>
+        `the database answers slowly: ${value} to open a connection`,
       critical: (value) =>
-        `the database did not answer in time: ${value} to open a connection`,
+        `the database answers very slowly: ${value} to open a connection`,
     },
   },
   requests: {
@@ -260,12 +276,36 @@ export const SERVER_LOAD_METRICS: Record<ServerLoadMetric, ServerLoadMetricView>
         'At least four times as many phones as at our usual peak follow rides live.',
     },
     cause: {
-      high: () => 'at least twice as many phones as at our usual peak are connected',
+      high: () =>
+        'at least twice as many phones as at our usual peak are connected',
       critical: () =>
         'at least four times as many phones as at our usual peak are connected',
     },
   },
 };
+
+const CAUSES: Record<ServerLoadCause, string> = {
+  full: 'all database connections were taken',
+  timeout: 'the database did not answer in time',
+  refused: 'the database refused connections',
+  pool: 'all connections of our API were in use',
+};
+
+/** The causes in plain words, or `null` when we do not know them. */
+function describeCauses(causes: ServerLoadCause[]): string | null {
+  // `pool` is often only the result of another cause.
+  const named = causes.filter(
+    (cause) => cause !== 'pool' || causes.length === 1,
+  );
+  if (!named.length) return null;
+  return inOneSentence(
+    named.map((cause, index) =>
+      cause === 'refused' && named[index - 1] === 'timeout'
+        ? 'it refused connections'
+        : CAUSES[cause],
+    ),
+  );
+}
 
 /** The order in which the line at the top names what is wrong. */
 const CAUSE_ORDER: ServerLoadMetric[] = [
@@ -299,11 +339,16 @@ export function levelOfPoint(
   if (metric === 'opening' && (point.failed ?? 0) > 0) return 'critical';
   const value = point[metric];
   if (value === null) return 'unknown';
+  if (metric === 'swap' && load.sizes.swap === 0) return 'none';
   const limit = load.limits[metric];
   if (!limit) return 'none';
   const reached = (from: number) =>
     limit.worse === 'low' ? value < from : value >= from;
-  return reached(limit.critical) ? 'critical' : reached(limit.high) ? 'high' : 'fine';
+  return reached(limit.critical)
+    ? 'critical'
+    : reached(limit.high)
+      ? 'high'
+      : 'fine';
 }
 
 /** The point with the worst level and, among those, the worst value. */
@@ -321,7 +366,8 @@ export function worstPoint(
     const worstLevel = RANK[levelOfPoint(metric, worst, load)];
     if (level !== worstLevel) return level > worstLevel ? point : worst;
     const worstValue = worst[metric];
-    if (value === null || worstValue === null) return value === null ? worst : point;
+    if (value === null || worstValue === null)
+      return value === null ? worst : point;
     return (low ? value < worstValue : value > worstValue) ? point : worst;
   }, null);
 }
@@ -343,9 +389,10 @@ export function serverLoadFreshness(
   const age = Math.max(0, Date.parse(load.now) - measured) + waited;
   const ageMinutes = Math.floor(age / MINUTE);
   if (load.state !== 'measuring') return { state: 'stopped', ageMinutes };
+  // After a failed request we do not know how our server is now.
   const late =
-    (request.failed || waited > EXPECTED_AGE) &&
-    age > load.staleAfterMinutes * MINUTE;
+    request.failed ||
+    (waited > EXPECTED_AGE && age > load.staleAfterMinutes * MINUTE);
   return { state: late ? 'late' : 'known', ageMinutes };
 }
 
@@ -364,7 +411,10 @@ function latestPoint(
   return lastOf(points, (point) => point[metric] !== null) ?? null;
 }
 
-function recentLevel(metric: ServerLoadMetric, load: ServerLoad): ServerLoadLevel {
+function recentLevel(
+  metric: ServerLoadMetric,
+  load: ServerLoad,
+): ServerLoadLevel {
   const worst = worstPoint(metric, recentPoints(load), load);
   return worst ? levelOfPoint(metric, worst, load) : 'unknown';
 }
@@ -375,14 +425,45 @@ function describePeak(
   load: ServerLoad,
 ): string {
   const at = Date.parse(point.at);
-  const value = point[metric];
   const when =
     load.range === 'hour'
       ? `at ${formatClock(at)}`
       : `${formatDate(at) === formatDate(Date.parse(load.now)) ? 'today' : `on ${formatDay(at)}`} between ${formatClock(at)} and ${formatClock(at + load.bucketMinutes * MINUTE)}`;
-  const what =
-    value === null ? 'no answer' : SERVER_LOAD_METRICS[metric].format(value);
-  return `${when}: ${what}.`;
+  return `${when}: ${describeValue(metric, point, load)}.`;
+}
+
+/** The last measured minute, when database connections failed in it. */
+function failingPoint(load: ServerLoad): ServerLoadPoint | null {
+  const newest = lastOf(recentPoints(load), (point) => point.failed !== null);
+  return newest && (newest.failed ?? 0) > 0 ? newest : null;
+}
+
+/** The causes of one minute that is over: those of the outage it belongs to. */
+function causesAt(point: ServerLoadPoint, load: ServerLoad): ServerLoadCause[] {
+  const at = Date.parse(point.at);
+  const outage = load.outages.find((entry) => {
+    const start = Date.parse(entry.at);
+    return at >= start && at < start + entry.minutes * MINUTE;
+  });
+  return outage?.causes ?? [];
+}
+
+/** The figure of one point. A quick refusal is a failure and not a time. */
+function describeValue(
+  metric: ServerLoadMetric,
+  point: ServerLoadPoint,
+  load: ServerLoad,
+): string {
+  const value = point[metric];
+  const failed = point.failed ?? 0;
+  const limit = load.limits[metric];
+  if (metric === 'opening' && failed > 0) {
+    const slow = value !== null && limit !== null && value >= limit.critical;
+    if (!slow) return `${plural(failed, 'connection', 'connections')} failed`;
+  }
+  return value === null
+    ? 'could not connect'
+    : SERVER_LOAD_METRICS[metric].format(value);
 }
 
 export interface ServerLoadMetricSummary {
@@ -402,6 +483,40 @@ const LEVEL_LABELS: Record<JudgedLevel, string> = {
 export const serverLoadLevelLabel = (level: ServerLoadLevel) =>
   level === 'unknown' || level === 'none' ? 'Not known' : LEVEL_LABELS[level];
 
+function describeFailure(
+  point: ServerLoadPoint,
+  causes: ServerLoadCause[],
+): string {
+  const cause = describeCauses(causes);
+  const failed = `${plural(point.failed ?? 0, 'connection', 'connections')} failed.`;
+  const errors = (point.errors ?? 0) > 0 ? ' The apps show errors.' : '';
+  return `${cause ? `${capital(cause)}, so ` : ''}${failed}${errors}`;
+}
+
+/** One sentence for a level of the last 5 minutes and a better last minute. */
+function describeRecovery(
+  metric: ServerLoadMetric,
+  latest: ServerLoadPoint,
+  latestLevel: ServerLoadLevel,
+  load: ServerLoad,
+): string {
+  const worst = worstPoint(metric, recentPoints(load), load) ?? latest;
+  const at = formatClock(Date.parse(worst.at));
+  const last =
+    latest.at === load.lastMeasuredAt
+      ? 'in the last minute'
+      : `at ${formatClock(Date.parse(latest.at))}`;
+  if (metric === 'errors') {
+    const requests = (value: number) =>
+      value ? plural(value, 'request', 'requests') : 'No request';
+    return `${requests(latest.errors ?? 0)} failed ${last}, but ${requests(worst.errors ?? 0)} failed at ${at}.`;
+  }
+  if (metric === 'opening' && (worst.failed ?? 0) > 0)
+    return `The last connection opened in ${seconds(latest.opening ?? 0)}, but ${plural(worst.failed ?? 0, 'connection', 'connections')} failed at ${at}.`;
+  const level = levelOfPoint(metric, worst, load);
+  return `${serverLoadLevelLabel(latestLevel)} ${last}, but ${serverLoadLevelLabel(level).toLowerCase()} at ${at}: ${describeValue(metric, worst, load)}.`;
+}
+
 /** `load` holds the points of the range, `newest` the newest answer of any range. */
 export function summarizeMetric(
   metric: ServerLoadMetric,
@@ -414,20 +529,39 @@ export function summarizeMetric(
   const latest = latestPoint(metric, recent);
   const latestLevel = latest ? levelOfPoint(metric, latest, newest) : 'unknown';
   const size = view.size ? newest.sizes[view.size] : null;
+  const failing = failingPoint(newest);
+  const level: ServerLoadLevel =
+    freshness.state === 'known' && (latest || metric === 'opening')
+      ? recentLevel(metric, newest)
+      : 'unknown';
 
   const sentence = () => {
     if (freshness.state === 'stopped')
       return `Nothing was measured in the last ${newest.staleAfterMinutes} minutes.`;
     if (!latest) {
-      if (recent.some((point) => point.failed)) {
-        if (metric === 'opening') return view.sentence.critical;
-        if (metric === 'connections')
-          return 'The database did not answer, so we could not count its connections.';
-      }
+      if (failing && metric === 'opening')
+        return describeFailure(failing, newest.currentCauses);
+      if (failing && metric === 'connections')
+        return newest.currentCauses.includes('full')
+          ? 'All database connections are taken, but we do not know how many there are.'
+          : `${capital(describeCauses(newest.currentCauses) ?? 'we could not connect to the database')}, so we could not count the connections in use.`;
       return 'We could not measure this in the last 5 minutes.';
     }
     if (freshness.state === 'late')
       return `This figure is old, from ${formatClock(Date.parse(latest.at))}.`;
+    if (metric === 'swap' && size === 0) return 'This server has no swap.';
+    if (metric === 'opening' && failing)
+      return describeFailure(failing, newest.currentCauses);
+    if (RANK[level] > RANK[latestLevel])
+      return describeRecovery(metric, latest, latestLevel, newest);
+    if (
+      metric === 'connections' &&
+      size !== null &&
+      (latest.connections ?? 0) >= size
+    )
+      return `All ${count(size)} database connections are taken, so new work ${
+        failing && newest.currentCauses.includes('full') ? 'is' : 'can be'
+      } refused.`;
     if (latestLevel === 'none' || latestLevel === 'unknown')
       return view.size
         ? 'We do not know the full size, so we cannot say if this is fine.'
@@ -437,21 +571,15 @@ export function summarizeMetric(
 
   const worst = worstPoint(metric, load.points, load);
   const worstLevel = worst ? levelOfPoint(metric, worst, load) : 'unknown';
-  const shownRank = freshness.state === 'known' ? RANK[latestLevel] : 0;
   return {
-    level:
-      freshness.state !== 'known'
-        ? 'unknown'
-        : latest || metric === 'opening'
-          ? recentLevel(metric, newest)
-          : 'unknown',
+    level,
     value: latest ? view.format(latest[metric] as number) : null,
-    size: latest && size !== null ? `of ${view.format(size)}` : null,
+    size: latest && size ? `of ${view.format(size)}` : null,
     text: sentence(),
     peak:
       worst &&
       (worstLevel === 'high' || worstLevel === 'critical') &&
-      RANK[worstLevel] > shownRank
+      RANK[worstLevel] > RANK[level]
         ? `${LEVEL_LABELS[worstLevel]} ${describePeak(metric, worst, load)}`
         : null,
   };
@@ -465,12 +593,74 @@ function describeRecentOutages(load: ServerLoad): string {
   if (!past.length) return '';
   const clocks = past.map((outage) => formatClock(Date.parse(outage.at)));
   const times =
-    past.length === 1 ? 'once' : past.length === 2 ? 'twice' : `${past.length} times`;
+    past.length === 1
+      ? 'once'
+      : past.length === 2
+        ? 'twice'
+        : `${past.length} times`;
   const at =
     past.length > 3
       ? `last at ${lastOf(clocks)}`
       : `at ${clocks.length > 1 ? `${clocks.slice(0, -1).join(', ')} and ` : ''}${lastOf(clocks)}`;
-  return ` The database failed ${times} in the last hour, ${at}.`;
+  return ` Database connections failed ${times} in the last hour, ${at}.`;
+}
+
+/** Part of the line at the top about one figure that is high or critical. */
+function describeCause(
+  metric: ServerLoadMetric,
+  level: 'high' | 'critical',
+  point: ServerLoadPoint,
+  load: ServerLoad,
+): string {
+  const failed = point.failed ?? 0;
+  if (metric === 'opening' && failed > 0)
+    return describeFailedConnections(failed, causesAt(point, load));
+  const { connections } = load.sizes;
+  if (
+    metric === 'connections' &&
+    connections !== null &&
+    (point.connections ?? 0) >= connections
+  )
+    return `all ${count(connections)} database connections are taken`;
+  return SERVER_LOAD_METRICS[metric].cause[level](
+    describeValue(metric, point, load),
+    load,
+  );
+}
+
+function describeFailedConnections(
+  failed: number,
+  causes: ServerLoadCause[],
+): string {
+  const cause = describeCauses(causes);
+  return `${plural(failed, 'database connection', 'database connections')} failed${cause ? `: ${cause}` : ''}`;
+}
+
+/** `answers` is false only when the database did not answer our own test. */
+function describeDatabaseNow(
+  point: ServerLoadPoint,
+  load: ServerLoad,
+): { answers: boolean; text: string } {
+  const causes = load.currentCauses;
+  const size = load.sizes.connections;
+  const { connections } = point;
+  if (
+    causes.includes('full') &&
+    (connections === null || size === null || connections >= size)
+  )
+    return {
+      answers: true,
+      text: `all ${size === null ? '' : `${count(size)} `}database connections are taken`,
+    };
+  if (connections === null && causes[0] !== 'pool')
+    return {
+      answers: false,
+      text: describeCauses(causes) ?? 'we could not connect to the database',
+    };
+  return {
+    answers: true,
+    text: describeFailedConnections(point.failed ?? 0, causes),
+  };
 }
 
 /** The line that answers "Is our server all right now?". */
@@ -496,13 +686,7 @@ export function describeServerNow(
 
   const outages = describeRecentOutages(load);
   const recent = recentPoints(load);
-  const newest = lastOf(recent, (point) => point.failed !== null);
-  if (lastOf(load.outages)?.ongoing || (newest?.failed ?? 0) > 0)
-    return {
-      level: 'critical',
-      text: `No. The database refuses connections, so the apps show errors.${outages}`,
-    };
-
+  const failing = failingPoint(load);
   const levels = CAUSE_ORDER.map((metric) => ({
     metric,
     level: recentLevel(metric, load),
@@ -512,30 +696,47 @@ export function describeServerNow(
     'unknown',
   );
   if (level === 'high' || level === 'critical') {
+    const database = failing ? describeDatabaseNow(failing, load) : null;
+    const errorsNow = (failing?.errors ?? 0) > 0;
     const causes = levels
       .filter((entry) => entry.level === level)
+      .filter(
+        ({ metric }) =>
+          !database ||
+          !(
+            metric === 'opening' ||
+            (metric === 'errors' && errorsNow) ||
+            (metric === 'connections' && load.currentCauses.includes('full'))
+          ),
+      )
       .map(({ metric }) => {
-        const view = SERVER_LOAD_METRICS[metric];
         const latest = latestPoint(metric, recent);
         const isNow = latest && levelOfPoint(metric, latest, load) === level;
         const point = isNow ? latest : worstPoint(metric, recent, load);
-        const value = point?.[metric];
-        const text = view.cause[level](value == null ? 'no answer' : view.format(value), load);
+        const text = point
+          ? describeCause(metric, level, point, load)
+          : SERVER_LOAD_METRICS[metric].title.toLowerCase();
         return isNow || !point
           ? text
           : `${text} (at ${formatClock(Date.parse(point.at))})`;
       });
+    if (errorsNow) causes.unshift('the apps show errors');
+    if (database) causes.unshift(database.text);
     const more = causes.length - 2;
+    const named = causes.slice(0, 2).join(', and ');
     return {
       level,
-      text: `It answers, but ${causes.slice(0, 2).join(', and ')}.${
-        more > 0 ? ` ${plural(more, 'more figure is', 'more figures are')} ${level}.` : ''
+      text: `${database?.answers === false ? `No. ${capital(named)}` : `It answers, but ${named}`}.${
+        more > 0
+          ? ` ${plural(more, 'more figure is', 'more figures are')} ${level}.`
+          : ''
       }${outages}`,
     };
   }
 
   const missing = NEEDED.filter(
-    (metric) => levels.find((entry) => entry.metric === metric)?.level === 'unknown',
+    (metric) =>
+      levels.find((entry) => entry.metric === metric)?.level === 'unknown',
   );
   if (missing.length)
     return {
@@ -552,10 +753,13 @@ export function describeServerNow(
 
 export function describeOutage(
   outage: ServerLoadOutage,
-  now: number,
+  load: ServerLoad,
 ): { when: string; text: string } {
   const at = Date.parse(outage.at);
-  const day = formatDate(at) === formatDate(now) ? '' : `${formatDay(at)} `;
+  const day =
+    formatDate(at) === formatDate(Date.parse(load.now))
+      ? ''
+      : `${formatDay(at)} `;
   const end = outage.minutes > 1 ? at + (outage.minutes - 1) * MINUTE : null;
   const when = outage.ongoing
     ? `${day}Since ${formatClock(at)}`
@@ -564,11 +768,23 @@ export function describeOutage(
     outage.failed ? plural(outage.failed, 'connection', 'connections') : null,
     outage.errors ? plural(outage.errors, 'request', 'requests') : null,
   ].filter(Boolean);
-  const failed = failures.length ? `${failures.join(' and ')} failed.` : '';
-  if (outage.openingSeconds === null)
-    return { when, text: failed || 'The database did not answer.' };
-  const opening = `The database took up to ${seconds(outage.openingSeconds)} to open a connection`;
-  return { when, text: failed ? `${opening}, and ${failed}` : `${opening}.` };
+  const failed = failures.length
+    ? `${failures.join(' and ')} failed.`
+    : 'A connection could not be opened.';
+  const cause = describeCauses(outage.causes);
+  const limit = load.limits.opening;
+  // A quick refusal says nothing about the time.
+  const slow =
+    outage.openingSeconds !== null &&
+    (!limit || outage.openingSeconds >= limit.critical);
+  const opening = slow
+    ? `${cause ? 'It' : 'The database'} took up to ${seconds(outage.openingSeconds as number)} to open a connection, and `
+    : '';
+  const what = failures.length || !opening ? failed : failed.replace(/^A/, 'a');
+  return {
+    when,
+    text: `${cause ? `${capital(cause)}. ` : ''}${opening}${what}`,
+  };
 }
 
 /** Restarts of the API leave short gaps. We name a gap from 5 minutes on. */
@@ -581,7 +797,8 @@ export function describeDay(
   if (day.outages > 0)
     return { tone: 'danger', text: plural(day.outages, 'outage', 'outages') };
   if (!historyAvailable) return { tone: 'neutral', text: 'Not known' };
-  if (day.measuredMinutes === 0) return { tone: 'neutral', text: 'Not measured' };
+  if (day.measuredMinutes === 0)
+    return { tone: 'neutral', text: 'Not measured' };
   if (day.missingMinutes >= NAMED_GAP_MINUTES)
     return {
       tone: 'neutral',
@@ -610,7 +827,11 @@ export function axisTicks(highest: number): number[] {
 }
 
 /** Full quarters of an hour, quarters of a day, or days in Malawi. */
-export function timeTicks(range: ServerLoadRange, from: number, to: number): number[] {
+export function timeTicks(
+  range: ServerLoadRange,
+  from: number,
+  to: number,
+): number[] {
   const step = { hour: 15 * MINUTE, day: 6 * HOUR, week: 24 * HOUR }[range];
   const offset = 2 * HOUR; // Malawi is always two hours before UTC.
   const ticks: number[] = [];
@@ -631,7 +852,10 @@ export interface ServerLoadArea {
 }
 
 /** The parts of a chart without a figure, joined when they touch. */
-export function emptyAreas(metric: ServerLoadMetric, load: ServerLoad): ServerLoadArea[] {
+export function emptyAreas(
+  metric: ServerLoadMetric,
+  load: ServerLoad,
+): ServerLoadArea[] {
   const step = load.bucketMinutes * MINUTE;
   const areas: ServerLoadArea[] = [];
   const start = Date.parse(load.from);
@@ -647,7 +871,8 @@ export function emptyAreas(metric: ServerLoadMetric, load: ServerLoad): ServerLo
     const from = Date.parse(point.at);
     const reason = (point.failed ?? 0) > 0 ? 'outage' : 'gap';
     const last = lastOf(areas);
-    if (last && last.to === from && last.reason === reason) last.to = from + step;
+    if (last && last.to === from && last.reason === reason)
+      last.to = from + step;
     else areas.push({ from, to: from + step, reason });
   }
   return areas;

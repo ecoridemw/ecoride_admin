@@ -13,9 +13,11 @@ import {
   timeTicks,
   worstPoint,
 } from './server-load';
+import SECTION_SOURCE from './server-load-section.tsx?raw';
+import TEXT_SOURCE from './server-load.ts?raw';
 import PAGE_SOURCE from './system-configs-page.tsx?raw';
 
-// The examples of contract version 1 (ecoridemw/ecoride#760).
+// The examples of the contract (ecoridemw/ecoride#760).
 const FIGURES = {
   missingMinutes: 0,
   memory: 182,
@@ -110,12 +112,15 @@ describe('getServerLoad', () => {
     expect(load.recent[0].phones).toBeNull();
   });
 
-  it.each([null, '<!doctype html>', {}, { ...ANSWER, state: 'ok' }, { ...ANSWER, points: null }])(
-    'refuses an answer that is not a server load',
-    (raw) => {
-      expect(() => normalizeServerLoad(raw, 'hour')).toThrow();
-    },
-  );
+  it.each([
+    null,
+    '<!doctype html>',
+    {},
+    { ...ANSWER, state: 'ok' },
+    { ...ANSWER, points: null },
+  ])('refuses an answer that is not a server load', (raw) => {
+    expect(() => normalizeServerLoad(raw, 'hour')).toThrow();
+  });
 
   it.each([null, { worse: 'high', high: null, critical: null }])(
     'knows no limit when the API sends none',
@@ -127,7 +132,10 @@ describe('getServerLoad', () => {
 });
 
 describe('levels', () => {
-  const levelAt = (figures: object, metric: Parameters<typeof levelOfPoint>[0]) => {
+  const levelAt = (
+    figures: object,
+    metric: Parameters<typeof levelOfPoint>[0],
+  ) => {
     const load = recently(point('09:06', figures));
     return levelOfPoint(metric, load.recent[0], load);
   };
@@ -184,7 +192,13 @@ describe('the line at the top', () => {
   });
 
   it('names the outages of the last hour', () => {
-    const outage = { minutes: 1, ongoing: false, openingSeconds: 15.02, failed: 7, errors: 3 };
+    const outage = {
+      minutes: 1,
+      ongoing: false,
+      openingSeconds: 15.02,
+      failed: 7,
+      errors: 3,
+    };
     const load = answer({
       recent: [point('09:06', { memory: 75 })],
       outages: [
@@ -196,14 +210,16 @@ describe('the line at the top', () => {
     });
     expect(now(load)).toEqual({
       level: 'critical',
-      text: 'It answers, but memory is almost full: 75 MB of 841 MB is available. The database failed twice in the last hour, at 10:48 and 10:51.',
+      text: 'It answers, but memory is almost full: 75 MB of 841 MB is available. Database connections failed twice in the last hour, at 10:48 and 10:51.',
     });
   });
 
   it('says no while the database refuses connections', () => {
     const result = now(recently(point('09:05'), point('09:06', OUTAGE)));
     expect(result.level).toBe('critical');
-    expect(result.text).toMatch(/^No\. The database refuses connections/);
+    expect(result.text).toMatch(
+      /^No\. We could not connect to the database, and the apps show errors\./,
+    );
   });
 
   it('says when a problem of the last 5 minutes is over', () => {
@@ -260,8 +276,8 @@ describe('age of the figures', () => {
   it('trusts the last answer between two requests', () => {
     expect(age(75, false).state).toBe('known');
   });
-  it('keeps the levels for a short while after a failed request', () => {
-    expect(age(60, true)).toEqual({ state: 'known', ageMinutes: 2 });
+  it('knows no level as soon as a request has failed', () => {
+    expect(age(60, true)).toEqual({ state: 'late', ageMinutes: 2 });
   });
   it('no longer knows after 3 minutes, also when no request was sent', () => {
     expect(age(130, true).state).toBe('late');
@@ -280,8 +296,10 @@ describe('age of the figures', () => {
 });
 
 describe('summarizeMetric', () => {
-  const summary = (load: ServerLoad, metric: Parameters<typeof summarizeMetric>[0]) =>
-    summarizeMetric(metric, load, load, known);
+  const summary = (
+    load: ServerLoad,
+    metric: Parameters<typeof summarizeMetric>[0],
+  ) => summarizeMetric(metric, load, load, known);
 
   it('gives the value, the size and the sentence', () => {
     expect(summary(answer(), 'disk')).toEqual({
@@ -318,7 +336,7 @@ describe('summarizeMetric', () => {
     const result = summary(load, 'connections');
     expect(result.level).toBe('unknown');
     expect(result.value).toBeNull();
-    expect(result.text).toContain('The database did not answer');
+    expect(result.text).toContain('We could not connect to the database');
   });
 
   it('has no level without a usual peak or a size', () => {
@@ -337,7 +355,6 @@ describe('summarizeMetric', () => {
 });
 
 describe('outages and days', () => {
-  const browser = Date.parse(ANSWER.now);
   const outage = {
     at: at('08:48'),
     minutes: 1,
@@ -345,26 +362,34 @@ describe('outages and days', () => {
     openingSeconds: 15.02,
     failed: 7,
     errors: 3,
+    causes: [],
   };
 
   it('describes one outage', () => {
-    expect(describeOutage(outage, browser)).toEqual({
+    expect(describeOutage(outage, answer())).toEqual({
       when: '10:48',
       text: 'The database took up to 15 s to open a connection, and 7 connections and 3 requests failed.',
     });
     expect(
-      describeOutage({ ...outage, failed: 1, errors: 0, minutes: 3 }, browser),
+      describeOutage({ ...outage, failed: 1, errors: 0, minutes: 3 }, answer()),
     ).toEqual({
       when: '10:48 to 10:50',
       text: 'The database took up to 15 s to open a connection, and 1 connection failed.',
     });
-    expect(describeOutage({ ...outage, ongoing: true }, browser).when).toBe('Since 10:48');
+    expect(describeOutage({ ...outage, ongoing: true }, answer()).when).toBe(
+      'Since 10:48',
+    );
     expect(
-      describeOutage({ ...outage, at: '2026-12-23T15:22:00Z' }, browser).when,
+      describeOutage({ ...outage, at: '2026-12-23T15:22:00Z' }, answer()).when,
     ).toBe('Wed 23 17:22');
   });
 
-  const day = { at: ANSWER.now, outages: 0, measuredMinutes: 1440, missingMinutes: 0 };
+  const day = {
+    at: ANSWER.now,
+    outages: 0,
+    measuredMinutes: 1440,
+    missingMinutes: 0,
+  };
   it.each([
     [{}, true, 'No outage'],
     [{ missingMinutes: 4 }, true, 'No outage'],
@@ -375,7 +400,9 @@ describe('outages and days', () => {
     [{ outages: 2 }, false, '2 outages'],
     [{}, false, 'Not known'],
   ])('describes the day %o', (changes, historyAvailable, text) => {
-    expect(describeDay({ ...day, ...changes }, historyAvailable).text).toBe(text);
+    expect(describeDay({ ...day, ...changes }, historyAvailable).text).toBe(
+      text,
+    );
   });
 });
 
@@ -421,6 +448,392 @@ describe('charts', () => {
 });
 
 it('is a tab of System Configs that every administrator sees', () => {
-  expect(PAGE_SOURCE).toContain("{ value: 'server_load', label: 'Server Load' }");
-  expect(PAGE_SOURCE).toContain("{activeTab === 'server_load' && <ServerLoadSection />}");
+  expect(PAGE_SOURCE).toContain(
+    "{ value: 'server_load', label: 'Server Load' }",
+  );
+  expect(PAGE_SOURCE).toContain(
+    "{activeTab === 'server_load' && <ServerLoadSection />}",
+  );
+});
+
+describe('review of 24 December: causes and levels (contract version 2)', () => {
+  const failing = (
+    causes: unknown,
+    figures: object = {},
+    outage: object = {},
+    changes: object = {},
+  ) => {
+    const minute = point('09:06', {
+      failed: 1,
+      connections: null,
+      opening: 0.13,
+      ...figures,
+    });
+    return normalizeServerLoad(
+      {
+        ...ANSWER,
+        recent: [point('09:05'), minute],
+        points: [point('09:05'), minute],
+        outages: [
+          {
+            at: at('09:06'),
+            minutes: 1,
+            ongoing: true,
+            openingSeconds: 0.13,
+            failed: 1,
+            errors: 0,
+            causes,
+            ...outage,
+          },
+        ],
+        outageCount: 1,
+        currentCauses: causes,
+        ...changes,
+      },
+      'hour',
+    );
+  };
+  const opening = (load: ServerLoad) =>
+    summarizeMetric('opening', load, load, known);
+  const connections = (load: ServerLoad) =>
+    summarizeMetric('connections', load, load, known);
+
+  describe('the line at the top', () => {
+    it.each([
+      [
+        'full',
+        ['full'],
+        { connections: 50 },
+        'It answers, but all 50 database connections are taken.',
+      ],
+      [
+        'full, but some became free in that minute',
+        ['full'],
+        { connections: 17, failed: 3 },
+        'It answers, but 3 database connections failed: all database connections were taken.',
+      ],
+      [
+        'timeout',
+        ['timeout'],
+        { opening: 15.02 },
+        'No. The database did not answer in time.',
+      ],
+      [
+        'timeout, but the database answered our test',
+        ['timeout'],
+        { opening: 15.02, connections: 20 },
+        'It answers, but 1 database connection failed: the database did not answer in time.',
+      ],
+      ['refused', ['refused'], {}, 'No. The database refused connections.'],
+      [
+        'pool',
+        ['pool'],
+        { connections: 20 },
+        'It answers, but 1 database connection failed: all connections of our API were in use.',
+      ],
+      [
+        'more than one cause',
+        ['timeout', 'refused'],
+        {},
+        'No. The database did not answer in time, and it refused connections.',
+      ],
+      [
+        'pool as the result of another cause',
+        ['full', 'pool'],
+        { connections: 50 },
+        'It answers, but all 50 database connections are taken.',
+      ],
+      ['an empty list', [], {}, 'No. We could not connect to the database.'],
+      [
+        'a new cause',
+        ['moon'],
+        {},
+        'No. We could not connect to the database.',
+      ],
+      [
+        'a new cause beside a known one',
+        ['moon', 'refused'],
+        {},
+        'No. The database refused connections.',
+      ],
+      ['version 1', undefined, {}, 'No. We could not connect to the database.'],
+      [
+        'a broken list',
+        'full',
+        {},
+        'No. We could not connect to the database.',
+      ],
+      [
+        'an empty list, but the database answered our test',
+        [],
+        { connections: 20 },
+        'It answers, but 1 database connection failed.',
+      ],
+    ])('names %s', (_name, causes, figures, text) => {
+      expect(now(failing(causes, figures))).toEqual({
+        level: 'critical',
+        text,
+      });
+    });
+
+    it('names no number of places that we do not know', () => {
+      const load = failing(
+        ['full'],
+        {},
+        {},
+        {
+          sizes: { ...ANSWER.sizes, connections: null },
+        },
+      );
+      expect(now(load).text).toBe(
+        'It answers, but all database connections are taken.',
+      );
+    });
+
+    it('says that the apps show errors only when we counted some', () => {
+      expect(now(failing(['timeout'], { opening: 15, errors: 3 })).text).toBe(
+        'No. The database did not answer in time, and the apps show errors.',
+      );
+      for (const errors of [0, null])
+        expect(now(failing(['timeout'], { errors })).text).not.toContain(
+          'apps',
+        );
+    });
+
+    it('still says that other figures are critical', () => {
+      expect(now(failing(['full'], { connections: 50, memory: 40 })).text).toBe(
+        'It answers, but all 50 database connections are taken, and memory is almost full: 40 MB of 841 MB is available.',
+      );
+    });
+
+    it('names the cause of an outage that is over', () => {
+      const load = normalizeServerLoad(
+        {
+          ...ANSWER,
+          recent: [
+            point('09:04', { failed: 2, connections: 50, opening: 0.13 }),
+            point('09:06'),
+          ],
+          outages: [
+            {
+              at: at('09:04'),
+              minutes: 1,
+              ongoing: false,
+              openingSeconds: 0.13,
+              failed: 2,
+              errors: 0,
+              causes: ['full'],
+            },
+          ],
+          currentCauses: [],
+        },
+        'hour',
+      );
+      const { text } = now(load);
+      expect(text).toContain(
+        '2 database connections failed: all database connections were taken (at 11:04)',
+      );
+      expect(text).toContain(
+        'Database connections failed once in the last hour',
+      );
+      expect(text).not.toContain('in time');
+    });
+  });
+
+  describe('the charts of the database', () => {
+    it.each([
+      [
+        ['full'],
+        { connections: 50 },
+        'All database connections were taken, so 1 connection failed.',
+      ],
+      [
+        ['refused'],
+        {},
+        'The database refused connections, so 1 connection failed.',
+      ],
+      [
+        ['timeout'],
+        { opening: 15 },
+        'The database did not answer in time, so 1 connection failed.',
+      ],
+      [
+        ['pool'],
+        { connections: 20, failed: 4 },
+        'All connections of our API were in use, so 4 connections failed.',
+      ],
+      [[], {}, '1 connection failed.'],
+      [undefined, {}, '1 connection failed.'],
+    ])('opening time with %j', (causes, figures, text) => {
+      const result = opening(failing(causes, figures));
+      expect(result.level).toBe('critical');
+      expect(result.text).toBe(text);
+    });
+
+    it('adds the errors of the apps only when we counted some', () => {
+      expect(opening(failing(['refused'], { errors: 2 })).text).toBe(
+        'The database refused connections, so 1 connection failed. The apps show errors.',
+      );
+      const slow = recently(point('09:06', { opening: 4 }));
+      expect(opening(slow).text).not.toContain('error');
+      expect(now(slow).text).toContain('the database answers very slowly: 4 s');
+    });
+
+    it('says why connections could not be counted', () => {
+      expect(connections(failing(['full'], { connections: 50 })).text).toBe(
+        'All 50 database connections are taken, so new work is refused.',
+      );
+      expect(connections(failing(['refused'])).text).toBe(
+        'The database refused connections, so we could not count the connections in use.',
+      );
+      expect(connections(failing([])).text).toBe(
+        'We could not connect to the database, so we could not count the connections in use.',
+      );
+    });
+
+    it('does not call a quick refusal slow in the worst moment', () => {
+      const past = point('08:30', {
+        failed: 1,
+        connections: null,
+        opening: 0.13,
+      });
+      const load = answer({ points: [past, point('09:06')] });
+      expect(opening(load).peak).toBe(
+        'Critical at 10:30: 1 connection failed.',
+      );
+    });
+  });
+
+  it.each([
+    [
+      ['full'],
+      0.13,
+      0,
+      'All database connections were taken. 2 connections failed.',
+    ],
+    [
+      ['refused'],
+      0.04,
+      1,
+      'The database refused connections. 2 connections and 1 request failed.',
+    ],
+    [
+      ['timeout'],
+      15.02,
+      3,
+      'The database did not answer in time. It took up to 15 s to open a connection, and 2 connections and 3 requests failed.',
+    ],
+    [
+      ['pool'],
+      15,
+      0,
+      'All connections of our API were in use. It took up to 15 s to open a connection, and 2 connections failed.',
+    ],
+    [
+      ['full', 'timeout'],
+      15,
+      0,
+      'All database connections were taken, and the database did not answer in time. It took up to 15 s to open a connection, and 2 connections failed.',
+    ],
+    [[], 0.13, 0, '2 connections failed.'],
+    [
+      ['moon'],
+      15,
+      0,
+      'The database took up to 15 s to open a connection, and 2 connections failed.',
+    ],
+    [
+      undefined,
+      15,
+      0,
+      'The database took up to 15 s to open a connection, and 2 connections failed.',
+    ],
+  ])('the list of outages with %j', (causes, openingSeconds, errors, text) => {
+    const load = failing(causes, {}, { openingSeconds, errors, failed: 2 });
+    expect(describeOutage(load.outages[0], load).text).toBe(text);
+  });
+
+  it('does not say "Fine" after a failed refresh', () => {
+    const load = answer();
+    const fetchedAt = 1_000_000;
+    const freshness = serverLoadFreshness(load, {
+      fetchedAt,
+      browserNow: fetchedAt + 1000,
+      failed: true,
+    });
+    expect(freshness.state).toBe('late');
+    expect(describeServerNow(load, freshness).level).toBe('unknown');
+    expect(summarizeMetric('memory', load, load, freshness).level).toBe(
+      'unknown',
+    );
+  });
+
+  it('knows a server without swap', () => {
+    const swap = (size: number | null, limit: unknown) => {
+      const load = answer({
+        sizes: { ...ANSWER.sizes, swap: size } as typeof ANSWER.sizes,
+        limits: { ...ANSWER.limits, swap: limit },
+        recent: [point('09:06', { swap: 0 })],
+      });
+      return summarizeMetric('swap', load, load, known);
+    };
+    for (const limit of [
+      null,
+      { worse: 'high', high: null, critical: null },
+      { worse: 'high', high: 0, critical: 0 },
+    ])
+      expect(swap(0, limit)).toMatchObject({
+        level: 'none',
+        size: null,
+        text: 'This server has no swap.',
+      });
+    expect(swap(null, null)).toMatchObject({
+      level: 'none',
+      text: 'We do not know the full size, so we cannot say if this is fine.',
+    });
+  });
+
+  it('has one sentence that fits the level and the last minute', () => {
+    const text = (
+      metric: 'errors' | 'opening' | 'memory',
+      bad: object,
+      last: object = {},
+    ) => {
+      const load = recently(point('09:04', bad), point('09:06', last));
+      const result = summarizeMetric(metric, load, load, known);
+      expect(result.level).toBe('critical');
+      expect(result.peak).toBeNull();
+      return result.text;
+    };
+    expect(text('errors', { errors: 6 })).toBe(
+      'No request failed in the last minute, but 6 requests failed at 11:04.',
+    );
+    expect(text('errors', { errors: 6 }, { errors: 1 })).toBe(
+      '1 request failed in the last minute, but 6 requests failed at 11:04.',
+    );
+    expect(text('opening', { failed: 7, opening: 0.13 })).toBe(
+      'The last connection opened in 0.05 s, but 7 connections failed at 11:04.',
+    );
+    expect(text('memory', { memory: 55 })).toBe(
+      'Fine in the last minute, but critical at 11:04: 55 MB.',
+    );
+  });
+
+  it('takes the levels of memory from the API', () => {
+    const load = answer({
+      sizes: { ...ANSWER.sizes, memory: 3900 },
+      limits: {
+        ...ANSWER.limits,
+        memory: { worse: 'low', high: 390, critical: 195 },
+      },
+      recent: [point('09:06', { memory: 182 })],
+    });
+    expect(summarizeMetric('memory', load, load, known).level).toBe('critical');
+    expect(now(load).text).toContain('182 MB of 3,900 MB');
+  });
+
+  it('has no level for memory in its own code', () => {
+    for (const source of [TEXT_SOURCE, SECTION_SOURCE])
+      expect(source).not.toMatch(/\b(80|150|195|390)\b(?!%)/);
+  });
 });

@@ -17,7 +17,10 @@ import {
 import { getServerLoad } from '../../api';
 import { BorderedPageSection } from '../../components/bordered-page-section';
 import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
-import { DataPagination, TableSurface } from '../../components/data-page-primitives';
+import {
+  DataPagination,
+  TableSurface,
+} from '../../components/data-page-primitives';
 import { DataState } from '../../components/data-state';
 import { InlineNotice } from '../../components/inline-notice';
 import { StandardColumnTable } from '../../components/standard-column-table';
@@ -117,13 +120,24 @@ export function ServerLoadSection() {
   // The line at the top and the levels are the same in all ranges, so they use
   // the newest answer that we have, also while another range loads.
   const newest = RANGES.map(({ value }) =>
-    queryClient.getQueryState<ServerLoad>(adminQueryKeys.configs.serverLoad(value)),
+    queryClient.getQueryState<ServerLoad>(
+      adminQueryKeys.configs.serverLoad(value),
+    ),
   ).reduce((best, entry) =>
     entry?.data && entry.dataUpdatedAt > (best?.data ? best.dataUpdatedAt : 0)
       ? entry
       : best,
   );
   const load = newest?.data;
+  // Also when the request for another period was the one that failed.
+  const isFailed =
+    isError ||
+    RANGES.some(({ value }) => {
+      const state = queryClient.getQueryState(
+        adminQueryKeys.configs.serverLoad(value),
+      );
+      return (state?.errorUpdatedAt ?? 0) > (newest?.dataUpdatedAt ?? 0);
+    });
 
   if (isError && isAxiosError(error) && error.response?.status === 404)
     return (
@@ -141,16 +155,19 @@ export function ServerLoadSection() {
         onRetry={() => void refetch()}
       />
     ) : (
-      <DataState kind="loading" label="Loading server load" />
+      <DataState
+        kind="loading"
+        label="Loading server load"
+      />
     );
 
   const freshness = serverLoadFreshness(load, {
     fetchedAt: newest.dataUpdatedAt,
     // The clock ticks every 15 seconds, so an answer can be newer than it.
     browserNow: Math.max(browserNow, newest.dataUpdatedAt),
-    failed: isError,
+    failed: isFailed,
   });
-  const failure = isError ? (
+  const failure = isFailed ? (
     <InlineNotice
       tone="warning"
       action={{ label: 'Try again', onClick: () => void refetch() }}
@@ -195,13 +212,15 @@ export function ServerLoadSection() {
           <StatusPill tone={LEVEL_TONES[now.level]}>
             Now: {serverLoadLevelLabel(now.level)}
           </StatusPill>
-          <p className="min-w-0 text-sm text-foreground max-sm:text-xs">{now.text}</p>
+          <p className="min-w-0 text-sm text-foreground max-sm:text-xs">
+            {now.text}
+          </p>
         </div>
         {failure}
         {!load.historyAvailable && (
           <InlineNotice tone="warning">
-            Our store of figures does not answer. We show only what our API still
-            remembers, so older figures and outages are not known.
+            Our store of figures does not answer. We show only what our API
+            still remembers, so older figures and outages are not known.
           </InlineNotice>
         )}
       </BorderedPageSection>
@@ -223,7 +242,12 @@ export function ServerLoadSection() {
       </BorderedPageSection>
 
       {data ? (
-        <RangeFigures key={range} load={data} newest={load} freshness={freshness} />
+        <RangeFigures
+          key={range}
+          load={data}
+          newest={load}
+          freshness={freshness}
+        />
       ) : isError ? (
         <DataState
           kind="error"
@@ -231,7 +255,10 @@ export function ServerLoadSection() {
           onRetry={() => void refetch()}
         />
       ) : (
-        <DataState kind="loading" label="Loading server load" />
+        <DataState
+          kind="loading"
+          label="Loading server load"
+        />
       )}
     </div>
   );
@@ -249,7 +276,11 @@ function RangeFigures({
   const [showTable, setShowTable] = useState(false);
   return (
     <>
-      {load.range === 'week' ? <OutageDays load={load} /> : <OutageList load={load} />}
+      {load.range === 'week' ? (
+        <OutageDays load={load} />
+      ) : (
+        <OutageList load={load} />
+      )}
       {SECTIONS.map((section) => (
         <BorderedPageSection
           key={section.title}
@@ -315,13 +346,15 @@ function OutageList({ load }: { load: ServerLoad }) {
     <BorderedPageSection title="Outages">
       <ul className="divide-y divide-border text-xs">
         {listed.map((outage) => {
-          const { when, text } = describeOutage(outage, Date.parse(load.now));
+          const { when, text } = describeOutage(outage, load);
           return (
             <li
               key={outage.at}
               className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
             >
-              <span className="font-medium tabular-nums text-foreground">{when}</span>
+              <span className="font-medium tabular-nums text-foreground">
+                {when}
+              </span>
               <span className="min-w-0 text-muted-foreground">{text}</span>
             </li>
           );
@@ -350,7 +383,7 @@ function OutageList({ load }: { load: ServerLoad }) {
 const AREA_LABELS: Record<ServerLoadArea['reason'], string> = {
   gap: 'Not measured',
   lost: 'Not known',
-  outage: 'Database did not answer',
+  outage: 'Could not connect',
 };
 const areaFill = (reason: ServerLoadArea['reason']) =>
   reason === 'outage' ? 'var(--status-danger-fg)' : 'hsl(var(--muted))';
@@ -401,25 +434,39 @@ function MetricChart({
     };
   });
   const scale = axisTicks(
-    Math.max(view.top(load) / unit, ...chartPoints.map((point) => point.value ?? 0)),
+    Math.max(
+      view.top(load) / unit,
+      ...chartPoints.map((point) => point.value ?? 0),
+    ),
   );
   const top = scale[scale.length - 1];
   const limits = load.limits[metric];
   const shownLimit = limits
-    ? (['critical', 'high'] as const).find((level) => limits[level] / unit <= top)
+    ? (['critical', 'high'] as const).find(
+        (level) => limits[level] / unit <= top,
+      )
     : undefined;
   const areas = emptyAreas(metric, load);
   const reasons = [...new Set(areas.map((area) => area.reason))];
   const hasFailures = chartPoints.some((point) => point.failedAt !== null);
 
   return (
-    <section className="flex min-w-0 flex-col gap-1" aria-labelledby={titleId}>
+    <section
+      className="flex min-w-0 flex-col gap-1"
+      aria-labelledby={titleId}
+    >
       <div className="flex min-h-[26px] items-start justify-between gap-2">
-        <h4 id={titleId} className="text-xs font-medium text-foreground">
+        <h4
+          id={titleId}
+          className="text-xs font-medium text-foreground"
+        >
           {view.title}
         </h4>
         {summary.level !== 'none' && (
-          <StatusPill tone={LEVEL_TONES[summary.level]} className="shrink-0">
+          <StatusPill
+            tone={LEVEL_TONES[summary.level]}
+            className="shrink-0"
+          >
             {serverLoadLevelLabel(summary.level)}
           </StatusPill>
         )}
@@ -434,14 +481,19 @@ function MetricChart({
       </p>
       <p className="text-xs text-muted-foreground">
         {summary.text}
-        {summary.peak && <span className="text-foreground"> {summary.peak}</span>}
+        {summary.peak && (
+          <span className="text-foreground"> {summary.peak}</span>
+        )}
       </p>
       <div
         className="mt-auto h-44 w-full pt-2"
         role="img"
         aria-label={`${view.title}, chart. The table at the end of the page has the figures.`}
       >
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+        >
           <ComposedChart
             data={chartPoints}
             margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
@@ -499,7 +551,11 @@ function MetricChart({
               content={({ active, payload }) => {
                 const point = payload?.[0]?.payload as ChartPoint | undefined;
                 return active && point ? (
-                  <ChartTooltip metric={metric} load={load} point={point.source} />
+                  <ChartTooltip
+                    metric={metric}
+                    load={load}
+                    point={point.source}
+                  />
                 ) : null;
               }}
             />
@@ -518,7 +574,13 @@ function MetricChart({
                 strokeWidth={load.range === 'day' ? 1.5 : 2}
                 dot={({ cx, cy, index, payload }) =>
                   payload?.alone && cx != null && cy != null ? (
-                    <circle key={index} cx={cx} cy={cy} r={2} fill="var(--chart-primary)" />
+                    <circle
+                      key={index}
+                      cx={cx}
+                      cy={cy}
+                      r={2}
+                      fill="var(--chart-primary)"
+                    />
                   ) : (
                     <g key={index} />
                   )
@@ -543,7 +605,11 @@ function MetricChart({
       <p className="flex min-h-4 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {limits && shownLimit && (
           <span className="flex items-center gap-2">
-            <svg aria-hidden="true" width="20" height="2">
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="2"
+            >
               <line
                 x2="20"
                 y1="1"
@@ -567,11 +633,20 @@ function MetricChart({
           </span>
         )}
         {reasons.map((reason) => (
-          <span key={reason} className="flex items-center gap-2">
-            <span aria-hidden="true" className="h-3 w-3 border border-border">
+          <span
+            key={reason}
+            className="flex items-center gap-2"
+          >
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 border border-border"
+            >
               <span
                 className="block h-full w-full"
-                style={{ background: areaFill(reason), opacity: areaOpacity(reason) }}
+                style={{
+                  background: areaFill(reason),
+                  opacity: areaOpacity(reason),
+                }}
               />
             </span>
             {AREA_LABELS[reason]}
@@ -593,9 +668,11 @@ function pointTime(load: ServerLoad, point: ServerLoadPoint): string {
 function pointFigure(metric: ServerLoadMetric, point: ServerLoadPoint): string {
   const value = point[metric];
   const failed = point.failed ?? 0;
-  if (value === null) return failed > 0 ? 'No answer' : 'Not measured';
+  if (value === null) return failed > 0 ? 'Could not connect' : 'Not measured';
   const figure = SERVER_LOAD_METRICS[metric].format(value);
-  return metric === 'opening' && failed > 0 ? `${figure}, ${failed} failed` : figure;
+  return metric === 'opening' && failed > 0
+    ? `${figure}, ${failed} failed`
+    : figure;
 }
 
 function ChartTooltip({
@@ -612,7 +689,8 @@ function ChartTooltip({
   return (
     <div className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
       {pointTime(load, point)}
-      {load.range === 'hour' ? '' : `–${formatClock(end)}`} · {pointFigure(metric, point)}
+      {load.range === 'hour' ? '' : `–${formatClock(end)}`} ·{' '}
+      {pointFigure(metric, point)}
       {partial && ` · ${point.missingMinutes} min not measured`}
     </div>
   );
@@ -623,7 +701,9 @@ function FiguresTable({ load }: { load: ServerLoad }) {
   const [pageSize, setPageSize] = useState(10);
   const totalPages = Math.max(1, Math.ceil(load.points.length / pageSize));
   const current = Math.min(page, totalPages);
-  const rows = [...load.points].reverse().slice((current - 1) * pageSize, current * pageSize);
+  const rows = [...load.points]
+    .reverse()
+    .slice((current - 1) * pageSize, current * pageSize);
   return (
     <>
       <TableSurface>

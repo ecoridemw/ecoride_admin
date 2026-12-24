@@ -92,6 +92,7 @@ import type {
   AdminServiceStatusOverview,
   CreateServiceStatusIncidentRequest,
   ServerLoad,
+  ServerLoadCause,
   ServerLoadLimit,
   ServerLoadMetric,
   ServerLoadPoint,
@@ -7671,6 +7672,14 @@ function serverLoadPoint(
   };
 }
 
+/** The causes that this page knows, in the order of the contract. */
+function serverLoadCauses(value: unknown): ServerLoadCause[] {
+  const causes: unknown[] = Array.isArray(value) ? value : [];
+  return (['full', 'timeout', 'refused', 'pool'] as const).filter((cause) =>
+    causes.includes(cause),
+  );
+}
+
 function serverLoadLimit(value: unknown): ServerLoadLimit | null {
   const record = serverLoadRecord(value);
   const high = serverLoadNumber(record.high);
@@ -7731,8 +7740,10 @@ export function normalizeServerLoad(
       openingSeconds: serverLoadNumber(outage.openingSeconds),
       failed: serverLoadNumber(outage.failed),
       errors: serverLoadNumber(outage.errors),
+      causes: serverLoadCauses(outage.causes),
     })),
     outageCount: serverLoadNumber(record.outageCount) ?? 0,
+    currentCauses: serverLoadCauses(record.currentCauses),
     days: serverLoadList(record.days, (day, at) => ({
       at,
       outages: serverLoadNumber(day.outages) ?? 0,
