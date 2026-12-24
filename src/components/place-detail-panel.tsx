@@ -179,6 +179,11 @@ export function PlaceDetailPanel({
   );
 }
 
+function bringIntoView(target: HTMLElement | null) {
+  target?.scrollIntoView({ block: 'center' });
+  target?.focus({ preventScroll: true });
+}
+
 function SuccessNotice({ notice }: { notice: ActionSnackbarMessage }) {
   return (
     <InlineNotice tone="success">
@@ -365,17 +370,14 @@ function PlaceForm({
   // The footer stays in view while the form scrolls, so bring its answer into view. The focus goes
   // along, so the key that opened the warning cannot also answer it.
   useEffect(() => {
-    if (!asked) return;
-    noticeRef.current?.scrollIntoView({ block: 'center' });
-    noticeRef.current?.focus({ preventScroll: true });
+    if (asked) bringIntoView(noticeRef.current);
   }, [asked]);
   useEffect(() => {
     if (!failure) return;
-    const target =
+    bringIntoView(
       sectionRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
-      noticeRef.current;
-    target?.scrollIntoView({ block: 'center' });
-    target?.focus({ preventScroll: true });
+        noticeRef.current,
+    );
   }, [failure]);
 
   const change = (patch: Partial<PlaceDraft>) => {
@@ -385,8 +387,15 @@ function PlaceForm({
   const applySuggestion = (item: AdminPlaceSuggestion) =>
     change({ name: item.name, kind: item.kind, source: item.source });
 
-  const tooSoon = () =>
-    isPlaceClickTooSoon(shownAtRef.current, performance.now());
+  // Somebody who keeps clicking must stop first: each early click starts the pause again. It also
+  // takes the focus off the button, so a later Enter does not press it.
+  const tooSoon = () => {
+    const now = performance.now();
+    if (!isPlaceClickTooSoon(shownAtRef.current, now)) return false;
+    shownAtRef.current = now;
+    bringIntoView(noticeRef.current ?? headingRef.current);
+    return true;
+  };
   const save = (mode: PlaceSaveMode) => {
     const request = placeSaveRequest(draft, place.version, mode);
     // The first click on "Save" can be quick; one after the warning or a conflict must be read first.
@@ -403,7 +412,7 @@ function PlaceForm({
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // While the warning is open, only its two buttons save. Enter in a field does nothing.
+    // While the warning is open, only its two buttons save.
     if (!complete || busyRef.current || asked) return;
     if (place.possiblyPrivate) {
       setFailure(null);
@@ -412,9 +421,13 @@ function PlaceForm({
     }
     save('publish');
   };
-  // A held Enter key must not press the button that gets the focus next.
-  const stopHeldEnter = (event: KeyboardEvent) => {
-    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  const guardEnter = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter') return;
+    // A held Enter key must not press the button that gets the focus next.
+    if (event.repeat) return event.preventDefault();
+    // The form has no submit button while the warning is open, so Enter in a field leads back to it.
+    if (asked && event.target instanceof HTMLInputElement)
+      bringIntoView(noticeRef.current);
   };
   const hide = async () => {
     // A second click on "Hide" must not hide the next place, which nobody has looked at.
@@ -467,7 +480,7 @@ function PlaceForm({
       aria-labelledby={titleId}
       className={PANEL_BODY}
       onSubmit={submit}
-      onKeyDown={stopHeldEnter}
+      onKeyDown={guardEnter}
     >
       <PageHeader
         title={

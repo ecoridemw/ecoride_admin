@@ -185,7 +185,7 @@ export function isPlaceClickTooSoon(shownAt: number, now: number): boolean {
 /** `before` is the place as it was. Riders keep a name that was public in the rides booked with it. */
 export function placeSavedNotice(
   request: AdminPlaceSaveRequest,
-  before: Pick<AdminPlaceDetail, 'version'>,
+  before: Pick<AdminPlaceDetail, 'state' | 'namedBy'>,
 ) {
   return request.publish
     ? {
@@ -197,9 +197,9 @@ export function placeSavedNotice(
         tone: 'success' as const,
         title: `“${request.name}” is saved for us only`,
         description:
-          before.version === 0
-            ? 'Riders and drivers do not see this name.'
-            : 'Lists can show a published name for up to 2 minutes, and rides already booked with it keep it.',
+          before.state === 'published' && !before.namedBy
+            ? 'Lists can show a published name for up to 2 minutes, and rides already booked with it keep it.'
+            : 'Riders and drivers do not see this name.',
       };
 }
 

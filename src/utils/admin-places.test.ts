@@ -249,6 +249,17 @@ describe('saving and hiding', () => {
     );
   });
 
+  it('speaks of a published name only when this place had one', () => {
+    for (const before of [
+      { ...named, state: 'internal' as const },
+      { ...named, state: 'hidden' as const },
+      nearby,
+    ])
+      expect(placeSavedNotice(internal, before).description).toBe(
+        'Riders and drivers do not see this name.',
+      );
+  });
+
   describe('the place after one that does not load', () => {
     const pages = (...lists: string[][]) => {
       const read: number[] = [];
