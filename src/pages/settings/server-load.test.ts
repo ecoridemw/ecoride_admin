@@ -7,6 +7,8 @@ import {
   describeOutage,
   describeServerNow,
   emptyAreas,
+  emptyReason,
+  lastOf,
   levelOfPoint,
   serverLoadFreshness,
   summarizeMetric,
@@ -368,13 +370,13 @@ describe('outages and days', () => {
   it('describes one outage', () => {
     expect(describeOutage(outage, answer())).toEqual({
       when: '10:48',
-      text: 'The database took up to 15 s to open a connection, and 7 connections and 3 requests failed.',
+      text: 'Getting a connection took up to 15 s, and 7 connections and 3 requests failed.',
     });
     expect(
       describeOutage({ ...outage, failed: 1, errors: 0, minutes: 3 }, answer()),
     ).toEqual({
       when: '10:48 to 10:50',
-      text: 'The database took up to 15 s to open a connection, and 1 connection failed.',
+      text: 'Getting a connection took up to 15 s, and 1 connection failed.',
     });
     expect(describeOutage({ ...outage, ongoing: true }, answer()).when).toBe(
       'Since 10:48',
@@ -676,7 +678,9 @@ describe('review of 24 December: causes and levels (contract version 2)', () => 
       );
       const slow = recently(point('09:06', { opening: 4 }));
       expect(opening(slow).text).not.toContain('error');
-      expect(now(slow).text).toContain('the database answers very slowly: 4 s');
+      expect(now(slow).text).toBe(
+        'It answers, but getting a database connection took very long: 4 s.',
+      );
     });
 
     it('says why connections could not be counted', () => {
@@ -721,32 +725,32 @@ describe('review of 24 December: causes and levels (contract version 2)', () => 
       ['timeout'],
       15.02,
       3,
-      'The database did not answer in time. It took up to 15 s to open a connection, and 2 connections and 3 requests failed.',
+      'The database did not answer in time. Getting a connection took up to 15 s, and 2 connections and 3 requests failed.',
     ],
     [
       ['pool'],
       15,
       0,
-      'All connections of our API were in use. It took up to 15 s to open a connection, and 2 connections failed.',
+      'All connections of our API were in use. Getting a connection took up to 15 s, and 2 connections failed.',
     ],
     [
       ['full', 'timeout'],
       15,
       0,
-      'All database connections were taken, and the database did not answer in time. It took up to 15 s to open a connection, and 2 connections failed.',
+      'All database connections were taken, and the database did not answer in time. Getting a connection took up to 15 s, and 2 connections failed.',
     ],
     [[], 0.13, 0, '2 connections failed.'],
     [
       ['moon'],
       15,
       0,
-      'The database took up to 15 s to open a connection, and 2 connections failed.',
+      'Getting a connection took up to 15 s, and 2 connections failed.',
     ],
     [
       undefined,
       15,
       0,
-      'The database took up to 15 s to open a connection, and 2 connections failed.',
+      'Getting a connection took up to 15 s, and 2 connections failed.',
     ],
   ])('the list of outages with %j', (causes, openingSeconds, errors, text) => {
     const load = failing(causes, {}, { openingSeconds, errors, failed: 2 });
@@ -812,7 +816,7 @@ describe('review of 24 December: causes and levels (contract version 2)', () => 
       '1 request failed in the last minute, but 6 requests failed at 11:04.',
     );
     expect(text('opening', { failed: 7, opening: 0.13 })).toBe(
-      'The last connection opened in 0.05 s, but 7 connections failed at 11:04.',
+      'Getting a connection took up to 0.05 s in the last minute, but 7 connections failed at 11:04.',
     );
     expect(text('memory', { memory: 55 })).toBe(
       'Fine in the last minute, but critical at 11:04: 55 MB.',
@@ -835,5 +839,95 @@ describe('review of 24 December: causes and levels (contract version 2)', () => 
   it('has no level for memory in its own code', () => {
     for (const source of [TEXT_SOURCE, SECTION_SOURCE])
       expect(source).not.toMatch(/\b(80|150|195|390)\b(?!%)/);
+  });
+});
+
+describe('review of 24 December: the page says only what the figures prove', () => {
+  const minuteOf = (figures: object, causes: string[] = []) =>
+    answer({
+      recent: [point('09:05'), point('09:06', figures)],
+      points: [point('09:05'), point('09:06', figures)],
+      currentCauses: causes,
+    } as Partial<typeof ANSWER>);
+  const text = (
+    metric: Parameters<typeof summarizeMetric>[0],
+    load: ServerLoad,
+  ) => summarizeMetric(metric, load, load, known).text;
+
+  // The time holds the wait for a free connection of our own API too.
+  it.each([
+    [
+      1,
+      'It answers, but getting a database connection took long: 1 s.',
+      'Getting a database connection took long, so the apps can feel slower.',
+    ],
+    [
+      3.86,
+      'It answers, but getting a database connection took very long: 4 s.',
+      'Getting a database connection took very long, so people may have to wait.',
+    ],
+  ])('does not blame the database for %d s', (opening, top, chart) => {
+    const load = recently(point('09:06', { opening }));
+    expect(now(load).text).toBe(top);
+    expect(text('opening', load)).toBe(chart);
+  });
+
+  const away = { failed: 2, connections: null, opening: null, memory: null };
+
+  it('says "Could not connect" only for the figures of the database', () => {
+    const load = minuteOf({ ...away, phones: null });
+    const [, minute] = load.points;
+    for (const metric of ['connections', 'opening'] as const) {
+      expect(emptyReason(metric, minute)).toBe('outage');
+      expect(lastOf(emptyAreas(metric, load))?.reason).toBe('outage');
+    }
+    for (const metric of ['memory', 'phones'] as const) {
+      expect(emptyReason(metric, minute)).toBe('gap');
+      expect(lastOf(emptyAreas(metric, load))?.reason).toBe('gap');
+    }
+    expect(SECTION_SOURCE).toContain('AREA_LABELS[emptyReason(metric, point)]');
+  });
+
+  it('does not say that 5 minutes are missing when only the last one is', () => {
+    expect(text('memory', minuteOf(away))).toBe(
+      'We did not measure this in the last minute.',
+    );
+    expect(text('memory', recently(point('09:06', { memory: null })))).toBe(
+      'We could not measure this in the last 5 minutes.',
+    );
+  });
+
+  it.each([
+    [
+      ['full', 'timeout'],
+      { connections: 50 },
+      'No. All 50 database connections were taken and the database did not answer in time.',
+    ],
+    [
+      ['full', 'timeout', 'pool'],
+      { connections: 50, errors: 3 },
+      'No. All 50 database connections were taken and the database did not answer in time, and the apps show errors.',
+    ],
+    [
+      ['full', 'refused'],
+      { connections: 50 },
+      'No. All 50 database connections were taken and the database refused connections.',
+    ],
+    [
+      ['full', 'timeout'],
+      { connections: 17 },
+      'It answers, but 2 database connections failed: all database connections were taken, and the database did not answer in time.',
+    ],
+  ])('names both causes for %j', (causes, figures, line) => {
+    const load = minuteOf({ failed: 2, opening: 10, ...figures }, causes);
+    expect(now(load).text).toBe(line);
+  });
+
+  it('says nothing about now without a new answer', () => {
+    const load = minuteOf({ failed: 2, connections: null }, ['full']);
+    const late = { state: 'late', ageMinutes: 2 } as const;
+    expect(summarizeMetric('connections', load, load, late).text).toBe(
+      'We have no new figure.',
+    );
   });
 });

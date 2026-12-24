@@ -201,14 +201,15 @@ export const SERVER_LOAD_METRICS: Record<
     limit: (value) => `from ${count(value)} s`,
     sentence: {
       fine: 'The database answers at once.',
-      high: 'The database answers slowly, and the apps feel slower.',
-      critical: 'The database answers very slowly, so people wait.',
+      // The time holds the wait for a free connection of our own API too.
+      high: 'Getting a database connection took long, so the apps can feel slower.',
+      critical:
+        'Getting a database connection took very long, so people may have to wait.',
     },
     cause: {
-      high: (value) =>
-        `the database answers slowly: ${value} to open a connection`,
+      high: (value) => `getting a database connection took long: ${value}`,
       critical: (value) =>
-        `the database answers very slowly: ${value} to open a connection`,
+        `getting a database connection took very long: ${value}`,
     },
   },
   requests: {
@@ -512,7 +513,7 @@ function describeRecovery(
     return `${requests(latest.errors ?? 0)} failed ${last}, but ${requests(worst.errors ?? 0)} failed at ${at}.`;
   }
   if (metric === 'opening' && (worst.failed ?? 0) > 0)
-    return `The last connection opened in ${seconds(latest.opening ?? 0)}, but ${plural(worst.failed ?? 0, 'connection', 'connections')} failed at ${at}.`;
+    return `Getting a connection took up to ${seconds(latest.opening ?? 0)} ${last}, but ${plural(worst.failed ?? 0, 'connection', 'connections')} failed at ${at}.`;
   const level = levelOfPoint(metric, worst, load);
   return `${serverLoadLevelLabel(latestLevel)} ${last}, but ${serverLoadLevelLabel(level).toLowerCase()} at ${at}: ${describeValue(metric, worst, load)}.`;
 }
@@ -539,13 +540,16 @@ export function summarizeMetric(
     if (freshness.state === 'stopped')
       return `Nothing was measured in the last ${newest.staleAfterMinutes} minutes.`;
     if (!latest) {
+      if (freshness.state === 'late') return 'We have no new figure.';
       if (failing && metric === 'opening')
         return describeFailure(failing, newest.currentCauses);
       if (failing && metric === 'connections')
         return newest.currentCauses.includes('full')
           ? 'All database connections are taken, but we do not know how many there are.'
           : `${capital(describeCauses(newest.currentCauses) ?? 'we could not connect to the database')}, so we could not count the connections in use.`;
-      return 'We could not measure this in the last 5 minutes.';
+      return failing
+        ? 'We did not measure this in the last minute.'
+        : 'We could not measure this in the last 5 minutes.';
     }
     if (freshness.state === 'late')
       return `This figure is old, from ${formatClock(Date.parse(latest.at))}.`;
@@ -636,7 +640,7 @@ function describeFailedConnections(
   return `${plural(failed, 'database connection', 'database connections')} failed${cause ? `: ${cause}` : ''}`;
 }
 
-/** `answers` is false only when the database did not answer our own test. */
+/** `answers` is false when we do not know that the database still answers. */
 function describeDatabaseNow(
   point: ServerLoadPoint,
   load: ServerLoad,
@@ -647,11 +651,16 @@ function describeDatabaseNow(
   if (
     causes.includes('full') &&
     (connections === null || size === null || connections >= size)
-  )
-    return {
-      answers: true,
-      text: `all ${size === null ? '' : `${count(size)} `}database connections are taken`,
-    };
+  ) {
+    const all = `all ${size === null ? '' : `${count(size)} `}database connections`;
+    // With a second cause we do not know that the database still answers.
+    const others = describeCauses(
+      causes.filter((cause) => cause === 'timeout' || cause === 'refused'),
+    );
+    return others
+      ? { answers: false, text: `${all} were taken and ${others}` }
+      : { answers: true, text: `${all} are taken` };
+  }
   if (connections === null && causes[0] !== 'pool')
     return {
       answers: false,
@@ -778,7 +787,7 @@ export function describeOutage(
     outage.openingSeconds !== null &&
     (!limit || outage.openingSeconds >= limit.critical);
   const opening = slow
-    ? `${cause ? 'It' : 'The database'} took up to ${seconds(outage.openingSeconds as number)} to open a connection, and `
+    ? `Getting a connection took up to ${seconds(outage.openingSeconds as number)}, and `
     : '';
   const what = failures.length || !opening ? failed : failed.replace(/^A/, 'a');
   return {
@@ -847,8 +856,17 @@ export function timeTicks(
 export interface ServerLoadArea {
   from: number;
   to: number;
-  /** `outage`: the database did not answer. `lost`: our store does not answer. */
+  /** `outage`: we could not connect to the database. `lost`: our store does not answer. */
   reason: 'gap' | 'outage' | 'lost';
+}
+
+/** Failed connections explain only the missing figures of the database. */
+export function emptyReason(
+  metric: ServerLoadMetric,
+  point: ServerLoadPoint,
+): 'gap' | 'outage' {
+  const ofDatabase = metric === 'connections' || metric === 'opening';
+  return ofDatabase && (point.failed ?? 0) > 0 ? 'outage' : 'gap';
 }
 
 /** The parts of a chart without a figure, joined when they touch. */
@@ -869,7 +887,7 @@ export function emptyAreas(
   for (const point of load.points) {
     if (point[metric] !== null) continue;
     const from = Date.parse(point.at);
-    const reason = (point.failed ?? 0) > 0 ? 'outage' : 'gap';
+    const reason = emptyReason(metric, point);
     const last = lastOf(areas);
     if (last && last.to === from && last.reason === reason)
       last.to = from + step;

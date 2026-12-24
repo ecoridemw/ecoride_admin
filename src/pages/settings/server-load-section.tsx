@@ -38,6 +38,7 @@ import {
   describeOutage,
   describeServerNow,
   emptyAreas,
+  emptyReason,
   formatClock,
   formatDate,
   formatDay,
@@ -668,7 +669,7 @@ function pointTime(load: ServerLoad, point: ServerLoadPoint): string {
 function pointFigure(metric: ServerLoadMetric, point: ServerLoadPoint): string {
   const value = point[metric];
   const failed = point.failed ?? 0;
-  if (value === null) return failed > 0 ? 'Could not connect' : 'Not measured';
+  if (value === null) return AREA_LABELS[emptyReason(metric, point)];
   const figure = SERVER_LOAD_METRICS[metric].format(value);
   return metric === 'opening' && failed > 0
     ? `${figure}, ${failed} failed`
