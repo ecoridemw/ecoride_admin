@@ -138,6 +138,7 @@ export const adminQueryKeys = {
     pricing: ['pricingRules'] as const,
     catalogue: ['configCatalogue'] as const,
     paymentProviders: ['paymentProviders'] as const,
+    smsProviders: ['smsProviders'] as const,
     systemChangelog: (key: string | null) =>
       ['systemConfigChangelog', key] as const,
     pricingChangelog: (id: string | null) =>

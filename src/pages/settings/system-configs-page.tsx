@@ -7,6 +7,7 @@ import { ConfigSwitch, DriverPromotionsSettingsSection, InlineConfigKey } from '
 import { compareTableValues } from '../../utils/table-sort';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import { ServiceStatusSection } from './service-status-section';
+import { SmsProvidersSection } from './sms-providers-section';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -46,6 +47,7 @@ import {
   getPaymentProviders,
   getPricingRuleChangelog,
   getPricingRules,
+  getSmsProviders,
   getStoredAdminLoginSessionId,
   isStoredAdminLogin,
   getSystemConfigurationChangelog,
@@ -89,6 +91,7 @@ import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
+import { MALAWI_SMS_ROUTER_KEY, isSmsRouteConfig } from '../../utils/sms-providers';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
 import {
   DRIVER_PROMOTION_AUDIT_QUERY_KEY,
@@ -182,6 +185,7 @@ type TabType =
   | 'pricing'
   | 'corporate_billing'
   | 'mobile_money'
+  | 'sms_providers'
   | 'app_version'
   | 'maps_limits'
   | 'service_status';
@@ -1692,7 +1696,15 @@ function SettingsConfirmationForAdmin({
   ), [configs, configCatalogue]);
   const campaignConfig = useCallback((key: string) =>
     isDriverPromotionCampaignConfig(key, campaignManagedKeys.has(key)), [campaignManagedKeys]);
-  const generalConfigs = useMemo(() => configs.filter(({ key }) => !campaignConfig(key)), [campaignConfig, configs]);
+  // With an older API the SMS Providers tab is empty, so its old setting stays here.
+  const { data: smsRoutes } = useQuery({
+    queryKey: adminQueryKeys.configs.smsProviders,
+    queryFn: ({ signal }) => getSmsProviders(signal),
+  });
+  const hasSmsRoutes = smsRoutes !== undefined;
+  const smsTabConfig = useCallback((key: string) =>
+    isSmsRouteConfig(key) || (hasSmsRoutes && key === MALAWI_SMS_ROUTER_KEY), [hasSmsRoutes]);
+  const generalConfigs = useMemo(() => configs.filter(({ key }) => !campaignConfig(key) && !smsTabConfig(key)), [campaignConfig, configs, smsTabConfig]);
   const rawCampaignDrafts = pendingConfigChanges.filter(({ key }) => campaignConfig(key));
   const reviewDefinition = promotionDefinitionsQuery.data?.definitions.find(
     ({ kind }) => kind === driverPromotionReview?.draft.kind,
@@ -1760,6 +1772,7 @@ function SettingsConfirmationForAdmin({
       label: 'Mobile Money Settings',
       count: paymentProviders.length,
     },
+    { value: 'sms_providers', label: 'SMS Providers' },
     {
       value: 'app_version',
       label: 'Driver App Version Policy',
@@ -1781,7 +1794,7 @@ function SettingsConfirmationForAdmin({
   );
 
   const configCatalogueOptions = configCatalogue
-    .filter((entry) => !configuredKeys.has(entry.key) && !campaignConfig(entry.key) && !isDriverPromotionsConfig(entry.key))
+    .filter((entry) => !configuredKeys.has(entry.key) && !campaignConfig(entry.key) && !smsTabConfig(entry.key) && !isDriverPromotionsConfig(entry.key))
     .filter((entry) => settingsConfirmationEnabled || !requiresKeyedConfirmation(entry.key))
     .filter(
       (entry) =>
@@ -4312,6 +4325,14 @@ function SettingsConfirmationForAdmin({
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === 'sms_providers' && (
+        <SmsProvidersSection
+          onOpenChangelog={(key, title) =>
+            setChangelogTarget({ type: 'config', key, title })
+          }
+        />
       )}
 
       {activeTab === 'mobile_money' && (
