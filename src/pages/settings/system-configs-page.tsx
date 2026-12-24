@@ -5,6 +5,16 @@ import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } fro
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { ConfigSwitch, DriverPromotionsSettingsSection, InlineConfigKey } from './driver-promotion-controls';
 import { compareTableValues } from '../../utils/table-sort';
+import { ExtraFarePanel, ExtraFareSection } from './extra-fare-section';
+import {
+  EXTRA_FARE_CONFLICTS,
+  EXTRA_FARE_KEY,
+  extraFareChange,
+  isExtraFareOutdated,
+  readExtraFare,
+  type ExtraFareMode,
+  type ExtraFareSetting,
+} from './extra-fare-setting';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import { ServiceStatusSection } from './service-status-section';
 import {
@@ -575,6 +585,7 @@ function validateQaDummyUserPairs(
 const CONFIRM_CHANGES_FALLBACK_ERROR = 'Failed to confirm pending changes.';
 
 const RECOGNIZED_CONFIRM_ERRORS: Record<string, string> = {
+  ...EXTRA_FARE_CONFLICTS,
   'Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.':
     'Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.',
   'Acceptance dummy users requires a boolean value and bool data type.':
@@ -1577,6 +1588,9 @@ function SettingsConfirmationForAdmin({
     Record<string, string>
   >({});
 
+  /** The setting from when the panel opened. */
+  const [extraFareStart, setExtraFareStart] = useState<ExtraFareSetting | null>(null);
+
   const rowRequestScope = { adminLoginSessionId: loginSessionId };
   const confirmationCapabilityKey = ['settings-confirmation-capability', sessionKey];
   const confirmationCapability = useQuery({
@@ -1615,6 +1629,9 @@ function SettingsConfirmationForAdmin({
   const {
     data: remoteConfigCatalogue = [],
     isLoading: configCatalogueLoading,
+    isSuccess: configCatalogueLoaded,
+    isFetching: configCatalogueFetching,
+    refetch: refetchConfigCatalogue,
   } = useQuery({
     queryKey: adminQueryKeys.configs.catalogue,
     queryFn: () => getConfigCatalogue(),
@@ -1692,7 +1709,8 @@ function SettingsConfirmationForAdmin({
   ), [configs, configCatalogue]);
   const campaignConfig = useCallback((key: string) =>
     isDriverPromotionCampaignConfig(key, campaignManagedKeys.has(key)), [campaignManagedKeys]);
-  const generalConfigs = useMemo(() => configs.filter(({ key }) => !campaignConfig(key)), [campaignConfig, configs]);
+  // The extra fare has its own place on the Pricing Rules tab, and the API refuses to delete it.
+  const generalConfigs = useMemo(() => configs.filter(({ key }) => !campaignConfig(key) && key !== EXTRA_FARE_KEY), [campaignConfig, configs]);
   const rawCampaignDrafts = pendingConfigChanges.filter(({ key }) => campaignConfig(key));
   const reviewDefinition = promotionDefinitionsQuery.data?.definitions.find(
     ({ kind }) => kind === driverPromotionReview?.draft.kind,
@@ -1781,7 +1799,7 @@ function SettingsConfirmationForAdmin({
   );
 
   const configCatalogueOptions = configCatalogue
-    .filter((entry) => !configuredKeys.has(entry.key) && !campaignConfig(entry.key) && !isDriverPromotionsConfig(entry.key))
+    .filter((entry) => !configuredKeys.has(entry.key) && entry.key !== EXTRA_FARE_KEY && !campaignConfig(entry.key) && !isDriverPromotionsConfig(entry.key))
     .filter((entry) => settingsConfirmationEnabled || !requiresKeyedConfirmation(entry.key))
     .filter(
       (entry) =>
@@ -1920,6 +1938,7 @@ function SettingsConfirmationForAdmin({
       setIsPricingModalOpen(false);
       setPenaltyRule(null);
       setIsWaitingFeeOpen(false);
+      setExtraFareStart(null);
       void refreshConfirmedRows(confirmation.revision);
     }
   }, [confirmation, rowsRevision, rowsRefresh, refreshConfirmedRows]);
@@ -1950,6 +1969,15 @@ function SettingsConfirmationForAdmin({
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
+    },
+    onError: (error, { signal }) => {
+      if (
+        !isCurrentSession(signal) || !axios.isAxiosError(error) ||
+        !isExtraFareOutdated(error.response?.data?.conflicts)
+      ) return;
+      // The staged value answers a setting that is no longer there. Show the new one.
+      setPendingConfigChanges((current) => current.filter(({ key }) => key !== EXTRA_FARE_KEY));
+      void queryClient.invalidateQueries({ queryKey: systemConfigsKey, exact: true });
     },
     onSettled: (_data, _error, { signal }) => {
       if (isCurrentSession(signal)) confirmInFlight.current = false;
@@ -2055,7 +2083,8 @@ function SettingsConfirmationForAdmin({
     isConfigModalOpen ||
     isPricingModalOpen ||
     Boolean(penaltyRule) ||
-    isWaitingFeeOpen;
+    isWaitingFeeOpen ||
+    Boolean(extraFareStart);
   const canChangeDraft = () =>
     !confirmInFlight.current && !draftsLocked && isCurrentLogin();
 
@@ -2440,7 +2469,7 @@ function SettingsConfirmationForAdmin({
 
     // Loop through the pending changes and apply them to the byKey map
     for (const pending of visibleConfigDrafts) {
-      if (campaignConfig(pending.key)) continue;
+      if (campaignConfig(pending.key) || pending.key === EXTRA_FARE_KEY) continue;
       if (pending.operation === 'create') {
         byKey.set(pending.key, {
           id: `pending:${pending.key}`,
@@ -2699,6 +2728,27 @@ function SettingsConfirmationForAdmin({
       );
     }
     setIsWaitingFeeOpen(false);
+  };
+
+  const extraFare = configCatalogueLoaded
+    ? readExtraFare(remoteConfigCatalogue, configs, visibleConfigDrafts)
+    : undefined;
+
+  const openExtraFarePanel = () => {
+    if (!canChangeDraft() || !isSuperAdmin || !extraFare) return;
+    setExtraFareStart(extraFare);
+  };
+
+  const handleStageExtraFare = (mode: ExtraFareMode) => {
+    if (!canChangeDraft() || !extraFareStart) return;
+    const change = extraFareChange(
+      mode,
+      extraFareStart,
+      pendingConfigChanges.find(({ key }) => key === EXTRA_FARE_KEY),
+    );
+    if (change) upsertPendingConfigChange(change);
+    else discardConfigDraft(EXTRA_FARE_KEY);
+    setExtraFareStart(null);
   };
 
   const configCategories = useMemo(() => {
@@ -4114,6 +4164,28 @@ function SettingsConfirmationForAdmin({
                                   disabled: draftsLocked,
                                   onSelect: openWaitingFeePanel,
                                 },
+                                ...(isSuperAdmin && extraFare
+                                  ? [
+                                      {
+                                        label: 'Edit Extra Fare',
+                                        disabled: draftsLocked,
+                                        onSelect: openExtraFarePanel,
+                                      },
+                                    ]
+                                  : []),
+                                ...(extraFare?.updatedAt
+                                  ? [
+                                      {
+                                        label: 'Extra Fare Changelog',
+                                        onSelect: () =>
+                                          setChangelogTarget({
+                                            type: 'config',
+                                            key: EXTRA_FARE_KEY,
+                                            title: 'Extra Fare After a Longer Trip',
+                                          }),
+                                      },
+                                    ]
+                                  : []),
                               ]
                             : []),
                           {
@@ -4299,6 +4371,12 @@ function SettingsConfirmationForAdmin({
                               value={formatMKDecimal(Number(waitingValue(3)))}
                             />
                           </MetricsGridFive>
+                          <ExtraFareSection
+                            setting={extraFare}
+                            failed={!configCatalogueFetching}
+                            onRetry={() => void refetchConfigCatalogue()}
+                            canEdit={isSuperAdmin}
+                          />
                         </>
                       );
                     })()}
@@ -5505,6 +5583,15 @@ function SettingsConfirmationForAdmin({
             </form>
           </div>
         </AdminSidePanel>
+      )}
+
+      {extraFareStart && (
+        <ExtraFarePanel
+          setting={extraFareStart}
+          locked={draftsLocked}
+          onClose={() => setExtraFareStart(null)}
+          onStage={handleStageExtraFare}
+        />
       )}
 
       {changelogTarget && (
