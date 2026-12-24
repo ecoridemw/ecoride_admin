@@ -3716,6 +3716,75 @@ export interface ShowcaseImpressionsPage {
   pageSize: number;
 }
 
+// Server load, contract version 1 (ecoridemw/ecoride#760). `normalizeServerLoad`
+// in api.ts is the one place that maps the answer. A value that the API does
+// not know is `null`, never 0.
+export type ServerLoadRange = 'hour' | 'day' | 'week';
+export type ServerLoadState = 'measuring' | 'stopped' | 'none';
+export type ServerLoadMetric =
+  | 'memory'
+  | 'swap'
+  | 'processor'
+  | 'disk'
+  | 'connections'
+  | 'opening'
+  | 'requests'
+  | 'slow'
+  | 'errors'
+  | 'phones';
+
+export type ServerLoadPoint = Record<ServerLoadMetric, number | null> & {
+  at: string;
+  /** Minutes of this point without a measurement. */
+  missingMinutes: number;
+  /** Database connections that could not be opened. */
+  failed: number | null;
+};
+
+export interface ServerLoadLimit {
+  worse: 'high' | 'low';
+  high: number;
+  critical: number;
+}
+
+export interface ServerLoadOutage {
+  at: string;
+  minutes: number;
+  ongoing: boolean;
+  openingSeconds: number | null;
+  failed: number | null;
+  errors: number | null;
+}
+
+export interface ServerLoadDay {
+  at: string;
+  outages: number;
+  measuredMinutes: number;
+  missingMinutes: number;
+}
+
+export interface ServerLoad {
+  range: ServerLoadRange;
+  bucketMinutes: number;
+  /** Time of the API. We compare with this, not with the clock of the browser. */
+  now: string;
+  from: string;
+  state: ServerLoadState;
+  lastMeasuredAt: string | null;
+  staleAfterMinutes: number;
+  historyAvailable: boolean;
+  sizes: Record<'memory' | 'swap' | 'disk' | 'connections', number | null>;
+  usual: Record<'requests' | 'phones', number | null>;
+  /** `null`: we do not know the limit, so the figure has no level. */
+  limits: Record<ServerLoadMetric, ServerLoadLimit | null>;
+  /** The last 5 minutes, the same in all ranges. */
+  recent: ServerLoadPoint[];
+  points: ServerLoadPoint[];
+  outages: ServerLoadOutage[];
+  outageCount: number;
+  days: ServerLoadDay[];
+}
+
 // Re-Dispatch tier switching (contract: ecoride tasks/ridetier-plan.md)
 export type RedispatchSettlement =
   | 'none'

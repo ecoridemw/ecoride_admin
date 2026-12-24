@@ -91,6 +91,11 @@ import type {
   AddServiceStatusUpdateRequest,
   AdminServiceStatusOverview,
   CreateServiceStatusIncidentRequest,
+  ServerLoad,
+  ServerLoadLimit,
+  ServerLoadMetric,
+  ServerLoadPoint,
+  ServerLoadRange,
   ServiceStatusComponent,
   ServiceStatusImpact,
   ServiceStatusIncident,
@@ -7596,6 +7601,156 @@ export async function updateDriverAppVersionPolicy(
     }
     return policy;
   }
+}
+
+// Server load, contract version 1 in ecoridemw/ecoride#760.
+const SERVER_LOAD_METRICS: readonly ServerLoadMetric[] = [
+  'memory',
+  'swap',
+  'processor',
+  'disk',
+  'connections',
+  'opening',
+  'requests',
+  'slow',
+  'errors',
+  'phones',
+];
+
+type ServerLoadRecord = Record<string, unknown>;
+
+function serverLoadRecord(value: unknown): ServerLoadRecord {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as ServerLoadRecord)
+    : {};
+}
+
+/** A figure or `null`. A missing figure never becomes 0. */
+function serverLoadNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function serverLoadTime(value: unknown): string | null {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value))
+    ? value
+    : null;
+}
+
+/** The records of a list that have a readable time. */
+function serverLoadList<T>(
+  value: unknown,
+  map: (record: ServerLoadRecord, at: string) => T,
+): T[] {
+  return (Array.isArray(value) ? value : []).flatMap((entry) => {
+    const record = serverLoadRecord(entry);
+    const at = serverLoadTime(record.at);
+    return at ? [map(record, at)] : [];
+  });
+}
+
+function serverLoadFigures<K extends string, T>(
+  keys: readonly K[],
+  value: unknown,
+  map: (entry: unknown) => T,
+): Record<K, T> {
+  const record = serverLoadRecord(value);
+  return Object.fromEntries(
+    keys.map((key) => [key, map(record[key])]),
+  ) as Record<K, T>;
+}
+
+function serverLoadPoint(
+  record: ServerLoadRecord,
+  at: string,
+): ServerLoadPoint {
+  return {
+    ...serverLoadFigures(SERVER_LOAD_METRICS, record, serverLoadNumber),
+    at,
+    missingMinutes: serverLoadNumber(record.missingMinutes) ?? 0,
+    failed: serverLoadNumber(record.failed),
+  };
+}
+
+function serverLoadLimit(value: unknown): ServerLoadLimit | null {
+  const record = serverLoadRecord(value);
+  const high = serverLoadNumber(record.high);
+  const critical = serverLoadNumber(record.critical);
+  if (high === null || critical === null) return null;
+  return { worse: record.worse === 'low' ? 'low' : 'high', high, critical };
+}
+
+/**
+ * Maps the answer. It throws when the answer is not a server load, so that a
+ * page of a proxy or a broken answer shows as a failure and never as "fine".
+ */
+export function normalizeServerLoad(
+  raw: unknown,
+  range: ServerLoadRange,
+): ServerLoad {
+  const record = serverLoadRecord(raw);
+  const now = serverLoadTime(record.now);
+  const from = serverLoadTime(record.from);
+  const state = (['measuring', 'stopped', 'none'] as const).find(
+    (entry) => entry === record.state,
+  );
+  if (!now || !from || !state || !Array.isArray(record.points)) {
+    throw new Error('The server load answer is not complete.');
+  }
+  return {
+    range,
+    bucketMinutes:
+      serverLoadNumber(record.bucketMinutes) ??
+      { hour: 1, day: 5, week: 60 }[range],
+    now,
+    from,
+    state,
+    lastMeasuredAt: serverLoadTime(record.lastMeasuredAt),
+    staleAfterMinutes: serverLoadNumber(record.staleAfterMinutes) ?? 3,
+    historyAvailable: record.historyAvailable !== false,
+    sizes: serverLoadFigures(
+      ['memory', 'swap', 'disk', 'connections'],
+      record.sizes,
+      serverLoadNumber,
+    ),
+    usual: serverLoadFigures(
+      ['requests', 'phones'],
+      record.usual,
+      serverLoadNumber,
+    ),
+    limits: serverLoadFigures(
+      SERVER_LOAD_METRICS,
+      record.limits,
+      serverLoadLimit,
+    ),
+    recent: serverLoadList(record.recent, serverLoadPoint),
+    points: serverLoadList(record.points, serverLoadPoint),
+    outages: serverLoadList(record.outages, (outage, at) => ({
+      at,
+      minutes: serverLoadNumber(outage.minutes) ?? 1,
+      ongoing: outage.ongoing === true,
+      openingSeconds: serverLoadNumber(outage.openingSeconds),
+      failed: serverLoadNumber(outage.failed),
+      errors: serverLoadNumber(outage.errors),
+    })),
+    outageCount: serverLoadNumber(record.outageCount) ?? 0,
+    days: serverLoadList(record.days, (day, at) => ({
+      at,
+      outages: serverLoadNumber(day.outages) ?? 0,
+      measuredMinutes: serverLoadNumber(day.measuredMinutes) ?? 0,
+      missingMinutes: serverLoadNumber(day.missingMinutes) ?? 0,
+    })),
+  };
+}
+
+export async function getServerLoad(
+  range: ServerLoadRange,
+  signal?: AbortSignal,
+): Promise<ServerLoad> {
+  const res = await api.get<unknown>('/admin/server-load', {
+    params: { range },
+    signal,
+  });
+  return normalizeServerLoad(res.data, range);
 }
 
 // Service status (ecoridemw.com/status), contract in ecoridemw/ecoride#634.
