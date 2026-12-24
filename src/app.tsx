@@ -65,6 +65,7 @@ const DriverPromotionsPage = lazy(
 );
 const RewardsPage = lazy(() => import('./pages/services/rewards-page'));
 const ReferralsPage = lazy(() => import('./pages/services/referrals-page'));
+const PlacesPage = lazy(() => import('./pages/services/places-page'));
 const MarketingShowcasesPage = lazy(
   () => import('./pages/services/marketing-showcases-page'),
 );
@@ -464,6 +465,14 @@ function AppRoutes() {
           element={
             <AdminTierRoute>
               <MarketingShowcasesPage />
+            </AdminTierRoute>
+          }
+        />
+        <Route
+          path="places"
+          element={
+            <AdminTierRoute>
+              <PlacesPage />
             </AdminTierRoute>
           }
         />

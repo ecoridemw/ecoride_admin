@@ -1346,7 +1346,98 @@ export interface AdminShellSummary {
   adminActionsLast24Hours?: number;
   /** Every marketing message campaign; the Marketing Messages "Sent" total. Older APIs omit it. */
   marketingCampaignsSent?: number;
+  /** Places with 3 or more requests that riders see without a name. Older APIs omit it. */
+  placesWithoutName?: number;
   updatedAt: string;
+}
+
+// All places: the contract of `/admin/places` (ecoride#719).
+export type AdminPlaceState =
+  'no_name' | 'suggested' | 'internal' | 'published' | 'hidden';
+
+export type AdminPlaceKind =
+  | 'shop'
+  | 'fuel'
+  | 'school'
+  | 'health'
+  | 'worship'
+  | 'transport'
+  | 'office'
+  | 'other';
+
+export type AdminPlaceNameSource = 'own' | 'openstreetmap' | 'overture';
+
+export interface AdminPlaceListItem {
+  id: string;
+  name: string | null;
+  /** Address text of the latest request: what riders see without a name of ours. */
+  currentText: string | null;
+  kind: AdminPlaceKind | null;
+  /** Null outside our cities. */
+  city: string | null;
+  requests: number;
+  riders: number;
+  /** At most one rider has used the place, so it can be a home. */
+  possiblyPrivate: boolean;
+  lastRequestAt: string;
+  state: AdminPlaceState;
+  /** Set when `name`, `kind` and `state` come from a published place nearby. */
+  namedBy: { id: string; distanceMeters: number } | null;
+}
+
+export interface AdminPlaceSuggestion {
+  name: string;
+  kind: AdminPlaceKind;
+  source: Exclude<AdminPlaceNameSource, 'own'>;
+  distanceMeters: number;
+  latitude: number;
+  longitude: number;
+}
+
+export interface AdminPlaceDetail extends AdminPlaceListItem {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  nameSource: AdminPlaceNameSource | null;
+  /** 0 while nobody has saved or hidden the place. Every change sends it back. */
+  version: number;
+  updatedAt: string | null;
+  suggestions: AdminPlaceSuggestion[];
+  /** Null when the place is not in the filtered list of places without a name. */
+  position: number | null;
+  withoutNameCount: number;
+  /** The next place without a name; null when there is no other. */
+  nextId: string | null;
+}
+
+export interface AdminPlaceSummary {
+  withoutName: number;
+  withSuggestion: number;
+  requestsWithoutName: number;
+  requestsTotal: number;
+  internal: number;
+  published: number;
+  hidden: number;
+}
+
+export interface AdminPlacePage {
+  items: AdminPlaceListItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  summary: AdminPlaceSummary;
+  cities: { key: string; name: string }[];
+}
+
+export interface AdminPlaceSaveRequest {
+  name: string;
+  kind: AdminPlaceKind;
+  radiusMeters: number;
+  nameSource: AdminPlaceNameSource;
+  publish: boolean;
+  confirmPossiblyPrivate: boolean;
+  version: number;
 }
 
 export interface DailyMetricPoint {
