@@ -755,6 +755,12 @@ async function clickButtonContaining(page: RolloutPage, text: string) {
   await clickVisibleButton(page, text, 'includes');
 }
 
+async function openPromotionActions(page: RolloutPage, title: string) {
+  const trigger = `tr button[aria-label="Actions for ${title}"]`;
+  await page.waitForSelector(trigger, { visible: true });
+  await page.click(trigger);
+}
+
 async function clickRowActionsTrigger(page: RolloutPage, configKey: string) {
   const handle = await page.waitForFunction(
     (key): HTMLButtonElement | null => {
@@ -1707,8 +1713,8 @@ describe('Acceptance pair configuration', () => {
 
   it('keeps the Driver Promotions review and audited confirmation independent of System Configs UI', async () => {
     await withRolloutDialog(false, 'config-review-promotions', async (page) => {
-      await waitForText(page, 'Campaign management');
-      await clickButton(page, 'Stop admission');
+      await openPromotionActions(page, 'Most Rides');
+      await clickMenuItem(page, 'Stop admission');
       await waitForText(page, 'Stop Campaign Admission');
       await clickButton(page, 'Review Change');
       await waitForText(page, 'Stop campaign admission.');
@@ -1727,15 +1733,19 @@ describe('Acceptance pair configuration', () => {
         pricingRuleChanges: [], sendEmailNotification: false,
       });
       await clickButton(page, 'Back to Driver Promotions');
-      await waitForText(page, 'Campaign management');
+      await openPromotionActions(page, 'Most Rides');
       expect(await page.$('.promotion-grid')).toBeNull();
-      await page.waitForFunction(() => !Array.from(document.querySelectorAll('button')).some((button) => button.textContent?.trim() === 'Stop admission'));
+      await page.waitForFunction(() => {
+        const items = [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((item) => item.textContent?.trim());
+        return items.includes('Hold settlement') && !items.includes('Stop admission');
+      });
     });
   }, 120_000);
 
   it('confirms a Driver Promotions settlement hold without modifying admission', async () => {
     await withRolloutDialog(false, 'config-hold-promotions', async (page) => {
-      await clickButton(page, 'Hold settlement');
+      await openPromotionActions(page, 'Most Rides');
+      await clickMenuItem(page, 'Hold settlement');
       await waitForText(page, 'Hold Campaign Settlement');
       await clickButton(page, 'Review Change');
       await waitForText(page, 'Hold campaign settlement.');
@@ -1777,7 +1787,8 @@ describe('Acceptance pair configuration', () => {
 
   it('restores a Driver Promotions draft after cancelling review', async () => {
     await withRolloutDialog(false, 'config-draft-promotions', async (page) => {
-      await clickButton(page, 'Manage');
+      await openPromotionActions(page, 'Archived Most Rides');
+      await clickMenuItem(page, 'Manage');
       await waitForText(page, 'Edit Driver Promotion');
       const title = 'input[id$="-title"]';
       await clearFieldWithKeyboard(page, title);
@@ -1786,7 +1797,8 @@ describe('Acceptance pair configuration', () => {
       await waitForText(page, 'Review Driver Promotion · Locally staged title');
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
       await clickButton(page, 'Cancel');
-      await clickButton(page, 'Manage');
+      await openPromotionActions(page, 'Archived Most Rides');
+      await clickMenuItem(page, 'Manage');
       await waitForText(page, 'Local draft restored');
       expect(await page.$eval(title, (input) => (input as HTMLInputElement).value)).toBe('Locally staged title');
     });
