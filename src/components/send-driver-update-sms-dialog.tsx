@@ -92,6 +92,7 @@ export function SendDriverUpdateSmsDialog({
   driverOptions,
   onClose,
   onSuccess,
+  onRefused,
 }: {
   driverId?: string;
   driverName?: string;
@@ -103,6 +104,8 @@ export function SendDriverUpdateSmsDialog({
   driverOptions?: DriverSmsTarget[];
   onClose: () => void;
   onSuccess?: (msg: string) => void;
+  /** The text of a refusal, for a page that shows it when we have left this panel. */
+  onRefused?: (reason: string) => void;
 }) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
@@ -276,8 +279,11 @@ export function SendDriverUpdateSmsDialog({
       );
       onClose();
     },
-    onError: (err) =>
-      setErrorMsg(getUserFacingError(err, 'Failed to send update SMS.')),
+    onError: (err) => {
+      const reason = getUserFacingError(err, 'Failed to send update SMS.');
+      setErrorMsg(reason);
+      onRefused?.(reason);
+    },
   });
 
   const handleResetTemplate = (newTargetVer: string) => {

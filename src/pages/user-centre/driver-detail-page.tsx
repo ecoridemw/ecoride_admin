@@ -209,7 +209,7 @@ function DriverDetail({ driver }: { driver: Driver }) {
     driver.id,
     rights.manage && driver.approvalStatus === 'approved',
   );
-  const block = rideBlock(driver, compliance.data);
+  const block = rideBlock(driver, compliance.data, undefined, requests.data);
   const failed = failedChecks({ policy, settings, requests, compliance });
 
   const isPending = driver.approvalStatus === 'pending_approval';

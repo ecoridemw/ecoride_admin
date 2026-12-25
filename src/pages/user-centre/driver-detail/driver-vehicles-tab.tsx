@@ -13,6 +13,7 @@ import { AddVehiclePanel, readAddVehicleDraft } from './add-vehicle-panel';
 import type { DriverRights } from './driver-detail-model';
 import { DriverVehicleSection } from './driver-vehicle-section';
 import { PendingVehicleRequestPanel } from './pending-vehicle-request-panel';
+import { useLateRefusal } from './use-late-refusal';
 
 export function DriverVehiclesTab({
   driver,
@@ -30,6 +31,7 @@ export function DriverVehiclesTab({
 }) {
   const queryClient = useQueryClient();
   const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const reportRefusal = useLateRefusal(driver.fullName);
   const [hasDraft, setHasDraft] = useState(() =>
     Boolean(readAddVehicleDraft(driver.id)),
   );
@@ -149,6 +151,7 @@ export function DriverVehiclesTab({
               queryKey: ['driver', driver.id],
             });
           }}
+          onRefused={(reason) => reportRefusal('New vehicle for', reason)}
         />
       ) : null}
     </>

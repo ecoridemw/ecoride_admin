@@ -6,6 +6,9 @@ import { AdminSidePanel } from './admin-side-panel';
 import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
 import { InlineNotice } from './inline-notice';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+import { withAnswerLimit } from '../utils/answer-limit';
+
+const DEACTIVATE_FAILED = 'The account could not be deactivated. Try again.';
 
 export function DeactivateDriverDialog({
   driverId,
@@ -14,6 +17,7 @@ export function DeactivateDriverDialog({
   checkRide,
   onClose,
   onSuccess,
+  onRefused,
 }: {
   driverId: string;
   driverName: string;
@@ -23,28 +27,44 @@ export function DeactivateDriverDialog({
   checkRide: () => Promise<string | null>;
   onClose: () => void;
   onSuccess: (message: string) => void;
+  /** The text of a refusal, also when we have left the page. */
+  onRefused: (reason: string) => void;
 }) {
   const titleId = useId();
   const reasonId = useId();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const refresh = () => {
+    for (const queryKey of [['driver', driverId], ['drivers'], ['stats']])
+      void queryClient.invalidateQueries({ queryKey });
+  };
   const mutation = useMutation({
     mutationFn: async () => {
       // A ride can have started since the panel opened. The panel then shows the reason that blocks us.
-      if (await checkRide()) return false;
-      await deactivateDriver(driverId, reason.trim());
+      const ride = await withAnswerLimit(checkRide(), () => undefined).catch(
+        () => {
+          // We have not sent anything yet, so here we do know that it did not work.
+          throw new Error('No answer about the ride.');
+        },
+      );
+      if (ride) return false;
+      await withAnswerLimit(deactivateDriver(driverId, reason.trim()), refresh);
       return true;
     },
     onSuccess: (isDeactivated) => {
       if (!isDeactivated) return;
-      for (const queryKey of [['driver', driverId], ['drivers'], ['stats']])
-        void queryClient.invalidateQueries({ queryKey });
+      refresh();
       onSuccess('Account deactivated.');
       onClose();
     },
-    // Our server can refuse because of a ride that we did not see yet.
-    onError: () => void checkRide(),
+    onError: (error) => {
+      onRefused(getUserFacingError(error, DEACTIVATE_FAILED));
+      // Without an answer the account may be deactivated.
+      refresh();
+      // Our server can refuse because of a ride that we did not see yet.
+      void checkRide();
+    },
   });
   const validReason = reason.trim().length > 0 && reason.trim().length <= 500;
   return (
@@ -132,10 +152,7 @@ export function DeactivateDriverDialog({
           ) : null}
           {mutation.isError && (
             <InlineNotice tone="error">
-              {getUserFacingError(
-                mutation.error,
-                'The account could not be deactivated. Try again.',
-              )}
+              {getUserFacingError(mutation.error, DEACTIVATE_FAILED)}
             </InlineNotice>
           )}
         </div>

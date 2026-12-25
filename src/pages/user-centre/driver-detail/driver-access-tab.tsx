@@ -476,6 +476,7 @@ export function DriverAccessTab({
           existingReason={driver.restrictionReason}
           onClose={close}
           onSuccess={onDone}
+          onRefused={(reason) => reportRefusal('Access restriction of', reason)}
         />
       ) : null}
       {open === 'block' ? (
@@ -495,6 +496,7 @@ export function DriverAccessTab({
           checkRide={checkRide}
           onClose={close}
           onSuccess={onDone}
+          onRefused={(reason) => reportRefusal('Deactivation of', reason)}
         />
       ) : null}
     </>

@@ -10,12 +10,16 @@ import type {
   Driver,
   DriverAppVersionPolicy,
   DriverComplianceSummary,
+  DriverVehicleRequest,
   User,
   Vehicle,
   VehicleDocument,
 } from '../../../types';
 import { hasAdminTier, hasAnyAdminTier } from '../../../utils/admin-access';
-import { driverVehicleCards } from '../../../utils/admin-vehicle';
+import {
+  driverVehicleCards,
+  requestBringsDocument,
+} from '../../../utils/admin-vehicle';
 import { formatDate, formatMK, formatOsLabel } from '../../../utils/formatters';
 import {
   compareVersions,
@@ -160,7 +164,11 @@ export type RideBlock = {
 const LIFT_STATUSES: readonly string[] = ['valid'];
 
 /** Which documents keep our server from lifting the block, on the vehicle that needs the least. */
-function documentsInTheWay(driver: Driver, now: number): string[] | null {
+function documentsInTheWay(
+  driver: Driver,
+  now: number,
+  requests: DriverVehicleRequest[],
+): string[] | null {
   const perVehicle = driver.vehicles
     .filter((vehicle) => vehicle.isActive)
     .map((vehicle) =>
@@ -177,12 +185,20 @@ function documentsInTheWay(driver: Driver, now: number): string[] | null {
         )
           return [];
         const [document] = documents;
-        const state = !document
-          ? 'missing'
-          : document.rejectionReason
-            ? 'rejected'
-            : document.status === 'pending_review'
-              ? 'waits for our review'
+        // A renewal can come in a vehicle request. The older document then stays until we approve the request.
+        const waits =
+          documents.some(
+            (item) => item.status === 'pending_review' && !item.rejectionReason,
+          ) ||
+          requests.some((request) =>
+            requestBringsDocument(request, vehicle, type, driver.id),
+          );
+        const state = waits
+          ? 'waits for our review'
+          : !document
+            ? 'missing'
+            : document.rejectionReason
+              ? 'rejected'
               : isCurrent(document)
                 ? `${document.daysUntilExpiry} days left`
                 : 'expired';
@@ -195,9 +211,13 @@ function documentsInTheWay(driver: Driver, now: number): string[] | null {
   );
 }
 
-function beforeTheLift(driver: Driver, now: number): string | null {
+function beforeTheLift(
+  driver: Driver,
+  now: number,
+  requests: DriverVehicleRequest[],
+): string | null {
   if (!driver.isActive) return 'Activate the account first.';
-  const documents = documentsInTheWay(driver, now);
+  const documents = documentsInTheWay(driver, now, requests);
   if (!documents) return 'The driver has no active vehicle.';
   return documents.length
     ? `We cannot lift the block yet: ${documents.join(', ')}. One active vehicle needs both documents valid and not about to expire.`
@@ -212,6 +232,7 @@ export function rideBlock(
   driver: Driver,
   compliance?: DriverComplianceSummary,
   now = Date.now(),
+  requests: DriverVehicleRequest[] = [],
 ): RideBlock | null {
   if (driver.approvalStatus !== 'approved') return null;
   if (compliance?.isDeactivatedForCompliance)
@@ -219,7 +240,7 @@ export function rideBlock(
       kind: 'documents',
       // The saved reason of a deactivated account is about the deactivation. Lifting the block would erase it.
       savedReason: (driver.isActive && driver.ineligibilityReason) || null,
-      first: beforeTheLift(driver, now),
+      first: beforeTheLift(driver, now, requests),
     };
   // A deactivated account shows its reason itself.
   return driver.isActive && driver.isEligible === false
