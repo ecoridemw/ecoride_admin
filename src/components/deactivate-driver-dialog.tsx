@@ -17,7 +17,7 @@ export function DeactivateDriverDialog({
 }: {
   driverId: string;
   driverName: string;
-  /** Set while the driver has a ride, or while we do not know. Our server does not check this yet. */
+  /** Set while the driver has a ride, or while we do not know. Our server checks it too with ecoridemw/ecoride#846. */
   blockedReason: string | null;
   /** Asks again whether the driver has a ride: the reason that blocks us, or null when we can go on. */
   checkRide: () => Promise<string | null>;
@@ -43,6 +43,8 @@ export function DeactivateDriverDialog({
       onSuccess('Account deactivated.');
       onClose();
     },
+    // Our server can refuse because of a ride that we did not see yet.
+    onError: () => void checkRide(),
   });
   const validReason = reason.trim().length > 0 && reason.trim().length <= 500;
   return (

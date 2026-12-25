@@ -146,10 +146,63 @@ export function listStatus(
 export type RideBlock = {
   /** `documents`: our daily check found expired vehicle documents. Only its own address lifts that block. */
   kind: 'documents' | 'other';
-  reason: string;
+  /** Only what our server saved. */
+  savedReason: string | null;
   /** What has to happen before we lift the block, or null when we can do it now. */
   first: string | null;
 };
+
+/**
+ * The saved statuses with which our server lifts a document block. It compares the saved status itself, so a
+ * document that our 60-day reminder marked `expiring_soon` does not count, although its date is in the future.
+ * ecoridemw/ecoride#852 adds `expiring_soon` on the server; add it here when that version is live.
+ */
+const LIFT_STATUSES: readonly string[] = ['valid'];
+
+/** Which documents keep our server from lifting the block, on the vehicle that needs the least. */
+function documentsInTheWay(driver: Driver, now: number): string[] | null {
+  const perVehicle = driver.vehicles
+    .filter((vehicle) => vehicle.isActive)
+    .map((vehicle) =>
+      (['cof', 'insurance'] as const).flatMap((type) => {
+        const documents = (vehicle.documents ?? []).filter(
+          (item) => item.documentType === type,
+        );
+        const isCurrent = (item?: VehicleDocument) =>
+          inFuture(documentExpiry(item), now);
+        if (
+          documents.some(
+            (item) => LIFT_STATUSES.includes(item.status) && isCurrent(item),
+          )
+        )
+          return [];
+        const [document] = documents;
+        const state = !document
+          ? 'missing'
+          : document.rejectionReason
+            ? 'rejected'
+            : document.status === 'pending_review'
+              ? 'waits for our review'
+              : isCurrent(document)
+                ? `${document.daysUntilExpiry} days left`
+                : 'expired';
+        return [`${documentName(type)} of ${vehicle.licensePlate} (${state})`];
+      }),
+    );
+  if (!perVehicle.length) return null;
+  return perVehicle.reduce((least, item) =>
+    item.length < least.length ? item : least,
+  );
+}
+
+function beforeTheLift(driver: Driver, now: number): string | null {
+  if (!driver.isActive) return 'Activate the account first.';
+  const documents = documentsInTheWay(driver, now);
+  if (!documents) return 'The driver has no active vehicle.';
+  return documents.length
+    ? `We cannot lift the block yet: ${documents.join(', ')}. One active vehicle needs both documents valid and not about to expire.`
+    : null;
+}
 
 /**
  * "Activate" makes a driver eligible again but leaves the document block, so `isEligible` alone does not tell us
@@ -158,38 +211,21 @@ export type RideBlock = {
 export function rideBlock(
   driver: Driver,
   compliance?: DriverComplianceSummary,
+  now = Date.now(),
 ): RideBlock | null {
   if (driver.approvalStatus !== 'approved') return null;
-  if (compliance?.isDeactivatedForCompliance) {
-    const isValid = (status: string) =>
-      status === 'valid' || status === 'expiring_soon';
-    const active = new Set(
-      driver.vehicles.filter((item) => item.isActive).map((item) => item.id),
-    );
-    const hasValidVehicle = compliance.vehicles.some(
-      (item) =>
-        active.has(item.vehicleId) &&
-        isValid(item.cofStatus) &&
-        isValid(item.insuranceStatus),
-    );
+  if (compliance?.isDeactivatedForCompliance)
     return {
       kind: 'documents',
       // The saved reason of a deactivated account is about the deactivation. Lifting the block would erase it.
-      reason:
-        (driver.isActive && driver.ineligibilityReason) ||
-        'Vehicle documents had expired',
-      first: !driver.isActive
-        ? 'Activate the account first.'
-        : hasValidVehicle
-          ? null
-          : 'An active vehicle of the driver needs a valid Certificate of Fitness and a valid insurance first.',
+      savedReason: (driver.isActive && driver.ineligibilityReason) || null,
+      first: beforeTheLift(driver, now),
     };
-  }
   // A deactivated account shows its reason itself.
   return driver.isActive && driver.isEligible === false
     ? {
         kind: 'other',
-        reason: driver.ineligibilityReason || 'No reason saved',
+        savedReason: driver.ineligibilityReason || null,
         first: null,
       }
     : null;
@@ -527,6 +563,26 @@ const FAILED_CHECKS: Record<
   },
 };
 
+type LoadState = { isError: boolean; data?: unknown };
+
+/** Older data of the document block would offer or hide its action wrongly, so there a failed reload counts too. */
+export function failedChecks({
+  policy,
+  settings,
+  requests,
+  compliance,
+}: Record<
+  'policy' | 'settings' | 'requests' | 'compliance',
+  LoadState
+>): FailedCheck[] {
+  const neverLoaded = (query: LoadState) => query.isError && !query.data;
+  const failed: FailedCheck[] = [];
+  if (neverLoaded(policy) || neverLoaded(settings)) failed.push('devices');
+  if (neverLoaded(requests)) failed.push('requests');
+  if (compliance.isError) failed.push('documents');
+  return failed;
+}
+
 export type DriverChecks = {
   policy?: DriverAppVersionPolicy;
   settings?: AdminDriverAppSettings;
@@ -623,13 +679,19 @@ export function driverProblems(
       ...toAccess,
     });
 
-  const block = rideBlock(driver, checks.compliance);
+  const block = rideBlock(driver, checks.compliance, now);
   if (block)
     add({
       key: 'ride-block',
       tone: 'error',
       title: 'Not eligible for rides',
-      body: `Saved reason: ${block.reason}. ${
+      body: `${
+        block.savedReason
+          ? `Saved reason: ${block.savedReason}.`
+          : block.kind === 'documents'
+            ? 'Our daily check found expired vehicle documents.'
+            : 'No reason is saved.'
+      } ${
         block.kind === 'other'
           ? 'A super admin can activate the driver when the licence and the vehicle documents are valid.'
           : (block.first ??

@@ -38,12 +38,12 @@ import {
   driverProblems,
   driverRights,
   driverTabFrom,
+  failedChecks,
   keepSavedDriver,
   problemCount,
   rideBlock,
   withDriverTab,
   type DriverTab,
-  type FailedCheck,
 } from './driver-detail/driver-detail-model';
 import {
   useDriverAppSettings,
@@ -209,13 +209,7 @@ function DriverDetail({ driver }: { driver: Driver }) {
     rights.manage && driver.approvalStatus === 'approved',
   );
   const block = rideBlock(driver, compliance.data);
-  const requestsFailed = requests.isError && !requests.data;
-  const complianceFailed = compliance.isError && !compliance.data;
-  const failed: FailedCheck[] = [];
-  if ((policy.isError && !policy.data) || (settings.isError && !settings.data))
-    failed.push('devices');
-  if (requestsFailed) failed.push('requests');
-  if (complianceFailed) failed.push('documents');
+  const failed = failedChecks({ policy, settings, requests, compliance });
 
   const isPending = driver.approvalStatus === 'pending_approval';
   const isRejected = driver.approvalStatus === 'rejected';
@@ -470,7 +464,9 @@ function DriverDetail({ driver }: { driver: Driver }) {
               rights={rights}
               vehicleRequest={vehicleRequest}
               onRetryRequests={
-                requestsFailed ? () => void requests.refetch() : undefined
+                failed.includes('requests')
+                  ? () => void requests.refetch()
+                  : undefined
               }
               onDone={setToast}
             />
@@ -488,7 +484,9 @@ function DriverDetail({ driver }: { driver: Driver }) {
               rights={rights}
               rideBlock={block}
               onRetryCompliance={
-                complianceFailed ? () => void compliance.refetch() : undefined
+                failed.includes('documents')
+                  ? () => void compliance.refetch()
+                  : undefined
               }
               onDone={setToast}
             />

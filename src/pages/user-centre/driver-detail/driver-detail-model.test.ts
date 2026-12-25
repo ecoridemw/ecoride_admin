@@ -20,6 +20,7 @@ import {
   driverRights,
   driverTabFrom,
   emailState,
+  failedChecks,
   keepSavedDriver,
   listStatus,
   phoneState,
@@ -426,90 +427,184 @@ describe('vehicle documents', () => {
 });
 
 describe('driver who is not eligible', () => {
-  const summary = (
-    status: 'valid' | 'expired',
-    isDeactivatedForCompliance = true,
-  ) =>
+  const summary = (isDeactivatedForCompliance = true) =>
     ({
       isDeactivatedForCompliance,
-      vehicles: driver().vehicles.map((vehicle) => ({
-        vehicleId: vehicle.id,
-        cofStatus: status,
-        insuranceStatus: 'valid',
-      })),
+      vehicles: [],
     }) as unknown as DriverComplianceSummary;
-  const blocked = driver({
-    isEligible: false,
-    ineligibilityReason: 'Vehicle compliance documents have expired',
+  const paper = (
+    documentType: 'cof' | 'insurance',
+    status: string,
+    daysUntilExpiry: number,
+  ) => {
+    const expiry = new Date(NOW + daysUntilExpiry * 86_400_000).toISOString();
+    return {
+      id: documentType,
+      documentType,
+      status,
+      daysUntilExpiry,
+      cofExpiryDate: expiry,
+      insuranceExpiryDate: expiry,
+    } as unknown as VehicleDocument;
+  };
+  const vehicle = (documents: VehicleDocument[], patch = {}) => ({
+    ...driver().vehicles[0],
+    documents,
+    ...patch,
   });
+  const valid = [paper('cof', 'valid', 340), paper('insurance', 'valid', 150)];
+  const blocked = (
+    vehicles: Driver['vehicles'] = [vehicle(valid)],
+    patch: Partial<Driver> = {},
+  ) =>
+    driver({
+      isEligible: false,
+      ineligibilityReason: 'Vehicle compliance documents have expired',
+      vehicles,
+      ...patch,
+    });
+  const first = (vehicles: Driver['vehicles']) =>
+    rideBlock(blocked(vehicles), summary(), NOW)?.first;
 
   it('is never called unrestricted or free of problems', () => {
-    const block = rideBlock(blocked, summary('valid'));
-    expect(accessState(blocked, NOW, block).pills).toEqual([
+    const block = rideBlock(blocked(), summary(), NOW);
+    expect(accessState(blocked(), NOW, block).pills).toEqual([
       { label: 'Not eligible', tone: 'danger' },
     ]);
-    const [problem] = driverProblems(
-      blocked,
-      { compliance: summary('valid') },
-      NOW,
-    );
+    const [problem] = driverProblems(blocked(), { compliance: summary() }, NOW);
     expect(problem).toMatchObject({
       tone: 'error',
       title: 'Not eligible for rides',
       tab: 'access',
     });
-    expect(problem.body).toContain('Vehicle compliance documents have expired');
+    expect(problem.body).toContain(
+      'Saved reason: Vehicle compliance documents have expired.',
+    );
   });
 
-  it('can be freed from a document block only with valid documents', () => {
-    expect(rideBlock(blocked, summary('valid'))).toMatchObject({
-      kind: 'documents',
-      first: null,
+  it('can be freed when our server has both documents saved as valid', () => {
+    expect(first([vehicle(valid)])).toBeNull();
+  });
+
+  it('stays closed for a document that expires soon, and names it', () => {
+    // Our server compares the saved status, so a date in the future is not enough.
+    expect(
+      first([vehicle([valid[0], paper('insurance', 'expiring_soon', 20)])]),
+    ).toContain('Insurance of EX 0000 (20 days left)');
+  });
+
+  it('names each document in the way, on the vehicle that needs the least', () => {
+    const worse = vehicle([], { id: 'vehicle-2', licensePlate: 'EX 0002' });
+    const text = first([
+      worse,
+      vehicle([valid[0], paper('insurance', 'pending_review', 300)]),
+    ]);
+    expect(text).toContain('Insurance of EX 0000 (waits for our review)');
+    expect(text).not.toContain('EX 0002');
+    expect(first([worse])).toContain(
+      'Certificate of Fitness of EX 0002 (missing), Insurance of EX 0002 (missing)',
+    );
+    expect(
+      first([vehicle([valid[0], paper('insurance', 'valid', -1)])]),
+    ).toContain('(expired)');
+    expect(
+      first([
+        vehicle([
+          valid[0],
+          {
+            ...paper('insurance', 'pending_review', 300),
+            rejectionReason: 'Cut off',
+          },
+        ]),
+      ]),
+    ).toContain('(rejected)');
+  });
+
+  it('does not count an inactive vehicle', () => {
+    expect(first([vehicle(valid, { isActive: false })])).toContain(
+      'no active vehicle',
+    );
+  });
+
+  it('does not call our own text a saved reason', () => {
+    // "Activate" makes the driver eligible and clears the reason, but leaves the document block.
+    const activated = blocked(undefined, {
+      isEligible: true,
+      ineligibilityReason: undefined,
     });
-    expect(rideBlock(blocked, summary('expired'))).toMatchObject({
+    expect(rideBlock(activated, summary(), NOW)).toMatchObject({
       kind: 'documents',
-      first: expect.stringContaining('valid insurance first'),
+      savedReason: null,
     });
+    const body = driverProblems(activated, { compliance: summary() }, NOW)[0]
+      .body;
+    expect(body).not.toContain('Saved reason');
+    expect(body).toContain('expired vehicle documents');
+    const other = blocked(undefined, { ineligibilityReason: undefined });
+    expect(driverProblems(other, {}, NOW)[0].body).toContain(
+      'No reason is saved.',
+    );
   });
 
   it('keeps the reason of a deactivated account out of the document block', () => {
-    const deactivated = driver({
+    const deactivated = blocked(undefined, {
       isActive: false,
-      isEligible: false,
       ineligibilityReason: 'Asked us to close the account',
     });
-    expect(rideBlock(deactivated, summary('valid'))).toEqual({
+    expect(rideBlock(deactivated, summary(), NOW)).toEqual({
       kind: 'documents',
-      reason: 'Vehicle documents had expired',
+      savedReason: null,
       first: 'Activate the account first.',
     });
   });
 
-  it('stays blocked when Activate set the driver eligible but left the document block', () => {
-    const activated = driver({ isEligible: true });
-    expect(rideBlock(activated, summary('valid'))?.kind).toBe('documents');
-    expect(rideBlock(activated, summary('valid', false))).toBeNull();
-  });
-
   it('gets Activate for any other reason, also when the summary is not there', () => {
-    const licence = driver({
-      isEligible: false,
+    const licence = blocked(undefined, {
       ineligibilityReason: "Driver's license has expired",
     });
-    expect(rideBlock(licence, summary('valid', false))?.kind).toBe('other');
-    expect(rideBlock(licence)?.kind).toBe('other');
+    expect(rideBlock(licence, summary(false), NOW)?.kind).toBe('other');
+    expect(rideBlock(licence, undefined, NOW)?.kind).toBe('other');
   });
 
   it('is a matter for approved drivers only', () => {
     expect(
-      rideBlock(
-        driver({ approvalStatus: 'pending_approval', isEligible: false }),
-      ),
+      rideBlock(blocked(undefined, { approvalStatus: 'pending_approval' })),
+    ).toBeNull();
+    expect(
+      rideBlock(driver({ isEligible: true }), summary(false), NOW),
     ).toBeNull();
   });
 });
 
 describe('failed checks', () => {
+  const fine = { isError: false, data: {} };
+  const checks = {
+    policy: fine,
+    settings: fine,
+    requests: fine,
+    compliance: fine,
+  };
+
+  it('reports a failed reload of the document block, also with older data on the page', () => {
+    expect(failedChecks(checks)).toEqual([]);
+    expect(
+      failedChecks({ ...checks, compliance: { isError: true, data: {} } }),
+    ).toEqual(['documents']);
+    expect(failedChecks({ ...checks, compliance: { isError: true } })).toEqual([
+      'documents',
+    ]);
+  });
+
+  it('reports the other checks when they never loaded', () => {
+    expect(
+      failedChecks({
+        ...checks,
+        settings: { isError: true },
+        requests: { isError: true },
+      }),
+    ).toEqual(['devices', 'requests']);
+  });
+
   it('names a failed load of the vehicle requests in the Vehicles tab', () => {
     const problems = driverProblems(driver(), { failed: ['requests'] }, NOW);
     expect(problems).toHaveLength(1);

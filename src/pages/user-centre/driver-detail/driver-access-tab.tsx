@@ -279,7 +279,10 @@ export function DriverAccessTab({
     controls.splice(1, 0, {
       name: 'Eligibility',
       pill: <StatusPill tone="danger">Not eligible</StatusPill>,
-      note: <Note reason={rideBlock.reason} />,
+      note:
+        isDocuments && !rideBlock.savedReason ? null : (
+          <Note reason={rideBlock.savedReason} />
+        ),
       effect: isDocuments
         ? 'Our daily check blocks the driver when vehicle documents expire. Without the block the driver can go online again.'
         : 'The driver cannot go online. Activate works when the licence and the vehicle documents are valid.',
