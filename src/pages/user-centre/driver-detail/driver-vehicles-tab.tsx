@@ -105,6 +105,7 @@ export function DriverVehiclesTab({
               vehicle={vehicle}
               primaryDriverId={primaryDriverId}
               profileDriverId={driver.id}
+              driverName={driver.fullName}
               rights={rights}
               onDone={onDone}
             />

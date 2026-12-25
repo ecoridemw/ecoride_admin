@@ -63,6 +63,7 @@ import {
 import { DriverStatsTab } from './driver-detail/driver-stats-tab';
 import { DriverVehiclesTab } from './driver-detail/driver-vehicles-tab';
 import { RejectDriverPanel } from './driver-detail/reject-driver-panel';
+import { useLateRefusal } from './driver-detail/use-late-refusal';
 
 /** Previous and next driver of the list we came from; the open tab stays. */
 function DriverPager({ driverId }: { driverId: string }) {
@@ -232,20 +233,7 @@ function DriverDetail({ driver }: { driver: Driver }) {
     ])
       void queryClient.invalidateQueries({ queryKey });
   };
-  // The answer can come after we moved on to the next driver: a refusal must still reach us.
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  const reportRefusal = (what: string, error: unknown, fallback: string) => {
-    if (!isOpen.current)
-      void dialog.alert(
-        `${what} ${driver.fullName}: ${getUserFacingError(error, fallback)}`,
-      );
-  };
+  const reportRefusal = useLateRefusal(driver.fullName);
   const approve = useMutation({
     mutationFn: () => approveDriver(driver.id),
     onSuccess: (saved) => {
@@ -253,7 +241,10 @@ function DriverDetail({ driver }: { driver: Driver }) {
       setToast('Driver approved.');
     },
     onError: (error) =>
-      reportRefusal('We could not approve', error, APPROVE_FAILED),
+      reportRefusal(
+        'We could not approve',
+        getUserFacingError(error, APPROVE_FAILED),
+      ),
     // A refusal can mean that the phone or the fee changed since we loaded the page.
     onSettled: refreshRegistration,
   });
@@ -269,8 +260,7 @@ function DriverDetail({ driver }: { driver: Driver }) {
     onError: (error) =>
       reportRefusal(
         'We could not reverse the rejection of',
-        error,
-        REVERSE_FAILED,
+        getUserFacingError(error, REVERSE_FAILED),
       ),
   });
 

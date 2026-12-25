@@ -37,6 +37,7 @@ import {
   useDriverCurrentRides,
 } from './driver-detail-queries';
 import { RED_OUTLINE_BUTTON, TABLE_CELL } from './driver-detail-ui';
+import { useLateRefusal } from './use-late-refusal';
 
 type AccessControl = {
   name: string;
@@ -80,6 +81,13 @@ function Note({
     </span>
   );
 }
+
+const OFFLINE_FAILED =
+  'Could not send the driver offline. Check whether they have an active ride and try again.';
+const ACTIVATE_FAILED =
+  'The account could not be activated. Check the licence and the vehicle documents, then try again.';
+const LIFT_FAILED =
+  'The document block could not be lifted. Check the vehicle documents, then try again.';
 
 export function DriverAccessTab({
   driver,
@@ -127,12 +135,14 @@ export function DriverAccessTab({
     ])
       void queryClient.invalidateQueries({ queryKey });
   };
+  const reportRefusal = useLateRefusal(driver.fullName);
   const sendOffline = useMutation({
     mutationFn: () => sendDriverOffline(driver.id),
     onSuccess: () => {
       refresh();
       onDone('Driver sent Offline.');
     },
+    onError: () => reportRefusal('Send Offline failed for', OFFLINE_FAILED),
   });
   const activate = useMutation({
     mutationFn: () => activateDriver(driver.id),
@@ -144,11 +154,21 @@ export function DriverAccessTab({
           : 'Account activated. The driver must sign in again.',
       );
     },
+    onError: (error) =>
+      reportRefusal(
+        'We could not activate',
+        getUserFacingError(error, ACTIVATE_FAILED),
+      ),
   });
   const liftDocumentBlock = useMutation({
     mutationFn: () => reactivateDriverForCompliance(driver.id, {}),
     onSuccess: () =>
       onDone('Document block lifted. We sent the driver a notification.'),
+    onError: (error) =>
+      reportRefusal(
+        'We could not lift the document block of',
+        getUserFacingError(error, LIFT_FAILED),
+      ),
     // A refusal can mean that somebody else lifted the block already.
     onSettled: refresh,
   });
@@ -350,10 +370,7 @@ export function DriverAccessTab({
         subtitle="What limits the driver now, why, since when, and until when."
       />
       {sendOffline.isError ? (
-        <InlineNotice tone="error">
-          Could not send the driver offline. Check whether they have an active
-          ride and try again.
-        </InlineNotice>
+        <InlineNotice tone="error">{OFFLINE_FAILED}</InlineNotice>
       ) : null}
       {onRetryCompliance ? (
         <InlineNotice
@@ -365,18 +382,12 @@ export function DriverAccessTab({
       ) : null}
       {liftDocumentBlock.isError ? (
         <InlineNotice tone="error">
-          {getUserFacingError(
-            liftDocumentBlock.error,
-            'The document block could not be lifted. Check the vehicle documents, then try again.',
-          )}
+          {getUserFacingError(liftDocumentBlock.error, LIFT_FAILED)}
         </InlineNotice>
       ) : null}
       {activate.isError ? (
         <InlineNotice tone="error">
-          {getUserFacingError(
-            activate.error,
-            'The account could not be activated. Check the licence and the vehicle documents, then try again.',
-          )}
+          {getUserFacingError(activate.error, ACTIVATE_FAILED)}
         </InlineNotice>
       ) : null}
       <ResponsiveDataSurface

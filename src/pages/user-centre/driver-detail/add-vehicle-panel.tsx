@@ -644,6 +644,7 @@ export function AddVehiclePanel({
     <AdminSidePanel
       labelledBy={panelTitleId + '-3'}
       onClose={handleClose}
+      closeDisabled={mutation.isPending}
       size="lg"
     >
       <div
@@ -1079,6 +1080,7 @@ export function AddVehiclePanel({
             <button
               type="button"
               onClick={handleClose}
+              disabled={mutation.isPending}
               className="btn-secondary"
             >
               Cancel

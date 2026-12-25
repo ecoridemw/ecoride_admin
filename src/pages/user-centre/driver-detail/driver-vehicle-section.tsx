@@ -44,6 +44,7 @@ import {
   type DriverRights,
 } from './driver-detail-model';
 import { Pill, RED_OUTLINE_BUTTON, TABLE_CELL } from './driver-detail-ui';
+import { useLateRefusal } from './use-late-refusal';
 
 const DOCUMENT_TYPES = ['cof', 'insurance'] as const;
 
@@ -79,16 +80,22 @@ function documentRow(vehicle: Vehicle, type: (typeof DOCUMENT_TYPES)[number]) {
 }
 type DocumentRow = ReturnType<typeof documentRow>;
 
+const STATUS_FAILED = 'Vehicle status could not be updated. Please try again.';
+const REVIEW_FAILED =
+  'The document review could not be saved. Please try again.';
+
 export function DriverVehicleSection({
   vehicle,
   primaryDriverId,
   profileDriverId,
+  driverName,
   rights,
   onDone,
 }: {
   vehicle: Vehicle;
   primaryDriverId: string;
   profileDriverId: string;
+  driverName: string;
   rights: DriverRights;
   onDone: (message: string) => void;
 }) {
@@ -121,6 +128,7 @@ export function DriverVehicleSection({
     ]);
   };
 
+  const reportRefusal = useLateRefusal(driverName);
   const statusMutation = useMutation({
     mutationFn: async (active: boolean) => {
       if (active) await activateVehicle(vehicle.id);
@@ -131,6 +139,11 @@ export function DriverVehicleSection({
       onDone(active ? 'Vehicle reactivated.' : 'Vehicle deactivated.');
       await refreshVehicle();
     },
+    onError: (error, active) =>
+      reportRefusal(
+        `We could not ${active ? 'reactivate' : 'deactivate'} vehicle ${vehicle.licensePlate} of`,
+        vehicleActionError(error, STATUS_FAILED),
+      ),
   });
   const changeStatus = async () => {
     const active = !vehicle.isActive;
@@ -161,6 +174,11 @@ export function DriverVehicleSection({
       onDone(variables.approved ? 'Document approved.' : 'Document rejected.');
       await refreshVehicle();
     },
+    onError: (error) =>
+      reportRefusal(
+        `We could not save the document review for vehicle ${vehicle.licensePlate} of`,
+        vehicleActionError(error, REVIEW_FAILED),
+      ),
   });
   const approve = async (document: VehicleDocument) => {
     if (
@@ -341,10 +359,7 @@ export function DriverVehicleSection({
             tone="error"
             className="mt-2"
           >
-            {vehicleActionError(
-              statusMutation.error,
-              'Vehicle status could not be updated. Please try again.',
-            )}
+            {vehicleActionError(statusMutation.error, STATUS_FAILED)}
           </InlineNotice>
         ) : null}
         {vehicle.complianceStatus === 'documents_expired' ? (
@@ -489,10 +504,7 @@ export function DriverVehicleSection({
             tone="error"
             className="mt-2"
           >
-            {vehicleActionError(
-              review.error,
-              'The document review could not be saved. Please try again.',
-            )}
+            {vehicleActionError(review.error, REVIEW_FAILED)}
           </InlineNotice>
         ) : null}
         {dialogView ? (

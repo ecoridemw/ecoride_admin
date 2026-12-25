@@ -32,7 +32,10 @@ import { dateOnly, refundText, type DriverRights } from './driver-detail-model';
 import { SectionTitle, TABLE_CELL } from './driver-detail-ui';
 import { DocumentPreview } from './document-preview';
 import { EditDriverPanel } from './edit-driver-panel';
+import { useLateRefusal } from './use-late-refusal';
 
+const REPORT_FAILED = 'The PDF could not be downloaded. Try again.';
+const ENROLMENT_FAILED = 'Corporate enrolment could not be changed. Try again.';
 const LICENCE_WARNING_MS = 30 * 24 * 60 * 60 * 1000;
 
 function kycTone(status: string) {
@@ -90,8 +93,14 @@ export function DriverInfoTab({
     setShowLicence(false);
   }, [driver.licenseUrl]);
 
+  const reportRefusal = useLateRefusal(driver.fullName);
   const report = useMutation({
     mutationFn: () => downloadDriverReportPdf(driver.id, driver.fullName),
+    onError: (error) =>
+      reportRefusal(
+        'We could not download the PDF of',
+        getUserFacingError(error, REPORT_FAILED),
+      ),
   });
   const enrolment = useMutation({
     mutationFn: (isCorporateDriver: boolean) =>
@@ -110,6 +119,11 @@ export function DriverInfoTab({
           : 'Corporate enrolment disabled. The driver has been removed from corporate ride eligibility.',
       );
     },
+    onError: (error) =>
+      reportRefusal(
+        'We could not change the corporate enrolment of',
+        getUserFacingError(error, ENROLMENT_FAILED),
+      ),
   });
   const changeEnrolment = async () => {
     const enable = !driver.isCorporateDriver;
@@ -167,18 +181,12 @@ export function DriverInfoTab({
       />
       {report.isError ? (
         <InlineNotice tone="error">
-          {getUserFacingError(
-            report.error,
-            'The PDF could not be downloaded. Try again.',
-          )}
+          {getUserFacingError(report.error, REPORT_FAILED)}
         </InlineNotice>
       ) : null}
       {enrolment.isError ? (
         <InlineNotice tone="error">
-          {getUserFacingError(
-            enrolment.error,
-            'Corporate enrolment could not be changed. Try again.',
-          )}
+          {getUserFacingError(enrolment.error, ENROLMENT_FAILED)}
         </InlineNotice>
       ) : null}
 
