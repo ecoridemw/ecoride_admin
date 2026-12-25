@@ -11,6 +11,7 @@ export function DeactivateDriverDialog({
   driverId,
   driverName,
   blockedReason,
+  checkRide,
   onClose,
   onSuccess,
 }: {
@@ -18,6 +19,8 @@ export function DeactivateDriverDialog({
   driverName: string;
   /** Set while the driver has a ride, or while we do not know. Our server does not check this yet. */
   blockedReason: string | null;
+  /** Asks again whether the driver has a ride: the reason that blocks us, or null when we can go on. */
+  checkRide: () => Promise<string | null>;
   onClose: () => void;
   onSuccess: (message: string) => void;
 }) {
@@ -27,8 +30,14 @@ export function DeactivateDriverDialog({
   const [reason, setReason] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const mutation = useMutation({
-    mutationFn: () => deactivateDriver(driverId, reason.trim()),
-    onSuccess: () => {
+    mutationFn: async () => {
+      // A ride can have started since the panel opened. The panel then shows the reason that blocks us.
+      if (await checkRide()) return false;
+      await deactivateDriver(driverId, reason.trim());
+      return true;
+    },
+    onSuccess: (isDeactivated) => {
+      if (!isDeactivated) return;
       for (const queryKey of [['driver', driverId], ['drivers'], ['stats']])
         void queryClient.invalidateQueries({ queryKey });
       onSuccess('Account deactivated.');

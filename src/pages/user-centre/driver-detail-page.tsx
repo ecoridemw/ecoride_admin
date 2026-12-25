@@ -28,7 +28,7 @@ import {
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { useAuth } from '../../context/auth-context';
 import type { Driver } from '../../types';
-import { adminQueryKeys } from '../../utils/admin-query';
+import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { DriverAccessTab } from './driver-detail/driver-access-tab';
 import {
   DRIVER_TABS,
@@ -38,13 +38,17 @@ import {
   driverProblems,
   driverRights,
   driverTabFrom,
+  keepSavedDriver,
   problemCount,
+  rideBlock,
   withDriverTab,
   type DriverTab,
+  type FailedCheck,
 } from './driver-detail/driver-detail-model';
 import {
   useDriverAppSettings,
   useDriverAppVersionPolicy,
+  useDriverCompliance,
 } from './driver-detail/driver-detail-queries';
 import { RED_OUTLINE_BUTTON } from './driver-detail/driver-detail-ui';
 import { DriverDevicesTab } from './driver-detail/driver-devices-tab';
@@ -146,6 +150,9 @@ function DriverPicture({ driver }: { driver: Driver }) {
   );
 }
 
+const APPROVE_FAILED = 'The driver could not be approved. Try again.';
+const REVERSE_FAILED = 'The rejection could not be reversed. Try again.';
+
 function DriverDetail({ driver }: { driver: Driver }) {
   const dialog = useAdminDialog();
   const { user } = useAuth();
@@ -197,14 +204,27 @@ function DriverDetail({ driver }: { driver: Driver }) {
     (request) => request.driverId === driver.id && request.status === 'pending',
   );
 
+  const compliance = useDriverCompliance(
+    driver.id,
+    rights.manage && driver.approvalStatus === 'approved',
+  );
+  const block = rideBlock(driver, compliance.data);
+  const requestsFailed = requests.isError && !requests.data;
+  const complianceFailed = compliance.isError && !compliance.data;
+  const failed: FailedCheck[] = [];
+  if ((policy.isError && !policy.data) || (settings.isError && !settings.data))
+    failed.push('devices');
+  if (requestsFailed) failed.push('requests');
+  if (complianceFailed) failed.push('documents');
+
   const isPending = driver.approvalStatus === 'pending_approval';
   const isRejected = driver.approvalStatus === 'rejected';
   const conditions = isPending ? approvalConditions(driver) : [];
   const problems = driverProblems(driver, {
     policy: policy.data,
     settings: settings.data?.driverId === driver.id ? settings.data : undefined,
-    failed:
-      (policy.isError && !policy.data) || (settings.isError && !settings.data),
+    compliance: compliance.data,
+    failed,
     hasVehicleRequest: Boolean(vehicleRequest),
   });
 
@@ -218,20 +238,46 @@ function DriverDetail({ driver }: { driver: Driver }) {
     ])
       void queryClient.invalidateQueries({ queryKey });
   };
+  // The answer can come after we moved on to the next driver: a refusal must still reach us.
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+  const reportRefusal = (what: string, error: unknown, fallback: string) => {
+    if (!isOpen.current)
+      void dialog.alert(
+        `${what} ${driver.fullName}: ${getUserFacingError(error, fallback)}`,
+      );
+  };
   const approve = useMutation({
     mutationFn: () => approveDriver(driver.id),
-    onSuccess: () => setToast('Driver approved.'),
+    onSuccess: (saved) => {
+      keepSavedDriver(queryClient, saved);
+      setToast('Driver approved.');
+    },
+    onError: (error) =>
+      reportRefusal('We could not approve', error, APPROVE_FAILED),
     // A refusal can mean that the phone or the fee changed since we loaded the page.
     onSettled: refreshRegistration,
   });
   const reverse = useMutation({
     mutationFn: () => reverseDriverRejection(driver.id),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      keepSavedDriver(queryClient, saved);
       refreshRegistration();
       setToast(
         'Driver is pending review again. Registration fee and ledger records were preserved.',
       );
     },
+    onError: (error) =>
+      reportRefusal(
+        'We could not reverse the rejection of',
+        error,
+        REVERSE_FAILED,
+      ),
   });
 
   const vehicle = driver.vehicles[0];
@@ -330,18 +376,15 @@ function DriverDetail({ driver }: { driver: Driver }) {
           className="mb-4"
         >
           {approve.isError
-            ? getUserFacingError(
-                approve.error,
-                'The driver could not be approved. Try again.',
-              )
-            : getUserFacingError(
-                reverse.error,
-                'The rejection could not be reversed. Try again.',
-              )}
+            ? getUserFacingError(approve.error, APPROVE_FAILED)
+            : getUserFacingError(reverse.error, REVERSE_FAILED)}
         </InlineNotice>
       ) : null}
 
-      <DriverStateRow driver={driver} />
+      <DriverStateRow
+        driver={driver}
+        block={block}
+      />
 
       <div
         className={
@@ -366,7 +409,13 @@ function DriverDetail({ driver }: { driver: Driver }) {
           <OpenProblems
             problems={problems}
             activeTab={activeTab}
-            checking={policy.isPending || settings.isPending}
+            checking={
+              policy.isPending ||
+              settings.isPending ||
+              // Both are switched off for some admins and then stay pending.
+              requests.isLoading ||
+              compliance.isLoading
+            }
             onOpenTab={openTab}
           />
         </section>
@@ -420,6 +469,9 @@ function DriverDetail({ driver }: { driver: Driver }) {
               driver={driver}
               rights={rights}
               vehicleRequest={vehicleRequest}
+              onRetryRequests={
+                requestsFailed ? () => void requests.refetch() : undefined
+              }
               onDone={setToast}
             />
           ) : null}
@@ -434,6 +486,10 @@ function DriverDetail({ driver }: { driver: Driver }) {
             <DriverAccessTab
               driver={driver}
               rights={rights}
+              rideBlock={block}
+              onRetryCompliance={
+                complianceFailed ? () => void compliance.refetch() : undefined
+              }
               onDone={setToast}
             />
           ) : null}
@@ -468,6 +524,12 @@ export default function DriverDetailPage() {
     queryKey: ['driver', id],
     queryFn: () => getDriver(id),
     enabled: Boolean(id),
+    // The phone, the fee and the documents change without a live event, and they decide what we can do here.
+    refetchOnMount: 'always',
+    refetchInterval: ({ state }) =>
+      state.data?.approvalStatus === 'pending_approval'
+        ? adminPollingTiers.standard
+        : false,
   });
   const isMissing =
     axios.isAxiosError(query.error) && query.error.response?.status === 404;
@@ -475,6 +537,15 @@ export default function DriverDetailPage() {
   return (
     <div className="mx-auto">
       <DriverPager driverId={id} />
+      {query.data && query.isError ? (
+        <InlineNotice
+          tone="warning"
+          className="mb-4"
+          action={{ label: 'Try again', onClick: () => void query.refetch() }}
+        >
+          We could not refresh this driver. The page can show an older state.
+        </InlineNotice>
+      ) : null}
       {query.data ? (
         <DriverDetail
           key={query.data.id}

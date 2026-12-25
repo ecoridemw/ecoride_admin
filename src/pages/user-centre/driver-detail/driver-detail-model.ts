@@ -1,12 +1,15 @@
+import type { QueryClient } from '@tanstack/react-query';
 import type {
   AdminDriverAppSettings,
   AdminDriverAppSettingsDevice,
   AdminLiveRide,
+  BatchApprovalFailure,
 } from '../../../api';
 import type { StatusPillTone } from '../../../components';
 import type {
   Driver,
   DriverAppVersionPolicy,
+  DriverComplianceSummary,
   User,
   Vehicle,
   VehicleDocument,
@@ -139,10 +142,64 @@ export function listStatus(
   return driver.isActive ? driver.status : 'inactive';
 }
 
+/** Why our server refuses an approved driver who wants to go online, apart from the limits an admin sets. */
+export type RideBlock = {
+  /** `documents`: our daily check found expired vehicle documents. Only its own address lifts that block. */
+  kind: 'documents' | 'other';
+  reason: string;
+  /** What has to happen before we lift the block, or null when we can do it now. */
+  first: string | null;
+};
+
+/**
+ * "Activate" makes a driver eligible again but leaves the document block, so `isEligible` alone does not tell us
+ * that a driver can go online. The compliance summary holds the block.
+ */
+export function rideBlock(
+  driver: Driver,
+  compliance?: DriverComplianceSummary,
+): RideBlock | null {
+  if (driver.approvalStatus !== 'approved') return null;
+  if (compliance?.isDeactivatedForCompliance) {
+    const isValid = (status: string) =>
+      status === 'valid' || status === 'expiring_soon';
+    const active = new Set(
+      driver.vehicles.filter((item) => item.isActive).map((item) => item.id),
+    );
+    const hasValidVehicle = compliance.vehicles.some(
+      (item) =>
+        active.has(item.vehicleId) &&
+        isValid(item.cofStatus) &&
+        isValid(item.insuranceStatus),
+    );
+    return {
+      kind: 'documents',
+      // The saved reason of a deactivated account is about the deactivation. Lifting the block would erase it.
+      reason:
+        (driver.isActive && driver.ineligibilityReason) ||
+        'Vehicle documents had expired',
+      first: !driver.isActive
+        ? 'Activate the account first.'
+        : hasValidVehicle
+          ? null
+          : 'An active vehicle of the driver needs a valid Certificate of Fitness and a valid insurance first.',
+    };
+  }
+  // A deactivated account shows its reason itself.
+  return driver.isActive && driver.isEligible === false
+    ? {
+        kind: 'other',
+        reason: driver.ineligibilityReason || 'No reason saved',
+        first: null,
+      }
+    : null;
+}
+
 /** What limits the driver now, hardest first. An empty list means nothing does. */
 export function accessState(
   driver: Driver,
   now = Date.now(),
+  block: RideBlock | null = null,
 ): { pills: StatePill[]; note: string | null } {
   const pills: StatePill[] = [];
   if (!driver.isActive)
@@ -157,6 +214,7 @@ export function accessState(
   if (suspended) pills.push({ label: 'Suspended', tone: 'danger' });
   if (driver.isAccessRestricted)
     pills.push({ label: 'Restricted', tone: 'danger' });
+  if (block) pills.push({ label: 'Not eligible', tone: 'danger' });
   const end = driver.signInBlock?.blockedUntil
     ? `Blocked until ${dateOnly(driver.signInBlock.blockedUntil)}`
     : suspended
@@ -259,6 +317,28 @@ export function approvalConditions(driver: Driver): ApprovalCondition[] {
 export const canApproveNow = (conditions: ApprovalCondition[]) =>
   conditions.every((condition) => condition.met !== false);
 
+/**
+ * Puts the driver our server saved on the page at once, so a failed reload cannot leave the old state there.
+ * A field that is missing in the answer keeps its value.
+ */
+export const keepSavedDriver = (queryClient: QueryClient, saved: Driver) =>
+  queryClient.setQueryData<Driver>(['driver', saved.id], (current) => ({
+    ...current,
+    ...saved,
+  }));
+
+/** The refusals of our server that have no `code` yet. */
+const OWN_REFUSAL = /^Driver (registration fee|is not pending approval)/;
+
+/** Why a batch left a driver out. Our server also sends the text of unexpected errors, which stays out of the page. */
+export const batchRefusal = ({
+  error,
+  code,
+}: Pick<BatchApprovalFailure, 'error' | 'code'>) =>
+  code || OWN_REFUSAL.test(error)
+    ? error
+    : 'Our server could not approve this driver. Open the driver and try again.';
+
 // Vehicle documents --------------------------------------------------------
 
 export function documentState(document?: VehicleDocument): StatePill {
@@ -269,13 +349,24 @@ export function documentState(document?: VehicleDocument): StatePill {
     (document.daysUntilExpiry != null && document.daysUntilExpiry < 0)
   )
     return { label: 'Expired', tone: 'danger' };
-  if (document.rejectionReason && !document.approvedAt)
-    return { label: 'Rejected', tone: 'danger' };
+  // Our server clears the reason on a new upload and on approval, but keeps the date of an earlier approval.
+  if (document.rejectionReason) return { label: 'Rejected', tone: 'danger' };
   if (document.status === 'pending_review')
     return { label: 'Pending Review', tone: 'info' };
   if (document.status === 'expiring_soon')
     return { label: 'Expiring Soon', tone: 'warning' };
   return { label: 'Valid', tone: 'success' };
+}
+
+export function documentReview(document: VehicleDocument): string {
+  if (document.rejectionReason) return `Rejected: ${document.rejectionReason}`;
+  if (document.status === 'pending_review')
+    return document.approvedAt
+      ? `Waits for our review. Earlier approval: ${dateOnly(document.approvedAt)}`
+      : 'Waits for our review';
+  return document.approvedAt
+    ? `Approved ${formatDate(document.approvedAt)}${document.approvedByName ? ` by ${document.approvedByName}` : ''}`
+    : '—';
 }
 
 export const documentName = (type: VehicleDocument['documentType']) =>
@@ -413,11 +504,35 @@ export type DriverProblem = {
   actionLabel?: string;
 };
 
+export type FailedCheck = 'devices' | 'requests' | 'documents';
+
+const FAILED_CHECKS: Record<
+  FailedCheck,
+  Pick<DriverProblem, 'title' | 'tab' | 'actionLabel'>
+> = {
+  devices: {
+    title: 'We could not check the app version and device settings',
+    tab: 'devices',
+    actionLabel: 'View devices',
+  },
+  requests: {
+    title: 'We could not check for vehicle requests',
+    tab: 'vehicles',
+    actionLabel: 'View vehicles',
+  },
+  documents: {
+    title: 'We could not check whether expired documents block the driver',
+    tab: 'access',
+    actionLabel: 'View access controls',
+  },
+};
+
 export type DriverChecks = {
   policy?: DriverAppVersionPolicy;
   settings?: AdminDriverAppSettings;
-  /** A check failed, so "No open problems" would be a guess. */
-  failed?: boolean;
+  compliance?: DriverComplianceSummary;
+  /** Checks that failed, so "No open problems" would be a guess. */
+  failed?: FailedCheck[];
   hasVehicleRequest?: boolean;
 };
 
@@ -445,7 +560,7 @@ function vehicleProblems(vehicle: Vehicle): DriverProblem[] {
         title: texts[label],
         body:
           label === 'Expired'
-            ? 'This vehicle is not eligible for rides.'
+            ? `This vehicle is not eligible for rides.${document?.rejectionReason ? ` We rejected the new document: ${document.rejectionReason}` : ''}`
             : label === 'Rejected'
               ? document?.rejectionReason
               : undefined,
@@ -505,6 +620,21 @@ export function driverProblems(
         ? `Access restricted until ${dateOnly(driver.accessRestriction.restrictedUntil)}`
         : 'Access restricted until we lift it',
       body: driver.restrictionReason,
+      ...toAccess,
+    });
+
+  const block = rideBlock(driver, checks.compliance);
+  if (block)
+    add({
+      key: 'ride-block',
+      tone: 'error',
+      title: 'Not eligible for rides',
+      body: `Saved reason: ${block.reason}. ${
+        block.kind === 'other'
+          ? 'A super admin can activate the driver when the licence and the vehicle documents are valid.'
+          : (block.first ??
+            'The documents are valid now. Next step: lift the block in Access.')
+      }`,
       ...toAccess,
     });
 
@@ -610,13 +740,11 @@ export function driverProblems(
       tab: 'money',
       actionLabel: 'View money',
     });
-  if (checks.failed)
+  for (const check of checks.failed ?? [])
     add({
-      key: 'unchecked',
+      key: `unchecked-${check}`,
       tone: 'warning',
-      title: 'We could not check the app version and device settings',
-      tab: 'devices',
-      actionLabel: 'View devices',
+      ...FAILED_CHECKS[check],
     });
 
   return problems.sort(

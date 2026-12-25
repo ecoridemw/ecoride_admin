@@ -97,6 +97,7 @@ import {
   canReviewVehicleShares,
 } from './vehicle-sharing-queue';
 import { DriverPanelTitle } from './driver-profile-name-link';
+import { batchRefusal } from './driver-detail/driver-detail-model';
 
 type AssignmentTab = 'drivers' | 'documents' | 'corporate' | 'vehicles';
 type TabType = AssignmentTab | 'sharing';
@@ -1033,11 +1034,11 @@ export default function PendingDriversPage() {
       // Our server says for each driver what is missing.
       setBatchError(
         result.failed
-          .map(({ driverId, error: reason }) => {
+          .map((failure) => {
             const name = data?.drivers.find(
-              (item) => item.id === driverId,
+              (item) => item.id === failure.driverId,
             )?.fullName;
-            return `${name ?? 'One driver'}: ${reason}`;
+            return `${name ?? 'One driver'}: ${batchRefusal(failure)}`;
           })
           .join('\n'),
       );

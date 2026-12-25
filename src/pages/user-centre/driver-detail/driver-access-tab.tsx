@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   activateDriver,
   getUserFacingError,
+  reactivateDriverForCompliance,
   sendDriverOffline,
 } from '../../../api';
 import {
@@ -29,6 +30,7 @@ import {
   deactivateBlock,
   inFuture,
   type DriverRights,
+  type RideBlock,
 } from './driver-detail-model';
 import {
   useDriverAppVersionPolicy,
@@ -47,6 +49,8 @@ type AccessControl = {
   disabled?: boolean;
   /** Why the button is closed, in place of a button that does not react. */
   blocked?: string | null;
+  /** Set when others than super admins can use the action. */
+  allowed?: boolean;
 };
 
 const period = (from?: string | null, until?: string | null) =>
@@ -80,10 +84,16 @@ function Note({
 export function DriverAccessTab({
   driver,
   rights,
+  rideBlock,
+  onRetryCompliance,
   onDone,
 }: {
   driver: Driver;
   rights: DriverRights;
+  /** Why the driver cannot go online, apart from the limits an admin sets. */
+  rideBlock: RideBlock | null;
+  /** Set when the check for a document block failed. */
+  onRetryCompliance?: () => void;
   onDone: (message: string) => void;
 }) {
   const dialog = useAdminDialog();
@@ -93,10 +103,17 @@ export function DriverAccessTab({
   >(null);
   const policy = useDriverAppVersionPolicy();
   const rides = useDriverCurrentRides(driver.id);
-  const rideBlock = deactivateBlock({
+  const deactivateBlocked = deactivateBlock({
     rides: rides.data?.rides,
     isError: rides.isError,
   });
+  const checkRide = async () => {
+    const answer = await rides.refetch();
+    return deactivateBlock({
+      rides: answer.data?.rides,
+      isError: answer.isError,
+    });
+  };
   const suspended = inFuture(driver.suspendedUntil);
   const restriction = driver.accessRestriction;
   const block = driver.signInBlock;
@@ -121,8 +138,19 @@ export function DriverAccessTab({
     mutationFn: () => activateDriver(driver.id),
     onSuccess: () => {
       refresh();
-      onDone('Account activated. The driver must sign in again.');
+      onDone(
+        driver.isActive
+          ? 'Driver activated.'
+          : 'Account activated. The driver must sign in again.',
+      );
     },
+  });
+  const liftDocumentBlock = useMutation({
+    mutationFn: () => reactivateDriverForCompliance(driver.id, {}),
+    onSuccess: () =>
+      onDone('Document block lifted. We sent the driver a notification.'),
+    // A refusal can mean that somebody else lifted the block already.
+    onSettled: refresh,
   });
 
   const controls: AccessControl[] = [
@@ -217,15 +245,9 @@ export function DriverAccessTab({
       ) : (
         <StatusPill tone="danger">Deactivated</StatusPill>
       ),
-      note:
-        !driver.isActive ||
-        (driver.approvalStatus === 'approved' &&
-          driver.isEligible === false) ? (
-          <Note
-            when={driver.isActive ? 'Not eligible for rides' : undefined}
-            reason={driver.ineligibilityReason}
-          />
-        ) : null,
+      note: driver.isActive ? null : (
+        <Note reason={driver.ineligibilityReason} />
+      ),
       effect: driver.isActive
         ? 'Signs the driver out of all our apps, including the Rider app, until we activate the account again.'
         : 'Lets the driver sign in again. Our server refuses it if the licence or a vehicle document has expired.',
@@ -236,10 +258,11 @@ export function DriverAccessTab({
           : 'Activate',
       danger: driver.isActive,
       disabled: activate.isPending,
-      blocked: driver.isActive ? rideBlock : null,
+      blocked: driver.isActive ? deactivateBlocked : null,
       onAction: async () => {
         if (driver.isActive) {
           setOpen('deactivate');
+          void rides.refetch();
           return;
         }
         if (
@@ -251,9 +274,41 @@ export function DriverAccessTab({
       },
     },
   ];
+  if (rideBlock) {
+    const isDocuments = rideBlock.kind === 'documents';
+    controls.splice(1, 0, {
+      name: 'Eligibility',
+      pill: <StatusPill tone="danger">Not eligible</StatusPill>,
+      note: <Note reason={rideBlock.reason} />,
+      effect: isDocuments
+        ? 'Our daily check blocks the driver when vehicle documents expire. Without the block the driver can go online again.'
+        : 'The driver cannot go online. Activate works when the licence and the vehicle documents are valid.',
+      action: isDocuments
+        ? liftDocumentBlock.isPending
+          ? 'Lifting…'
+          : 'Lift Document Block'
+        : activate.isPending
+          ? 'Activating…'
+          : 'Activate',
+      disabled: liftDocumentBlock.isPending || activate.isPending,
+      allowed: isDocuments ? rights.manage : undefined,
+      blocked: rideBlock.first,
+      onAction: async () => {
+        if (
+          await dialog.confirm(
+            isDocuments
+              ? `Lift the document block of ${driver.fullName}? The driver can go online again, and we send them a notification. A suspension, a restriction or a sign-in block stays in force.`
+              : `Activate ${driver.fullName}? Our server checks the licence and the vehicle documents first. A suspension, a restriction or a sign-in block stays in force.`,
+            { confirmLabel: isDocuments ? 'Lift Document Block' : 'Activate' },
+          )
+        )
+          (isDocuments ? liftDocumentBlock : activate).mutate();
+      },
+    });
+  }
 
   const actionFor = (control: AccessControl) =>
-    rights.control ? (
+    (control.allowed ?? rights.control) ? (
       <div className="space-y-1">
         <button
           type="button"
@@ -271,7 +326,7 @@ export function DriverAccessTab({
             {control.blocked}
           </p>
         ) : null}
-        {control.blocked && rides.isError ? (
+        {control.blocked === deactivateBlocked && rides.isError ? (
           <button
             type="button"
             className="btn-secondary"
@@ -295,6 +350,22 @@ export function DriverAccessTab({
         <InlineNotice tone="error">
           Could not send the driver offline. Check whether they have an active
           ride and try again.
+        </InlineNotice>
+      ) : null}
+      {onRetryCompliance ? (
+        <InlineNotice
+          tone="error"
+          action={{ label: 'Retry', onClick: onRetryCompliance }}
+        >
+          We could not check whether expired documents block this driver.
+        </InlineNotice>
+      ) : null}
+      {liftDocumentBlock.isError ? (
+        <InlineNotice tone="error">
+          {getUserFacingError(
+            liftDocumentBlock.error,
+            'The document block could not be lifted. Check the vehicle documents, then try again.',
+          )}
         </InlineNotice>
       ) : null}
       {activate.isError ? (
@@ -406,7 +477,8 @@ export function DriverAccessTab({
         <DeactivateDriverDialog
           driverId={driver.id}
           driverName={driver.fullName}
-          blockedReason={rideBlock}
+          blockedReason={deactivateBlocked}
+          checkRide={checkRide}
           onClose={close}
           onSuccess={onDone}
         />

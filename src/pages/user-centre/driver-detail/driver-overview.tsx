@@ -26,6 +26,7 @@ import {
   type ApprovalCondition,
   type DriverProblem,
   type DriverTab,
+  type RideBlock,
 } from './driver-detail-model';
 import { Pill, SectionTitle, TABLE_CELL } from './driver-detail-ui';
 
@@ -66,8 +67,14 @@ function StateCell({
   );
 }
 
-export function DriverStateRow({ driver }: { driver: Driver }) {
-  const access = accessState(driver);
+export function DriverStateRow({
+  driver,
+  block,
+}: {
+  driver: Driver;
+  block: RideBlock | null;
+}) {
+  const access = accessState(driver, Date.now(), block);
   return (
     <section aria-label="Driver state">
       <BorderedPageSection

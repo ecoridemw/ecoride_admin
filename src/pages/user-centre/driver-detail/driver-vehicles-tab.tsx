@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { reviewVehicleRequest } from '../../../api';
-import { PageHeader } from '../../../components';
+import { InlineNotice, PageHeader } from '../../../components';
 import { DataState } from '../../../components/data-state';
 import type { Driver, DriverVehicleRequest } from '../../../types';
 import { adminQueryKeys } from '../../../utils/admin-query';
@@ -18,11 +18,14 @@ export function DriverVehiclesTab({
   driver,
   rights,
   vehicleRequest,
+  onRetryRequests,
   onDone,
 }: {
   driver: Driver;
   rights: DriverRights;
   vehicleRequest?: DriverVehicleRequest;
+  /** Set when the vehicle requests did not load. */
+  onRetryRequests?: () => void;
   onDone: (message: string) => void;
 }) {
   const queryClient = useQueryClient();
@@ -86,6 +89,14 @@ export function DriverVehiclesTab({
           ) : undefined
         }
       />
+      {onRetryRequests ? (
+        <InlineNotice
+          tone="error"
+          action={{ label: 'Retry', onClick: onRetryRequests }}
+        >
+          We could not check for vehicle requests of this driver.
+        </InlineNotice>
+      ) : null}
       {vehicles.length ? (
         <div>
           {vehicles.map(({ vehicle, primaryDriverId }) => (

@@ -8441,6 +8441,8 @@ export interface BatchApprovalRequest {
 export interface BatchApprovalFailure {
   driverId: string;
   error: string;
+  /** Set when one of our own rules refused the driver. Absent on an older API. */
+  code?: string | null;
 }
 
 export interface BatchApprovalResponse {

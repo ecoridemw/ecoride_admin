@@ -34,12 +34,12 @@ import { useAdminDialog } from '../../../context/admin-dialog-context';
 import type { Vehicle, VehicleDocument } from '../../../types';
 import { adminQueryKeys } from '../../../utils/admin-query';
 import { vehicleActionError } from '../../../utils/admin-vehicle';
-import { formatDate } from '../../../utils/formatters';
 import { getInsuranceDisplayName } from '../../../utils/insurance-companies-loader';
 import {
   dateOnly,
   documentExpiry,
   documentName,
+  documentReview,
   documentState,
   type DriverRights,
 } from './driver-detail-model';
@@ -52,13 +52,6 @@ function daysLeft(document: VehicleDocument): string | null {
   if (days == null) return null;
   if (days < 0) return `${-days} days ago`;
   return days === 0 ? 'Expires today' : `${days} days remaining`;
-}
-
-function reviewText(document: VehicleDocument): string {
-  if (document.approvedAt)
-    return `Approved ${formatDate(document.approvedAt)}${document.approvedByName ? ` by ${document.approvedByName}` : ''}`;
-  if (document.rejectionReason) return `Rejected: ${document.rejectionReason}`;
-  return document.status === 'pending_review' ? 'Waits for our review' : '—';
 }
 
 function documentRow(vehicle: Vehicle, type: (typeof DOCUMENT_TYPES)[number]) {
@@ -79,7 +72,7 @@ function documentRow(vehicle: Vehicle, type: (typeof DOCUMENT_TYPES)[number]) {
         : null,
     expiry: dateOnly(documentExpiry(document)),
     left: document ? daysLeft(document) : null,
-    review: document ? reviewText(document) : '—',
+    review: document ? documentReview(document) : '—',
     url:
       type === 'cof' ? document?.cofPictureUrl : document?.insurancePictureUrl,
   };

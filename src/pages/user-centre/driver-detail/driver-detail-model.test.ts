@@ -1,21 +1,33 @@
+import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import type { AdminDriverAppSettings } from '../../../api';
-import type { Driver, DriverAppVersionPolicy, User } from '../../../types';
+import type {
+  Driver,
+  DriverAppVersionPolicy,
+  DriverComplianceSummary,
+  User,
+  VehicleDocument,
+} from '../../../types';
 import {
   accessState,
   approvalConditions,
+  batchRefusal,
   canApproveNow,
   deactivateBlock,
+  documentReview,
+  documentState,
   driverProblems,
   driverRights,
   driverTabFrom,
   emailState,
+  keepSavedDriver,
   listStatus,
   phoneState,
   problemCount,
   refundText,
   registrationNote,
   restrictionBlocksPayouts,
+  rideBlock,
   versionStopsRides,
   withDriverTab,
 } from './driver-detail-model';
@@ -250,9 +262,9 @@ describe('open problems', () => {
   });
 
   it('counts a failed check instead of reporting that all is well', () => {
-    expect(keys(driverProblems(driver(), { failed: true }, NOW))).toEqual([
-      'unchecked',
-    ]);
+    expect(
+      keys(driverProblems(driver(), { failed: ['devices'] }, NOW)),
+    ).toEqual(['unchecked-devices']);
   });
 
   it('names an old app only when it stops rides', () => {
@@ -361,5 +373,202 @@ describe('money', () => {
     expect(
       refundText(driver({ registrationFeeRefundStatus: 'action_pending' })),
     ).toBe('Refund: action pending');
+  });
+});
+
+describe('vehicle documents', () => {
+  /** Our server keeps `approvedAt` of the first approval through a renewal and its rejection. */
+  const renewed = (patch: Partial<VehicleDocument> = {}) =>
+    ({
+      id: 'document-1',
+      documentType: 'cof',
+      status: 'pending_review',
+      daysUntilExpiry: 300,
+      cofExpiryDate: '2027-10-01T00:00:00Z',
+      approvedAt: '2026-01-05T08:00:00Z',
+      approvedByName: 'Example Admin',
+      ...patch,
+    }) as VehicleDocument;
+
+  it('shows a rejected renewal with its reason, although an earlier approval is on file', () => {
+    const document = renewed({ rejectionReason: 'The picture is cut off.' });
+    expect(documentState(document).label).toBe('Rejected');
+    expect(documentReview(document)).toBe('Rejected: The picture is cut off.');
+  });
+
+  it('does not call a renewal approved before we have reviewed it', () => {
+    expect(documentState(renewed()).label).toBe('Pending Review');
+    expect(documentReview(renewed())).toBe(
+      'Waits for our review. Earlier approval: 05-01-2026',
+    );
+  });
+
+  it('names the approval once the document is valid', () => {
+    expect(documentReview(renewed({ status: 'valid' }))).toMatch(
+      /^Approved 05-01-2026, .* by Example Admin$/,
+    );
+  });
+
+  it('puts the reason of a rejected renewal into the open problems', () => {
+    const vehicle = {
+      ...driver().vehicles[0],
+      isActive: true,
+      documents: [renewed({ rejectionReason: 'The picture is cut off.' })],
+    };
+    const problem = driverProblems(
+      driver({ vehicles: [vehicle] }),
+      {},
+      NOW,
+    ).find(({ key }) => key === `${vehicle.id}-cof`);
+    expect(problem?.title).toMatch(/was rejected$/);
+    expect(problem?.body).toBe('The picture is cut off.');
+  });
+});
+
+describe('driver who is not eligible', () => {
+  const summary = (
+    status: 'valid' | 'expired',
+    isDeactivatedForCompliance = true,
+  ) =>
+    ({
+      isDeactivatedForCompliance,
+      vehicles: driver().vehicles.map((vehicle) => ({
+        vehicleId: vehicle.id,
+        cofStatus: status,
+        insuranceStatus: 'valid',
+      })),
+    }) as unknown as DriverComplianceSummary;
+  const blocked = driver({
+    isEligible: false,
+    ineligibilityReason: 'Vehicle compliance documents have expired',
+  });
+
+  it('is never called unrestricted or free of problems', () => {
+    const block = rideBlock(blocked, summary('valid'));
+    expect(accessState(blocked, NOW, block).pills).toEqual([
+      { label: 'Not eligible', tone: 'danger' },
+    ]);
+    const [problem] = driverProblems(
+      blocked,
+      { compliance: summary('valid') },
+      NOW,
+    );
+    expect(problem).toMatchObject({
+      tone: 'error',
+      title: 'Not eligible for rides',
+      tab: 'access',
+    });
+    expect(problem.body).toContain('Vehicle compliance documents have expired');
+  });
+
+  it('can be freed from a document block only with valid documents', () => {
+    expect(rideBlock(blocked, summary('valid'))).toMatchObject({
+      kind: 'documents',
+      first: null,
+    });
+    expect(rideBlock(blocked, summary('expired'))).toMatchObject({
+      kind: 'documents',
+      first: expect.stringContaining('valid insurance first'),
+    });
+  });
+
+  it('keeps the reason of a deactivated account out of the document block', () => {
+    const deactivated = driver({
+      isActive: false,
+      isEligible: false,
+      ineligibilityReason: 'Asked us to close the account',
+    });
+    expect(rideBlock(deactivated, summary('valid'))).toEqual({
+      kind: 'documents',
+      reason: 'Vehicle documents had expired',
+      first: 'Activate the account first.',
+    });
+  });
+
+  it('stays blocked when Activate set the driver eligible but left the document block', () => {
+    const activated = driver({ isEligible: true });
+    expect(rideBlock(activated, summary('valid'))?.kind).toBe('documents');
+    expect(rideBlock(activated, summary('valid', false))).toBeNull();
+  });
+
+  it('gets Activate for any other reason, also when the summary is not there', () => {
+    const licence = driver({
+      isEligible: false,
+      ineligibilityReason: "Driver's license has expired",
+    });
+    expect(rideBlock(licence, summary('valid', false))?.kind).toBe('other');
+    expect(rideBlock(licence)?.kind).toBe('other');
+  });
+
+  it('is a matter for approved drivers only', () => {
+    expect(
+      rideBlock(
+        driver({ approvalStatus: 'pending_approval', isEligible: false }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('failed checks', () => {
+  it('names a failed load of the vehicle requests in the Vehicles tab', () => {
+    const problems = driverProblems(driver(), { failed: ['requests'] }, NOW);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({
+      title: 'We could not check for vehicle requests',
+      tab: 'vehicles',
+    });
+  });
+
+  it('keeps the failed checks apart', () => {
+    const problems = driverProblems(
+      driver(),
+      { failed: ['devices', 'requests', 'documents'] },
+      NOW,
+    );
+    expect(problems.map(({ tab }) => tab)).toEqual([
+      'devices',
+      'vehicles',
+      'access',
+    ]);
+  });
+});
+
+describe('after a decision', () => {
+  it('shows what our server saved, also when the reload fails', () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      ['driver', 'driver-1'],
+      driver({ approvalStatus: 'pending_approval', phoneApprovalIssue: null }),
+    );
+    keepSavedDriver(queryClient, driver({ approvalStatus: 'approved' }));
+    expect(queryClient.getQueryData(['driver', 'driver-1'])).toMatchObject({
+      approvalStatus: 'approved',
+      // An answer without the field does not erase what we know.
+      phoneApprovalIssue: null,
+    });
+  });
+});
+
+describe('batch approval', () => {
+  it('shows our own refusals and hides any other server text', () => {
+    expect(
+      batchRefusal({
+        error: 'The phone number is not confirmed.',
+        code: 'DRIVER_PHONE_NOT_CONFIRMED',
+      }),
+    ).toBe('The phone number is not confirmed.');
+    expect(
+      batchRefusal({
+        error:
+          'Driver registration fee has not been paid. Confirm payment before approval.',
+      }),
+    ).toMatch(/^Driver registration fee has not been paid/);
+    expect(
+      batchRefusal({
+        error: '23505: duplicate key value violates unique constraint',
+      }),
+    ).toBe(
+      'Our server could not approve this driver. Open the driver and try again.',
+    );
   });
 });

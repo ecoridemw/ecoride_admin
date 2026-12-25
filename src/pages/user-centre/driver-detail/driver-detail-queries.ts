@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   getAdminDriverAppSettings,
   getDriverAppVersionPolicy,
+  getDriverComplianceSummary,
   getDriverPerformance,
   getLiveRides,
 } from '../../../api';
@@ -28,6 +29,16 @@ export function useDriverAppVersionPolicy() {
   return useQuery({
     queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
     queryFn: getDriverAppVersionPolicy,
+  });
+}
+
+/** Holds the block our daily check sets for expired documents. Its key lies under the driver, so each action renews it. */
+export function useDriverCompliance(driverId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...adminQueryKeys.drivers.byId(driverId), 'compliance'],
+    queryFn: () => getDriverComplianceSummary(driverId),
+    enabled,
+    staleTime: 30_000,
   });
 }
 
