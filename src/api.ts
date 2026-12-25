@@ -2808,8 +2808,13 @@ export async function sendDriverOffline(id: string): Promise<void> {
   await api.post(`/admin/drivers/${encodeURIComponent(id)}/send-offline`);
 }
 
-export async function deactivateDriver(id: string): Promise<void> {
-  await api.delete(`/admin/drivers/${id}`);
+export async function deactivateDriver(
+  id: string,
+  reason: string,
+): Promise<void> {
+  await api.delete(`/admin/drivers/${encodeURIComponent(id)}`, {
+    data: { reason },
+  });
 }
 
 export async function activateDriver(id: string): Promise<void> {

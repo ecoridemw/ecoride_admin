@@ -1030,7 +1030,17 @@ export default function PendingDriversPage() {
         `Approved ${result.totalSucceeded} driver${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`,
       );
       setSelectedDriverIds(new Set());
-      setBatchError('');
+      // Our server says for each driver what is missing.
+      setBatchError(
+        result.failed
+          .map(({ driverId, error: reason }) => {
+            const name = data?.drivers.find(
+              (item) => item.id === driverId,
+            )?.fullName;
+            return `${name ?? 'One driver'}: ${reason}`;
+          })
+          .join('\n'),
+      );
     },
     onError: (err) =>
       setBatchError(
@@ -2103,7 +2113,7 @@ export default function PendingDriversPage() {
           {batchError && (
             <InlineNotice
               tone="error"
-              className="mb-2"
+              className="mb-2 whitespace-pre-line"
             >
               {batchError}
             </InlineNotice>
