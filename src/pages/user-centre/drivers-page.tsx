@@ -1549,6 +1549,7 @@ export default function DriversPage() {
           existingReason={restrictTarget.restrictionReason}
           onClose={() => setRestrictTarget(null)}
           onSuccess={(msg) => setToastMsg(msg)}
+          onSmsProblem={(message) => void dialog.alert(message)}
         />
       ) : null}
       {smsTarget ? (

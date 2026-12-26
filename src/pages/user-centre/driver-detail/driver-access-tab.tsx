@@ -476,6 +476,7 @@ export function DriverAccessTab({
           existingReason={driver.restrictionReason}
           onClose={close}
           onSuccess={onDone}
+          onSmsProblem={(message) => void dialog.alert(message)}
           onRefused={(reason) => reportRefusal('Access restriction of', reason)}
         />
       ) : null}
