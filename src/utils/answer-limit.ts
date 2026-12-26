@@ -16,6 +16,8 @@ const hasNoAnswer = (error: unknown) =>
 /** Our server saves and sends before its last steps, so after an error of its own the work can be done already. */
 export const mayHaveWorked = (error: unknown) =>
   hasNoAnswer(error) ||
+  // What `withAnswerLimit` makes of an answer that did not come.
+  (error instanceof UserFacingError && error.message === OUTCOME_UNKNOWN) ||
   (axios.isAxiosError(error) && (error.response?.status ?? 0) >= 500);
 
 /** The text of an action that did not succeed: a refusal, or that we do not know the result. */

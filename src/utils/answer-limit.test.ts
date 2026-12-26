@@ -2,6 +2,7 @@ import { AxiosError, CanceledError, type AxiosResponse } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getActionError,
+  mayHaveWorked,
   OUTCOME_UNKNOWN,
   RESULT_UNKNOWN,
   withAnswerLimit,
@@ -66,6 +67,15 @@ describe('withAnswerLimit', () => {
     ]) {
       expect(text(error)).toBe(RESULT_UNKNOWN);
     }
+  });
+
+  it('still counts as a missing answer for the code that waits for it', async () => {
+    const error = await withAnswerLimit(
+      Promise.reject(answered(504)),
+      () => undefined,
+    ).catch((reason: unknown) => reason);
+    expect(mayHaveWorked(error)).toBe(true);
+    expect(mayHaveWorked(answered(400))).toBe(false);
   });
 
   it('stops waiting after the limit, and tells us when the answer comes later', async () => {

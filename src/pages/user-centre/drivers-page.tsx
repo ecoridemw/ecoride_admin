@@ -63,6 +63,7 @@ import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
 import { listStatus, phoneState } from './driver-detail/driver-detail-model';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { useLateRefusal } from '../../hooks/use-late-refusal';
 import type {
   DeviceIdentity,
   DriverFinancialPositionCandidate,
@@ -316,6 +317,7 @@ export default function DriversPage() {
     null,
   );
   const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
+  const reportRefusal = useLateRefusal(smsTarget?.fullName ?? '');
   const [activityDriver, setActivityDriver] = useState<DriverSummary | null>(
     null,
   );
@@ -1570,6 +1572,7 @@ export default function DriversPage() {
           currentAppVersion={smsTarget.appVersion}
           defaultTargetVersion={currentDriverAppVersion ?? undefined}
           onClose={() => setSmsTarget(null)}
+          onRefused={(reason) => reportRefusal('Update SMS to', reason)}
           onSuccess={(msg) => setToastMsg(msg)}
         />
       ) : null}

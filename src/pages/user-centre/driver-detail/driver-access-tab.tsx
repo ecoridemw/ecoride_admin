@@ -477,7 +477,6 @@ export function DriverAccessTab({
           onClose={close}
           onSuccess={onDone}
           onSmsProblem={(message) => void dialog.alert(message)}
-          onRefused={(reason) => reportRefusal('Access restriction of', reason)}
         />
       ) : null}
       {open === 'block' ? (

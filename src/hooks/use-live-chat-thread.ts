@@ -21,6 +21,7 @@ import {
   upsertConversation,
 } from '../live-chat/thread';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import { UserFacingError } from '../utils/user-facing-error';
 
 type MessageData = InfiniteData<ListMessagesResponse, string | undefined>;
 
@@ -138,15 +139,23 @@ export function useMarkLiveChatRead(
   unreadCount: number,
   newestMessageId: string | null,
 ) {
-  const { client } = useLiveChat();
+  const { client, adminId, isSignedIn } = useLiveChat();
   const queryClient = useQueryClient();
   const visible = useDocumentVisible();
   const lastMarked = useRef<string | null>(null);
 
   const { mutate, isPending } = useMutation({
-    mutationFn: (messageId: string) =>
-      client.markRead(conversationId, messageId),
-    onSuccess: (result) => {
+    mutationFn: async (mark: { messageId: string; adminId: string }) => {
+      // A repeat can come after we signed out. It must not go out in the name of the next admin on this tab.
+      if (!isSignedIn(mark.adminId))
+        throw new UserFacingError(
+          'Your session expired. Please sign in again.',
+          401,
+        );
+      return client.markRead(conversationId, mark.messageId);
+    },
+    onSuccess: (result, mark) => {
+      if (!isSignedIn(mark.adminId)) return;
       queryClient.setQueryData<ListConversationsResponse>(
         adminQueryKeys.liveChat.conversations,
         (data) =>
@@ -166,7 +175,7 @@ export function useMarkLiveChatRead(
   });
 
   useEffect(() => {
-    if (!visible || isPending) return;
+    if (!visible || isPending || adminId === null) return;
     if (
       !shouldMarkRead({
         unreadCount,
@@ -177,8 +186,9 @@ export function useMarkLiveChatRead(
       return;
     }
     lastMarked.current = newestMessageId;
-    if (newestMessageId !== null) mutate(newestMessageId);
-  }, [visible, isPending, unreadCount, newestMessageId, mutate]);
+    if (newestMessageId !== null)
+      mutate({ messageId: newestMessageId, adminId });
+  }, [adminId, visible, isPending, unreadCount, newestMessageId, mutate]);
 }
 
 /**
