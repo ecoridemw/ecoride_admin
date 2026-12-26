@@ -62,7 +62,11 @@ import {
   useOpenMoneyRequests,
 } from '../../hooks/use-open-money-requests';
 import { hasAdminTier } from '../../utils/admin-access';
-import { getActionError, mayHaveWorked } from '../../utils/answer-limit';
+import {
+  getActionError,
+  mayHaveWorked,
+  withAnswerLimit,
+} from '../../utils/answer-limit';
 import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import {
@@ -72,6 +76,7 @@ import {
 } from '../../utils/money-request';
 import {
   isNotInHistory,
+  isPayoutOpen,
   withdrawalIds,
   withdrawalOutcome,
 } from '../../utils/wallet-withdrawal';
@@ -80,6 +85,7 @@ import type {
   CriticalityCaseListResponse,
   RefundNotificationMethod,
   RefundToWalletResult,
+  WalletWithdrawal,
 } from '../../types';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import {
@@ -88,6 +94,11 @@ import {
   PAGE_TAB_WRAPPER,
   PANEL_BOTTOM_STYLE,
 } from '@/components/shared-classes-2';
+
+const openWithdrawalText = ({ amount, recorded }: OpenMoneyRequest) =>
+  recorded
+    ? `The provider has not confirmed the withdrawal of ${formatMoney(amount)} yet.`
+    : `We don't know whether the withdrawal of ${formatMoney(amount)} worked.`;
 
 const NO_REQUESTS: OpenMoneyRequest[] = [];
 
@@ -302,6 +313,10 @@ export default function CriticalityCentrePage() {
   };
 
   const refundRecord = `${detail.data?.refundId ?? ''}:${detail.data?.refundStatus ?? ''}`;
+  /** The key stays when the limit ends the wait, and a late answer still closes it. */
+  const waitForMoney = <T,>(request: Promise<T>) =>
+    withAnswerLimit(request, () => void refresh());
+
   const refund = useMutation({
     mutationFn: ({
       id,
@@ -312,22 +327,24 @@ export default function CriticalityCentrePage() {
       method: RefundNotificationMethod;
       expectedKey?: string;
     }) =>
-      sendMoneyRequest(
-        {
-          scope: `refund-wallet:${id}`,
-          amount: null,
-          before: refundRecord,
-          expectedKey,
-        },
-        (key) =>
-          refundCriticalityCaseToWallet(
-            id,
-            undefined,
-            'Service was not honoured',
-            method,
-            undefined,
-            key,
-          ),
+      waitForMoney(
+        sendMoneyRequest(
+          {
+            scope: `refund-wallet:${id}`,
+            amount: null,
+            before: refundRecord,
+            expectedKey,
+          },
+          (key) =>
+            refundCriticalityCaseToWallet(
+              id,
+              undefined,
+              'Service was not honoured',
+              method,
+              undefined,
+              key,
+            ),
+        ),
       ),
     onMutate: () => setActionMessage(null),
     onSuccess: showRefundOutcome,
@@ -344,24 +361,27 @@ export default function CriticalityCentrePage() {
       method: RefundNotificationMethod;
       expectedKey?: string;
     }) =>
-      sendMoneyRequest(
-        {
-          scope: `refund-source:${id}`,
-          amount: null,
-          before: refundRecord,
-          expectedKey,
-        },
-        (key) =>
-          refundCriticalityCaseToSource(
-            id,
-            undefined,
-            detail.data?.category === 'driver_registration_fee_refund_required'
-              ? 'Driver registration was rejected after a non-ledger fee was paid.'
-              : 'Service was not honoured',
-            method,
-            undefined,
-            key,
-          ),
+      waitForMoney(
+        sendMoneyRequest(
+          {
+            scope: `refund-source:${id}`,
+            amount: null,
+            before: refundRecord,
+            expectedKey,
+          },
+          (key) =>
+            refundCriticalityCaseToSource(
+              id,
+              undefined,
+              detail.data?.category ===
+                'driver_registration_fee_refund_required'
+                ? 'Driver registration was rejected after a non-ledger fee was paid.'
+                : 'Service was not honoured',
+              method,
+              undefined,
+              key,
+            ),
+        ),
       ),
     onMutate: () => setActionMessage(null),
     onSuccess: showRefundOutcome,
@@ -383,9 +403,16 @@ export default function CriticalityCentrePage() {
       expectedKey?: string;
       knownIds: string[];
     }) =>
-      sendMoneyRequest(
-        { scope: `withdrawal:${userId}`, amount, expectedKey },
-        (key) => withdrawCriticalityWallet(id, amount, provider, key),
+      waitForMoney(
+        sendMoneyRequest(
+          {
+            scope: `withdrawal:${userId}`,
+            amount,
+            expectedKey,
+            isFinal: (result: WalletWithdrawal) => !isPayoutOpen(result),
+          },
+          (key) => withdrawCriticalityWallet(id, amount, provider, key),
+        ),
       ),
     onMutate: () => setActionMessage(null),
     onSuccess: ({ result, isRepeat }, { provider, knownIds }) =>
@@ -1281,6 +1308,11 @@ export default function CriticalityCentrePage() {
               <OpenWithdrawals
                 requests={openWithdrawals}
                 wallet={walletCheck}
+                onNotInWallet={(refused) =>
+                  refused.forEach((request) =>
+                    closeMoneyRequest(withdrawalScope, request),
+                  )
+                }
               />
             ) : null}
             {!isSafetyPing && !isFareDispute && !canRefundToSource ? (
@@ -1479,7 +1511,7 @@ export default function CriticalityCentrePage() {
                           other &&
                           !same &&
                           !(await dialog.confirm(
-                            `We don't know whether the withdrawal of ${formatMoney(other.amount)} worked. ${formatMoney(amount)} is a separate withdrawal. Send it too?`,
+                            `${openWithdrawalText(other)} ${formatMoney(amount)} is a separate withdrawal. Send it too?`,
                             { confirmLabel: 'Send withdrawal' },
                           ))
                         )
@@ -1495,7 +1527,9 @@ export default function CriticalityCentrePage() {
                       }}
                       disabled={!canWithdraw}
                     >
-                      Manual wallet withdrawal
+                      {withdrawal.isPending
+                        ? 'Withdrawing…'
+                        : 'Manual wallet withdrawal'}
                     </button>
                   ) : null}
                   <button

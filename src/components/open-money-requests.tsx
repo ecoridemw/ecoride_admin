@@ -17,16 +17,20 @@ import { InlineNotice } from './inline-notice';
 export function OpenWithdrawals({
   requests,
   wallet,
+  onNotInWallet,
 }: {
   requests: OpenMoneyRequest[];
   wallet: UseQueryResult<AdminWalletAudit>;
+  /** We checked the wallet: these withdrawals, which our server refused, are not in it. */
+  onNotInWallet: (refused: OpenMoneyRequest[]) => void;
 }) {
   const isLoaded = wallet.isSuccess && !wallet.isFetching;
   const entries = withdrawalEntries(wallet.data).slice(0, 5);
+  const refused = requests.filter((request) => request.conflict);
 
   return (
     <section
-      aria-label="Withdrawals without a clear answer"
+      aria-label="Withdrawals without a final answer"
       className="mt-4 border-t border-border pt-3"
     >
       <InlineNotice
@@ -36,9 +40,12 @@ export function OpenWithdrawals({
             key={request.key}
             className="block"
           >
-            We don't know whether the withdrawal of{' '}
-            {formatMoney(request.amount)} from{' '}
-            {formatDate(new Date(request.startedAt).toISOString())} worked.
+            {request.recorded
+              ? 'The provider has not confirmed'
+              : "We don't know whether"}{' '}
+            the withdrawal of {formatMoney(request.amount)} from{' '}
+            {formatDate(new Date(request.startedAt).toISOString())}{' '}
+            {request.recorded ? 'yet. Do not send it again.' : 'worked.'}
           </span>
         ))}
         action={
@@ -46,6 +53,10 @@ export function OpenWithdrawals({
             ? { label: 'Load the wallet', onClick: () => void wallet.refetch() }
             : undefined
         }
+        onDismiss={
+          isLoaded && refused.length ? () => onNotInWallet(refused) : undefined
+        }
+        dismissLabel="Not in the wallet"
       >
         {isLoaded
           ? 'Check the wallet below. The same amount again continues the same withdrawal: our server does not make a second one. Another amount is a separate withdrawal.'

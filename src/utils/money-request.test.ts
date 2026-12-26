@@ -57,6 +57,50 @@ describe('the key of a money action', () => {
     expect(open('mixed')[0].conflict).toBeFalsy();
   });
 
+  it('stays while the result is not final, also when a later answer is lost', async () => {
+    const pay = (status: string, error?: unknown) => {
+      let sent = '';
+      return sendMoneyRequest(
+        {
+          scope: 'payout',
+          amount: 1000,
+          isFinal: (result: string) => result === 'succeeded',
+        },
+        async (key) => {
+          sent = key;
+          if (error) throw error;
+          return status;
+        },
+      ).then(
+        () => sent,
+        () => sent,
+      );
+    };
+    const first = await pay('submitted');
+    expect(open('payout')).toMatchObject([{ key: first, recorded: true }]);
+    expect(await pay('', answer())).toBe(first);
+    expect(open('payout')).toMatchObject([{ key: first, recorded: true }]);
+    expect(await pay('succeeded')).toBe(first);
+    expect(open('payout')).toEqual([]);
+  });
+
+  it('lets a late refusal of the first try not decide about a newer one', async () => {
+    let refuse = () => {};
+    const first = sendMoneyRequest(
+      { scope: 'late', amount: 1000 },
+      () =>
+        new Promise((_, reject) => {
+          refuse = () => reject(answer(400));
+        }),
+    ).catch(() => undefined);
+    const { key } = open('late')[0];
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(await press('late', 1000, answer())).toBe(key);
+    refuse();
+    await first;
+    expect(open('late')).toMatchObject([{ key }]);
+  });
+
   it('is new after success, for another amount and for another person', async () => {
     const first = await press('person-1', 1000);
     expect(await press('person-1', 1000, answer())).not.toBe(first);
@@ -79,6 +123,12 @@ describe('the key of a money action', () => {
     expect(open('conflict')).toMatchObject([
       { conflict: true, before: 'refund-1:failed' },
     ]);
+    await press('conflict', null, answer(409));
+    expect(open('conflict')[0].conflict).toBe(true);
+    // Without an answer the last try can still be at work.
+    await press('conflict', null, answer());
+    await press('conflict', null, answer(409));
+    expect(open('conflict')[0].conflict).toBeFalsy();
   });
 
   it('does not close a newer request', async () => {

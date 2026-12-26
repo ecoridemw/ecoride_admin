@@ -36,6 +36,10 @@ export const isNotInHistory = (
       new Date(createdAt).getTime() > request.startedAt - DAY_MS,
   );
 
+/** The provider can still pay it out, so the money must not go out a second time. */
+export const isPayoutOpen = ({ status }: WalletWithdrawal) =>
+  ['reserved', 'submitted', 'processing', 'unknown'].includes(status);
+
 const isSame = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -62,9 +66,7 @@ export function withdrawalOutcome(
       ? 'The provider has paid it out.'
       : withdrawal.status === 'failed'
         ? 'The payout failed, and the money is back in the wallet.'
-        : ['reserved', 'submitted', 'processing', 'unknown'].includes(
-              withdrawal.status,
-            )
+        : isPayoutOpen(withdrawal)
           ? 'The provider has not confirmed the payout yet. Do not send it again.'
           : `Status: ${formatStatus(withdrawal.status)}.`;
   return `${start}${otherProvider} ${state}`;

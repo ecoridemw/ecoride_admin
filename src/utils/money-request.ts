@@ -3,7 +3,7 @@ import { storagePrefix } from '../config/portal-scope';
 import { createRequestId } from './request-id';
 import { UserFacingError } from './user-facing-error';
 
-/** A money action without a clear answer yet. We keep its key, so another press cannot become a second action. */
+/** A money action without a final answer yet. We keep its key, so another press cannot become a second action. */
 export interface OpenMoneyRequest {
   key: string;
   /** `null` when our server chooses the amount. */
@@ -11,8 +11,10 @@ export interface OpenMoneyRequest {
   startedAt: number;
   /** When we last pressed, or last learned that there is no clear answer. */
   triedAt: number;
-  /** Our server refused the only try with a conflict; what it has saved shows whether that is final. */
+  /** Our server answered every try with a conflict; what it has saved shows whether that is final. */
   conflict?: boolean;
+  /** Our server has it, but its result is not final yet. */
+  recorded?: boolean;
   /** What was on record before the first try. */
   before?: string;
 }
@@ -109,8 +111,8 @@ const isClearRefusal = (error: unknown) =>
 
 /**
  * Sends a money action with the key of the earlier try, if that try has no clear answer yet. The scope names the
- * action and the person or case it is for. A refusal closes the request only when it was the only try: an earlier
- * one can still be at work. `expectedKey` is the open request that we saw when we pressed. If it got its answer since
+ * action and the person or case it is for. A refusal closes the request only when it was the only try: another one
+ * can still be at work. A result that is not final keeps the key too. `expectedKey` is the open request that we saw when we pressed. If it got its answer since
  * then, we send nothing, because this press was meant to continue it.
  */
 export async function sendMoneyRequest<T>(
@@ -119,11 +121,13 @@ export async function sendMoneyRequest<T>(
     amount,
     before,
     expectedKey,
+    isFinal = () => true,
   }: {
     scope: string;
     amount: number | null;
     before?: string;
     expectedKey?: string;
+    isFinal?: (result: T) => boolean;
   },
   send: (key: string) => Promise<T>,
 ): Promise<{ result: T; isRepeat: boolean }> {
@@ -143,25 +147,25 @@ export async function sendMoneyRequest<T>(
     conflict: undefined,
   };
   write(name, JSON.stringify(request));
+  const update = (change: Partial<OpenMoneyRequest>) =>
+    write(name, JSON.stringify({ ...request, triedAt: Date.now(), ...change }));
   try {
     const result = await send(request.key);
-    closeMoneyRequest(scope, request);
+    if (isFinal(result)) closeMoneyRequest(scope, request);
+    else if (parse(read(name))?.key === request.key) update({ recorded: true });
     return { result, isRepeat: Boolean(earlier) };
   } catch (error) {
-    if (!earlier && isClearRefusal(error)) {
-      closeMoneyRequest(scope, request);
-    } else if (parse(read(name))?.key === request.key) {
-      write(
-        name,
-        JSON.stringify({
-          ...request,
-          triedAt: Date.now(),
+    const latest = parse(read(name));
+    // After a newer try with the same key, that one decides: this answer says nothing about it.
+    if (latest?.key === request.key && latest.triedAt === request.triedAt) {
+      if (!earlier && isClearRefusal(error)) closeMoneyRequest(scope, request);
+      else
+        update({
           conflict:
-            !earlier &&
+            (!earlier || earlier.conflict === true) &&
             axios.isAxiosError(error) &&
             error.response?.status === 409,
-        }),
-      );
+        });
     }
     throw error;
   }
