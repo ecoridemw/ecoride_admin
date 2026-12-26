@@ -42,6 +42,7 @@ import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
 import { getPrimaryAdminRole, hasAnyAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import { getActionError } from '../../utils/answer-limit';
 import {
   applyMessageReadToSummary,
   applyReadAllToSummary,
@@ -604,6 +605,14 @@ export default function SystemMessagesPage() {
           </div>
         }
       />
+      {markAllReadMutation.isError ? (
+        <InlineNotice tone="error">
+          {getActionError(
+            markAllReadMutation.error,
+            'The messages could not be marked as read. Try again.',
+          )}
+        </InlineNotice>
+      ) : null}
 
       <>
           {canUseAdminMessageApi ? (

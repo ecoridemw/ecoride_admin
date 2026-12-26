@@ -3,14 +3,17 @@ import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import type { ActionSnackbarMessage } from '../action-snackbar';
 import { DataState } from '../data-state';
 import { MessageComposer } from './message-composer';
+import { useLiveChat } from '../../context/live-chat-context';
 import type { ConversationDto } from '../../live-chat/contract';
 import {
   canRepeat,
   flattenMessagePages,
   formatMessageTime,
   groupMessages,
+  type PendingSend,
 } from '../../live-chat/thread';
 import { useLateRefusal } from '../../hooks/use-late-refusal';
+import { withAnswerLimit } from '../../utils/answer-limit';
 import { getUserFacingError } from '../../utils/user-facing-error';
 import {
   useLiveChatMessages,
@@ -59,6 +62,7 @@ export function ThreadPane({
 }) {
   const messagesQuery = useLiveChatMessages(conversation.id);
   const send = useSendLiveChatMessage(conversation.id);
+  const { unsent } = useLiveChat();
   const reportLate = useLateRefusal(title);
   const pages = messagesQuery.data?.pages;
   const messages = useMemo(() => flattenMessagePages(pages ?? []), [pages]);
@@ -137,6 +141,23 @@ export function ThreadPane({
       };
     }
     void messagesQuery.fetchNextPage();
+  };
+
+  // The answer goes to `unsent`, because this pane can be gone by then.
+  const sendMessage = async (request: PendingSend) => {
+    const { clientMessageId } = request;
+    const answer = send
+      .mutateAsync(request)
+      .then(() => unsent.accepted(conversation.id, clientMessageId));
+    try {
+      // After the limit we can send again. A late answer still counts.
+      await withAnswerLimit(answer, () => undefined);
+    } catch (error) {
+      if (!unsent.failed(conversation.id, clientMessageId)) return;
+      const notice = sendErrorNotice(error);
+      onSendError(notice);
+      reportLate('Message to', `${notice.title}. ${notice.description}`);
+    }
   };
 
   return (
@@ -266,17 +287,7 @@ export function ThreadPane({
       <MessageComposer
         conversationId={conversation.id}
         recipientName={title}
-        isSending={send.isPending}
-        onSend={async (request) => {
-          try {
-            await send.mutateAsync(request);
-          } catch (error) {
-            const notice = sendErrorNotice(error);
-            onSendError(notice);
-            reportLate('Message to', `${notice.title}. ${notice.description}`);
-            throw error;
-          }
-        }}
+        onSend={sendMessage}
       />
     </>
   );
