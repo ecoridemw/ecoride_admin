@@ -263,9 +263,16 @@ export default function DriversPage() {
   // The layout builds the page anew for every tab, so the tab hands the search over. It does not stand in
   // the address, because it can be a phone number or an email address.
   const location = useLocation();
-  const [initialSearch] = useState(
-    () => (location.state as { search?: string } | null)?.search ?? '',
-  );
+  const handedOver = (location.state as { search?: string } | null)?.search;
+  const [initialSearch] = useState(handedOver ?? '');
+  // Read it once: back, forward or a reload must not bring an old search back.
+  useEffect(() => {
+    if (handedOver !== undefined)
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+  }, [handedOver, navigate, location.pathname, location.search]);
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
   const corporateMenu = useDropdownMenu();
