@@ -178,6 +178,7 @@ import type {
   CriticalityCaseListResponse,
   CriticalityCase,
   RefundToWalletResult,
+  WalletWithdrawal,
   RefundNotificationMethod,
   AdminWalletSearchResponse,
   AdminWalletAudit,
@@ -1446,11 +1447,12 @@ export async function withdrawCriticalityWallet(
   id: string,
   grossAmount: number,
   providerCode: string,
-): Promise<unknown> {
-  const response = await api.post(
+  requestId: string,
+): Promise<WalletWithdrawal> {
+  const response = await api.post<WalletWithdrawal>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/wallet-withdrawal`,
     { grossAmount, providerCode },
-    { headers: { 'Idempotency-Key': createRequestId() } },
+    { headers: { 'Idempotency-Key': requestId } },
   );
   return response.data;
 }
