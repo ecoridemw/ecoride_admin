@@ -44,7 +44,7 @@ import {
   type DriverRights,
 } from './driver-detail-model';
 import { Pill, RED_OUTLINE_BUTTON, TABLE_CELL } from './driver-detail-ui';
-import { useLateRefusal } from './use-late-refusal';
+import { useLateRefusal } from '../../../hooks/use-late-refusal';
 
 const DOCUMENT_TYPES = ['cof', 'insurance'] as const;
 

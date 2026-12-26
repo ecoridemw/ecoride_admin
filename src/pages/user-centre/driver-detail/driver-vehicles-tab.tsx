@@ -13,7 +13,7 @@ import { AddVehiclePanel, readAddVehicleDraft } from './add-vehicle-panel';
 import type { DriverRights } from './driver-detail-model';
 import { DriverVehicleSection } from './driver-vehicle-section';
 import { PendingVehicleRequestPanel } from './pending-vehicle-request-panel';
-import { useLateRefusal } from './use-late-refusal';
+import { useLateRefusal } from '../../../hooks/use-late-refusal';
 
 export function DriverVehiclesTab({
   driver,

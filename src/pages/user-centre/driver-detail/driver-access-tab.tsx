@@ -37,7 +37,7 @@ import {
   useDriverCurrentRides,
 } from './driver-detail-queries';
 import { RED_OUTLINE_BUTTON, TABLE_CELL } from './driver-detail-ui';
-import { useLateRefusal } from './use-late-refusal';
+import { useLateRefusal } from '../../../hooks/use-late-refusal';
 
 type AccessControl = {
   name: string;
@@ -497,7 +497,6 @@ export function DriverAccessTab({
           checkRide={checkRide}
           onClose={close}
           onSuccess={onDone}
-          onRefused={(reason) => reportRefusal('Deactivation of', reason)}
         />
       ) : null}
     </>

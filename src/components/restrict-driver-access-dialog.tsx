@@ -2,17 +2,20 @@ import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
 import {
   restrictDriverAccess,
   liftDriverRestriction,
   sendDriverAppUpdateSms,
   getUserFacingError,
 } from '../api';
+import { useAdminDialog } from '../context/admin-dialog-context';
 import type {
   DriverCapability,
   DriverRestrictionReasonType,
   RestrictDriverAccessRequest,
 } from '../types';
+import { hasNoAnswer, OUTCOME_UNKNOWN } from '../utils/answer-limit';
 import {
   buildVersionUpdateSmsText,
   isDriverVersionOutdated,
@@ -26,6 +29,14 @@ import { InlineNotice } from './inline-notice';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+
+const SMS_NOT_SENT = 'restricted, but the SMS could not be sent.';
+const SMS_UNKNOWN = "restricted. We don't know whether the SMS was sent.";
+
+/** Our server saves and sends before its last steps, so after an error of its own the work can be done already. */
+const mayHaveWorked = (error: unknown) =>
+  hasNoAnswer(error) ||
+  (axios.isAxiosError(error) && (error.response?.status ?? 0) >= 500);
 
 export function RestrictDriverAccessDialog({
   driverId,
@@ -55,6 +66,7 @@ export function RestrictDriverAccessDialog({
 }) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
+  const dialog = useAdminDialog();
   const [mode, setMode] = useState<'restrict' | 'lift'>(
     isCurrentlyRestricted ? 'lift' : 'restrict',
   );
@@ -73,9 +85,17 @@ export function RestrictDriverAccessDialog({
   const [capabilities, setCapabilities] = useState<DriverCapability[]>(['all']);
   const [sendSmsNotice, setSendSmsNotice] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  const showRefusal = (reason: string) => {
+  const refresh = () => {
+    for (const queryKey of [['driver', driverId], ['drivers'], ['stats']])
+      void queryClient.invalidateQueries({ queryKey });
+  };
+  const showFailure = (error: unknown, fallback: string) => {
+    const reason = mayHaveWorked(error)
+      ? OUTCOME_UNKNOWN
+      : getUserFacingError(error, fallback);
     setErrorMsg(reason);
     onRefused?.(reason);
+    refresh();
   };
 
   const restrictMutation = useMutation({
@@ -104,7 +124,7 @@ export function RestrictDriverAccessDialog({
         restrictedCapabilities: capabilities,
       };
 
-      const updated = await restrictDriverAccess(driverId, payload);
+      await restrictDriverAccess(driverId, payload);
 
       if (shouldSendVersionSms && phoneNumber && normalizedRequiredVersion) {
         const smsText = buildVersionUpdateSmsText({
@@ -113,54 +133,39 @@ export function RestrictDriverAccessDialog({
           requiredVersion: normalizedRequiredVersion,
           platform,
         });
-        await sendDriverAppUpdateSms({
-          driverIds: [driverId],
-          messageText: smsText,
-          targetVersion: normalizedRequiredVersion,
-        });
+        // The restriction is saved by now, so a failed SMS must not look like a failed restriction.
+        try {
+          const sms = await sendDriverAppUpdateSms({
+            driverIds: [driverId],
+            messageText: smsText,
+            targetVersion: normalizedRequiredVersion,
+          });
+          // Our server answers with success also when it could not send.
+          if (sms.sentCount < 1) return SMS_NOT_SENT;
+        } catch (error) {
+          return mayHaveWorked(error) ? SMS_UNKNOWN : SMS_NOT_SENT;
+        }
       }
-
-      return updated;
+      return null;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', driverId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['drivers'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['stats'],
-      });
-      onSuccess?.(`Driver access restricted successfully.`);
+    onSuccess: (smsProblem) => {
+      refresh();
+      if (smsProblem) void dialog.alert(`${driverName} is ${smsProblem}`);
+      else onSuccess?.(`Driver access restricted successfully.`);
       onClose();
     },
-    onError: (err) =>
-      showRefusal(
-        getUserFacingError(err, 'Failed to restrict driver access.'),
-      ),
+    onError: (err) => showFailure(err, 'Failed to restrict driver access.'),
   });
 
   const liftMutation = useMutation({
     mutationFn: () =>
       liftDriverRestriction(driverId, restrictionNotes.trim() || undefined),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', driverId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['drivers'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['stats'],
-      });
+      refresh();
       onSuccess?.('Driver access restriction lifted successfully.');
       onClose();
     },
-    onError: (err) =>
-      showRefusal(
-        getUserFacingError(err, 'Failed to lift driver restriction.'),
-      ),
+    onError: (err) => showFailure(err, 'Failed to lift driver restriction.'),
   });
 
   const toggleCapability = (cap: DriverCapability) => {

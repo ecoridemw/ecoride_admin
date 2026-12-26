@@ -17,10 +17,18 @@ const CHECKED_WAITS = [
   // Nothing is sent after the wait.
   '../components/calendar-task-drawer.tsx',
   '../components/case-review-controls.tsx',
+  '../components/creation-drafts.tsx',
   '../components/driver-disbursement-operations.tsx',
+  '../components/fare-dispute-driver-payouts.tsx',
+  '../components/hotspot-heatmap.tsx',
+  '../components/scheduling-panel.tsx',
   '../context/page-refresh-context.tsx',
   '../hooks/use-admin-driver-tracking.ts',
+  '../pages/services/fare-dispute-new-page.tsx',
+  '../pages/services/marketing-messages-page.tsx',
+  '../pages/services/promotions-page.tsx',
   '../pages/settings/account-settings-page.tsx',
+  '../pages/user-centre/register-driver-page.tsx',
 ];
 
 it('sends no action by itself when the network returns', () => {
@@ -30,7 +38,7 @@ it('sends no action by itself when the network returns', () => {
   const waits = Object.keys(sources).filter(
     (file) =>
       !file.includes('.test.') &&
-      /\b(fetchQuery|ensureQueryData|fetchInfiniteQuery)\(|await [\w.]*refetch\w*\(/i.test(
+      /\b(fetchQuery|ensureQueryData|fetchInfiniteQuery)\(|await [\w.]*(refetch\w*|invalidateQueries)\(/i.test(
         sources[file],
       ),
   );

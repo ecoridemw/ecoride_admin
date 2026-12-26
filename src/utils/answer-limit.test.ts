@@ -49,10 +49,11 @@ describe('withAnswerLimit', () => {
   });
 
   it('stops waiting after the limit, and tells us when the answer comes later', async () => {
+    const refusal = answered(400, { error: 'The driver has a ride.' });
     for (const refused of [false, true]) {
       let settle = () => {};
       const request = new Promise<void>((resolve, reject) => {
-        settle = () => (refused ? reject(answered(400)) : resolve());
+        settle = () => (refused ? reject(refusal) : resolve());
       });
       const onLateAnswer = vi.fn();
       const text = withAnswerLimit(request, onLateAnswer).catch((error) =>
@@ -64,6 +65,7 @@ describe('withAnswerLimit', () => {
       settle();
       await vi.advanceTimersByTimeAsync(0);
       expect(onLateAnswer).toHaveBeenCalledOnce();
+      expect(onLateAnswer.mock.calls[0][0]).toBe(refused ? refusal : undefined);
     }
   });
 });

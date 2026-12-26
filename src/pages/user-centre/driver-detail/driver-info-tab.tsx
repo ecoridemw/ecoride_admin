@@ -32,7 +32,7 @@ import { dateOnly, refundText, type DriverRights } from './driver-detail-model';
 import { SectionTitle, TABLE_CELL } from './driver-detail-ui';
 import { DocumentPreview } from './document-preview';
 import { EditDriverPanel } from './edit-driver-panel';
-import { useLateRefusal } from './use-late-refusal';
+import { useLateRefusal } from '../../../hooks/use-late-refusal';
 
 const REPORT_FAILED = 'The PDF could not be downloaded. Try again.';
 const ENROLMENT_FAILED = 'Corporate enrolment could not be changed. Try again.';

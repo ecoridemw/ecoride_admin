@@ -38,7 +38,7 @@ import {
   SectionTitle,
   SettingGroup,
 } from './driver-detail-ui';
-import { useLateRefusal } from './use-late-refusal';
+import { useLateRefusal } from '../../../hooks/use-late-refusal';
 
 const UNKNOWN: StatePill = { label: 'Unknown', tone: 'neutral' };
 const NOT_APPLICABLE: StatePill = { label: 'N/A', tone: 'neutral' };
