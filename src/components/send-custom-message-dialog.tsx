@@ -867,13 +867,16 @@ export function SendCustomMessageDialog({
             pushSelected,
             routeAudiences,
             actions: effectiveActions,
-            loadCatalog: () =>
-              queryClient.fetchQuery({
-                queryKey: adminQueryKeys.messages.routes,
-                queryFn: getAdminMessageRoutes,
-                staleTime: 0,
-                retry: false,
-              }),
+            // Not through the query: it can join a load that waits for the network, and the message would then go
+            // out by itself when the network returns.
+            loadCatalog: async () => {
+              const catalog = await getAdminMessageRoutes();
+              queryClient.setQueryData(
+                adminQueryKeys.messages.routes,
+                catalog,
+              );
+              return catalog;
+            },
           });
           if (rateAppActive && rateAppEligibilityBlocked) {
             throw new UserFacingError(
