@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,6 +15,7 @@ import { readOpenConversationPath } from '../live-chat/browser-push';
 import type { LiveChatClient } from '../live-chat/client';
 import type { ServerEvent } from '../live-chat/contract';
 import type { LiveChatSocketStatus } from '../live-chat/socket';
+import type { PendingSend } from '../live-chat/thread';
 import { useLiveChatSocket } from '../live-chat/use-live-chat-socket';
 import { isCorporatePortal } from '../config/portal-scope';
 import { hasAnyAdminTier } from '../utils/admin-access';
@@ -33,6 +35,8 @@ interface LiveChatContextType {
   client: LiveChatClient;
   status: LiveChatSocketStatus;
   isConnected: boolean;
+  /** Messages that could not be sent, by conversation. Kept until we send them, log out or reload. */
+  unsent: Map<string, PendingSend>;
   /**
    * Registers a listener for realtime events and returns its unsubscribe
    * function. An event can arrive twice, so listeners must be idempotent.
@@ -56,6 +60,7 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const listeners = useRef(new Set<LiveChatEventListener>());
+  const [unsent] = useState(() => new Map<string, PendingSend>());
   // Live Chat is for operations admins only; other roles never open a socket.
   const isEligible =
     isAuthenticated &&
@@ -67,8 +72,11 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
   // The token is per admin. Explicit logout fires no event, so drop it here too.
   useEffect(() => {
     if (adminId === null) return;
-    return () => liveChatSessionTokens.clear();
-  }, [adminId]);
+    return () => {
+      liveChatSessionTokens.clear();
+      unsent.clear();
+    };
+  }, [adminId, unsent]);
 
   const status = useLiveChatSocket({
     url: liveChatClient.socketUrl,
@@ -118,9 +126,10 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
       client: liveChatClient,
       status,
       isConnected: status === 'open',
+      unsent,
       subscribe,
     }),
-    [isEnabled, status, subscribe],
+    [isEnabled, status, subscribe, unsent],
   );
 
   return (

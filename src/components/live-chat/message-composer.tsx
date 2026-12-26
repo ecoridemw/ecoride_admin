@@ -1,31 +1,31 @@
 import { useId, useState, type FormEvent } from 'react';
 import { TextAreaControl } from '../form-controls';
 import { MESSAGE_BODY_MAX_LENGTH } from '../../live-chat/contract';
-import { clientMessageIdFor, type PendingSend } from '../../live-chat/thread';
+import { clientMessageIdFor } from '../../live-chat/thread';
 import { createRequestId } from '../../utils/request-id';
+import { useLiveChat } from '../../context/live-chat-context';
 
 /**
  * The Live Chat composer: the shared text area and a send button. Enter
  * sends and Shift+Enter adds a line. The text clears only after the Worker
  * accepts the message; on failure it stays for a retry, and the retry reuses
  * the same `clientMessageId` so the message is stored once. `unsent` keeps a
- * failed message per conversation while another one is open.
+ * failed message per conversation when we open another one or another page.
  */
 export function MessageComposer({
   conversationId,
-  unsent,
   recipientName,
   isSending,
   onSend,
 }: {
   conversationId: string;
-  unsent: Map<string, PendingSend>;
   recipientName: string;
   isSending: boolean;
   onSend: (request: { body: string; clientMessageId: string }) => Promise<void>;
 }) {
   const inputId = useId();
   const hintId = useId();
+  const { unsent } = useLiveChat();
   const [text, setText] = useState(
     () => unsent.get(conversationId)?.body ?? '',
   );

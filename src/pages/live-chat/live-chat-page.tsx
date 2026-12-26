@@ -20,8 +20,7 @@ import {
 import { NewConversationPanel } from '../../components/live-chat/new-conversation-panel';
 import { ThreadPane } from '../../components/live-chat/thread-pane';
 import { EcorideArrowLeftIcon } from '@/icons-barrel';
-import { getLiveChatDirectory, getUserFacingError } from '../../api';
-import { canRepeat, type PendingSend } from '../../live-chat/thread';
+import { getLiveChatDirectory } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { useLiveChat } from '../../context/live-chat-context';
 import { useLiveChatConversations } from '../../hooks/use-live-chat-conversations';
@@ -50,7 +49,6 @@ export default function LiveChatPage() {
   const currentAdminId = user?.id ?? null;
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState<ActionSnackbarMessage | null>(null);
-  const [unsent] = useState(() => new Map<string, PendingSend>());
   const dismissNotice = useCallback(() => setNotice(null), []);
 
   // Browser notifications: off until the admin clicks the control below.
@@ -257,26 +255,7 @@ export default function LiveChatPage() {
                   senderName={(adminId) =>
                     names.get(adminId) ?? UNKNOWN_ADMIN_NAME
                   }
-                  unsent={unsent}
-                  onSendError={(error) =>
-                    setNotice(
-                      canRepeat(error)
-                        ? {
-                            tone: 'error',
-                            title: "We don't know whether your message arrived",
-                            description:
-                              'We kept your text. You can send it again, it arrives only once.',
-                          }
-                        : {
-                            tone: 'error',
-                            title: 'Message not sent',
-                            description: getUserFacingError(
-                              error,
-                              'Your message was kept. Try sending it again.',
-                            ),
-                          },
-                    )
-                  }
+                  onSendError={setNotice}
                 />
               ) : (
                 <div className="flex flex-1 items-center justify-center px-gutter py-12">

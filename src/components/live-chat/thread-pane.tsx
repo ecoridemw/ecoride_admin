@@ -1,14 +1,17 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import type { ActionSnackbarMessage } from '../action-snackbar';
 import { DataState } from '../data-state';
 import { MessageComposer } from './message-composer';
 import type { ConversationDto } from '../../live-chat/contract';
 import {
+  canRepeat,
   flattenMessagePages,
   formatMessageTime,
   groupMessages,
-  type PendingSend,
 } from '../../live-chat/thread';
+import { useLateRefusal } from '../../hooks/use-late-refusal';
+import { getUserFacingError } from '../../utils/user-facing-error';
 import {
   useLiveChatMessages,
   useMarkLiveChatRead,
@@ -17,6 +20,23 @@ import {
 
 /** Within this distance of the bottom, new messages keep the view pinned. */
 const PINNED_THRESHOLD_PX = 80;
+
+const sendErrorNotice = (error: unknown): ActionSnackbarMessage =>
+  canRepeat(error)
+    ? {
+        tone: 'error',
+        title: "We don't know whether your message arrived",
+        description:
+          'We kept your text. You can send it again, it arrives only once.',
+      }
+    : {
+        tone: 'error',
+        title: 'Message not sent',
+        description: getUserFacingError(
+          error,
+          'Your message was kept. Try sending it again.',
+        ),
+      };
 
 /**
  * The open conversation: divided message blocks grouped by day, a control to
@@ -29,19 +49,17 @@ export function ThreadPane({
   title,
   currentAdminId,
   senderName,
-  unsent,
   onSendError,
 }: {
   conversation: ConversationDto;
   title: string;
   currentAdminId: string | null;
   senderName: (adminId: string) => string;
-  /** Messages that could not be sent, by conversation. */
-  unsent: Map<string, PendingSend>;
-  onSendError: (error: unknown) => void;
+  onSendError: (notice: ActionSnackbarMessage) => void;
 }) {
   const messagesQuery = useLiveChatMessages(conversation.id);
   const send = useSendLiveChatMessage(conversation.id);
+  const reportLate = useLateRefusal(title);
   const pages = messagesQuery.data?.pages;
   const messages = useMemo(() => flattenMessagePages(pages ?? []), [pages]);
   const days = useMemo(() => groupMessages(messages), [messages]);
@@ -247,14 +265,15 @@ export function ThreadPane({
 
       <MessageComposer
         conversationId={conversation.id}
-        unsent={unsent}
         recipientName={title}
         isSending={send.isPending}
         onSend={async (request) => {
           try {
             await send.mutateAsync(request);
           } catch (error) {
-            onSendError(error);
+            const notice = sendErrorNotice(error);
+            onSendError(notice);
+            reportLate('Message to', `${notice.title}. ${notice.description}`);
             throw error;
           }
         }}
