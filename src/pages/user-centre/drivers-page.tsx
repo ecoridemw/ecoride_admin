@@ -8,7 +8,12 @@ import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, SearchInputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
@@ -255,6 +260,12 @@ export default function DriversPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  // The layout builds the page anew for every tab, so the tab hands the search over. It does not stand in
+  // the address, because it can be a phone number or an email address.
+  const location = useLocation();
+  const [initialSearch] = useState(
+    () => (location.state as { search?: string } | null)?.search ?? '',
+  );
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
   const corporateMenu = useDropdownMenu();
@@ -286,12 +297,13 @@ export default function DriversPage() {
     sortOrder: 'desc',
     isActive: true,
     approvalStatus: 'approved',
+    search: initialSearch || undefined,
   });
   const [statuses, setStatuses] = useState<string[]>([]);
   const [corporate, setCorporate] = useState<string[]>([]);
   const [versions, setVersions] = useState<string[]>([]);
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = useState(initialSearch);
   const debouncedSearch = useDebouncedValue(searchInput, 300);
 
   useEffect(() => {
@@ -471,17 +483,20 @@ export default function DriversPage() {
     [statuses, corporate, versions, platforms].every(
       (filter) => filter.length === 0,
     );
-  const { data: foundInOtherViews } = useQuery({
+  const otherViews = useQuery({
     queryKey: adminQueryKeys.drivers.list({
       search: query.search,
       everyView: true,
     }),
-    queryFn: () => getDrivers({ search: query.search, page: 1, pageSize: 20 }),
+    queryFn: () => getDrivers({ search: query.search, page: 1, pageSize: 200 }),
     enabled: searchIsEmpty,
   });
   const searchHint = searchIsEmpty
-    ? otherViewHint(foundInOtherViews?.drivers ?? [], view)
+    ? otherViewHint(otherViews.data?.drivers ?? [], view)
     : undefined;
+  // While somebody types, or the second answer is open, we cannot say yet what to do next.
+  const adviceIsOpen =
+    searchInput.trim() !== (query.search ?? '') || otherViews.isLoading;
 
   const sendOfflineMutation = useMutation({
     mutationFn: sendDriverOffline,
@@ -766,7 +781,10 @@ export default function DriversPage() {
           onChange={(nextView) => {
             const next = new URLSearchParams(searchParams);
             next.set('view', nextView);
-            setSearchParams(next, { replace: true });
+            setSearchParams(next, {
+              replace: true,
+              state: { search: searchInput.trim() },
+            });
           }}
         />
       </div>
@@ -1489,7 +1507,9 @@ export default function DriversPage() {
                 kind="empty"
                 title="No drivers found"
                 description={
-                  searchHint ?? 'Adjust filters or register a new driver.'
+                  adviceIsOpen
+                    ? undefined
+                    : (searchHint ?? 'Adjust filters or register a new driver.')
                 }
               />
             ) : null}
