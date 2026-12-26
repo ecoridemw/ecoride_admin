@@ -492,6 +492,7 @@ export function DriverAccessTab({
         <DeactivateDriverDialog
           driverId={driver.id}
           driverName={driver.fullName}
+          isActive={driver.isActive}
           blockedReason={deactivateBlocked}
           checkRide={checkRide}
           onClose={close}

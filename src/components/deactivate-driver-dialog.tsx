@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { deactivateDriver, getUserFacingError } from '../api';
@@ -13,6 +13,7 @@ const DEACTIVATE_FAILED = 'The account could not be deactivated. Try again.';
 export function DeactivateDriverDialog({
   driverId,
   driverName,
+  isActive,
   blockedReason,
   checkRide,
   onClose,
@@ -21,6 +22,7 @@ export function DeactivateDriverDialog({
 }: {
   driverId: string;
   driverName: string;
+  isActive: boolean;
   /** Set while the driver has a ride, or while we do not know. Our server checks it too with ecoridemw/ecoride#846. */
   blockedReason: string | null;
   /** Asks again whether the driver has a ride: the reason that blocks us, or null when we can go on. */
@@ -66,6 +68,11 @@ export function DeactivateDriverDialog({
       void checkRide();
     },
   });
+  // The driver we loaded again is deactivated, so there is nothing left to do here.
+  const isDone = mutation.isError && !isActive;
+  useEffect(() => {
+    if (isDone) onClose();
+  }, [isDone, onClose]);
   const validReason = reason.trim().length > 0 && reason.trim().length <= 500;
   return (
     <AdminSidePanel
