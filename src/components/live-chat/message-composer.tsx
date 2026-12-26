@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { TextAreaControl } from '../form-controls';
 import { MESSAGE_BODY_MAX_LENGTH } from '../../live-chat/contract';
 import { clientMessageIdFor, type PendingSend } from '../../live-chat/thread';
@@ -8,21 +8,27 @@ import { createRequestId } from '../../utils/request-id';
  * The Live Chat composer: the shared text area and a send button. Enter
  * sends and Shift+Enter adds a line. The text clears only after the Worker
  * accepts the message; on failure it stays for a retry, and the retry reuses
- * the same `clientMessageId` so the message is stored once.
+ * the same `clientMessageId` so the message is stored once. `unsent` keeps a
+ * failed message per conversation while another one is open.
  */
 export function MessageComposer({
+  conversationId,
+  unsent,
   recipientName,
   isSending,
   onSend,
 }: {
+  conversationId: string;
+  unsent: Map<string, PendingSend>;
   recipientName: string;
   isSending: boolean;
   onSend: (request: { body: string; clientMessageId: string }) => Promise<void>;
 }) {
   const inputId = useId();
   const hintId = useId();
-  const [text, setText] = useState('');
-  const failed = useRef<PendingSend | null>(null);
+  const [text, setText] = useState(
+    () => unsent.get(conversationId)?.body ?? '',
+  );
   const body = text.trim();
   const canSend = body.length > 0 && !isSending;
 
@@ -31,17 +37,17 @@ export function MessageComposer({
     if (!canSend) return;
     const clientMessageId = clientMessageIdFor(
       body,
-      failed.current,
+      unsent.get(conversationId) ?? null,
       createRequestId,
     );
     try {
       await onSend({ body, clientMessageId });
-      failed.current = null;
+      unsent.delete(conversationId);
       // Keep anything typed while the message was sending.
       setText((current) => (current.trim() === body ? '' : current));
     } catch {
       // The caller shows the failure; keep the text and id for a retry.
-      failed.current = { body, clientMessageId };
+      unsent.set(conversationId, { body, clientMessageId });
     }
   };
 

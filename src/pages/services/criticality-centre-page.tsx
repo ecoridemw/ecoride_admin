@@ -53,6 +53,7 @@ import {
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { hasAdminTier } from '../../utils/admin-access';
+import { getActionError } from '../../utils/answer-limit';
 import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import type {
@@ -254,11 +255,11 @@ export default function CriticalityCentrePage() {
   const refresh = () => client.invalidateQueries({ queryKey: ['criticality'] });
   const detect = useMutation({
     mutationFn: detectCriticalityCases,
-    onSuccess: refresh,
+    onSettled: refresh,
   });
   const claim = useMutation({
-    mutationFn: (id: string) => claimCriticalityCase(id),
-    onSuccess: refresh,
+    mutationFn: ({ id }: { id: string }) => claimCriticalityCase(id),
+    onSettled: refresh,
   });
 
   const showRefundOutcome = (result: RefundToWalletResult) => {
@@ -323,27 +324,32 @@ export default function CriticalityCentrePage() {
       amount: number;
       provider: string;
     }) => withdrawCriticalityWallet(id, amount, provider),
-    onSuccess: refresh,
+    onSettled: refresh,
   });
 
   const resolve = useMutation({
-    mutationFn: (id: string) =>
+    mutationFn: ({ id }: { id: string }) =>
       transitionCriticalityCase(
         id,
         'resolved',
         'Financial remedy verified.',
         'remedied',
       ),
-    onSuccess: refresh,
+    onSettled: refresh,
   });
 
-  const actionError = refund.error ?? sourceRefund.error;
-  const actionErrorMessage = actionError
-    ? getUserFacingError(
-        actionError,
-        'The refund could not be submitted. Try again.',
-      )
-    : undefined;
+  // Only the last action on the open case counts.
+  const lastAction = [
+    { ...refund, text: 'The refund could not be submitted. Try again.' },
+    { ...sourceRefund, text: 'The refund could not be submitted. Try again.' },
+    { ...withdrawal, text: 'The withdrawal was not accepted. Try again.' },
+    { ...claim, text: 'The case could not be claimed. Try again.' },
+    { ...resolve, text: 'The case could not be resolved. Try again.' },
+  ].reduce((last, next) => (next.submittedAt > last.submittedAt ? next : last));
+  const actionErrorMessage =
+    lastAction.isError && lastAction.variables?.id === detail.data?.id
+      ? getActionError(lastAction.error, lastAction.text)
+      : undefined;
 
   const notificationMethodAvailable =
     !detail.data ||
@@ -552,6 +558,16 @@ export default function CriticalityCentrePage() {
         />
       </MetricsGrid>
 
+      {detect.isError ? (
+        <InlineNotice
+          tone="error"
+          >
+          {getActionError(
+            detect.error,
+            'The detectors could not run. Try again.',
+          )}
+        </InlineNotice>
+      ) : null}
       {/* Search and Filter Controls */}
       {allCasesQuery.isError && (
         <InlineNotice
@@ -1048,7 +1064,7 @@ export default function CriticalityCentrePage() {
                 {actionMessage}
               </InlineNotice>
             ) : null}
-            {!isSafetyPing && actionError ? (
+            {!isSafetyPing && actionErrorMessage ? (
               <InlineNotice
                 tone="error"
                 className="mt-3"
@@ -1181,7 +1197,7 @@ export default function CriticalityCentrePage() {
                 <>
                   <button
                     className="btn-secondary"
-                    onClick={() => claim.mutate(detail.data.id)}
+                    onClick={() => claim.mutate({ id: detail.data.id })}
                   >
                     Claim
                   </button>
@@ -1249,13 +1265,14 @@ export default function CriticalityCentrePage() {
                             provider,
                           });
                       }}
+                      disabled={withdrawal.isPending}
                     >
                       Manual wallet withdrawal
                     </button>
                   ) : null}
                   <button
                     className="btn-secondary"
-                    onClick={() => resolve.mutate(detail.data.id)}
+                    onClick={() => resolve.mutate({ id: detail.data.id })}
                     disabled={!canResolveCase || resolve.isPending}
                   >
                     Resolve

@@ -55,6 +55,7 @@ import type {
   UpdateCompanyRequest,
 } from '../../types';
 import { formatDate, formatMoney } from '../../utils/formatters';
+import { getActionError } from '../../utils/answer-limit';
 import { adminQueryKeys } from '../../utils/admin-query';
 import {
   EcorideAddIcon,
@@ -451,6 +452,14 @@ export default function CorporatePage() {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.stats,
       });
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.companies,
+      });
+      void dialog.alert(
+        getActionError(error, 'The company could not be deleted. Try again.'),
+      );
     },
   });
 

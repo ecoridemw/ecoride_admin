@@ -58,6 +58,7 @@ import { SendCustomMessageDialog } from '../../components/send-custom-message-di
 import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
 import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import type { MessageDraftState } from '../../utils/message-draft';
+import { getActionError, RESULT_UNKNOWN } from '../../utils/answer-limit';
 import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
 import { listStatus, phoneState } from './driver-detail/driver-detail-model';
@@ -484,7 +485,15 @@ export default function DriversPage() {
 
   const activateMutation = useMutation({
     mutationFn: activateDriver,
-    onSuccess: () => {
+    onMutate: () => {
+      setToastMsg(null);
+      setStatusActionError(null);
+    },
+    onError: (error) =>
+      setStatusActionError(
+        getActionError(error, 'Could not activate this driver. Try again.'),
+      ),
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.drivers.all,
       });
@@ -1585,7 +1594,11 @@ export default function DriversPage() {
       {statusActionError && (
         <ActionSnackbar
           tone="error"
-          title="Driver action failed"
+          title={
+            statusActionError === RESULT_UNKNOWN
+              ? 'Driver action not confirmed'
+              : 'Driver action failed'
+          }
           description={statusActionError}
           onDismiss={() => setStatusActionError(null)}
         />

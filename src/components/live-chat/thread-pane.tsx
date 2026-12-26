@@ -7,6 +7,7 @@ import {
   flattenMessagePages,
   formatMessageTime,
   groupMessages,
+  type PendingSend,
 } from '../../live-chat/thread';
 import {
   useLiveChatMessages,
@@ -28,12 +29,15 @@ export function ThreadPane({
   title,
   currentAdminId,
   senderName,
+  unsent,
   onSendError,
 }: {
   conversation: ConversationDto;
   title: string;
   currentAdminId: string | null;
   senderName: (adminId: string) => string;
+  /** Messages that could not be sent, by conversation. */
+  unsent: Map<string, PendingSend>;
   onSendError: (error: unknown) => void;
 }) {
   const messagesQuery = useLiveChatMessages(conversation.id);
@@ -242,6 +246,8 @@ export function ThreadPane({
       </div>
 
       <MessageComposer
+        conversationId={conversation.id}
+        unsent={unsent}
         recipientName={title}
         isSending={send.isPending}
         onSend={async (request) => {

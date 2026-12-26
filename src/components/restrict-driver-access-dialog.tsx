@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 import {
   restrictDriverAccess,
   liftDriverRestriction,
@@ -15,7 +14,7 @@ import type {
   DriverRestrictionReasonType,
   RestrictDriverAccessRequest,
 } from '../types';
-import { hasNoAnswer, OUTCOME_UNKNOWN } from '../utils/answer-limit';
+import { mayHaveWorked, OUTCOME_UNKNOWN } from '../utils/answer-limit';
 import {
   buildVersionUpdateSmsText,
   isDriverVersionOutdated,
@@ -32,11 +31,6 @@ import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
 const SMS_NOT_SENT = 'restricted, but the SMS could not be sent.';
 const SMS_UNKNOWN = "restricted. We don't know whether the SMS was sent.";
-
-/** Our server saves and sends before its last steps, so after an error of its own the work can be done already. */
-const mayHaveWorked = (error: unknown) =>
-  hasNoAnswer(error) ||
-  (axios.isAxiosError(error) && (error.response?.status ?? 0) >= 500);
 
 export function RestrictDriverAccessDialog({
   driverId,

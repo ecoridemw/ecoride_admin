@@ -35,6 +35,7 @@ import {
 import type { CorporatePolicy } from '../../types';
 import { FORM_LABEL_CLASS } from '../../components/form-controls';
 import { adminQueryKeys } from '../../utils/admin-query';
+import { getActionError } from '../../utils/answer-limit';
 import { formatDate, formatMoney } from '../../utils/formatters';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
@@ -212,11 +213,15 @@ export default function CorporateAdminControlsPage() {
         queryKey: adminQueryKeys.corporateAdmin.costCentres,
       });
     },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.costCentres,
+      }),
   });
 
   const budgetMutation = useMutation({
     mutationFn: saveCorporateBudget,
-    onSuccess: () =>
+    onSettled: () =>
       void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.budgets,
       }),
@@ -230,7 +235,7 @@ export default function CorporateAdminControlsPage() {
       id: string;
       decision: 'approved' | 'rejected';
     }) => decideCorporateApproval(id, decision),
-    onSuccess: () =>
+    onSettled: () =>
       void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.approvals('pending'),
       }),
@@ -559,6 +564,17 @@ export default function CorporateAdminControlsPage() {
             >
               Add cost centre
             </button>
+            {centreMutation.isError ? (
+              <InlineNotice
+                tone="error"
+                className="mt-2"
+              >
+                {getActionError(
+                  centreMutation.error,
+                  'The cost centre could not be added. Try again.',
+                )}
+              </InlineNotice>
+            ) : null}
           </div>
 
           <div className="mt-4 divide-y divide-border">
@@ -706,6 +722,17 @@ export default function CorporateAdminControlsPage() {
             >
               Add budget
             </button>
+            {budgetMutation.isError ? (
+              <InlineNotice
+                tone="error"
+                className="mt-2"
+              >
+                {getActionError(
+                  budgetMutation.error,
+                  'The budget could not be added. Try again.',
+                )}
+              </InlineNotice>
+            ) : null}
           </div>
 
           <div className="mt-4 divide-y divide-border">
@@ -764,6 +791,17 @@ export default function CorporateAdminControlsPage() {
           </StatusPill>
         </div>
 
+        {approvalMutation.isError ? (
+          <InlineNotice
+            tone="error"
+            className="mt-2"
+          >
+            {getActionError(
+              approvalMutation.error,
+              'Your decision could not be saved. Try again.',
+            )}
+          </InlineNotice>
+        ) : null}
         <div className="mt-4 divide-y divide-border">
           {approvalsQuery.data?.map((item) => (
             <div

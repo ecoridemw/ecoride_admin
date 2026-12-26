@@ -14,6 +14,7 @@ import type {
 } from '../live-chat/contract';
 import {
   applyMessageToConversations,
+  canRepeat,
   insertMessage,
   setConversationUnread,
   shouldMarkRead,
@@ -159,8 +160,9 @@ export function useMarkLiveChatRead(
         queryKey: adminQueryKeys.liveChat.conversations,
       });
     },
-    // A failed mark leaves the conversation unread, which the list already
-    // shows. It is not retried in a loop: the next new message tries again.
+    // Marking twice changes nothing, so a mark without an answer repeats by itself, up to 30 seconds apart.
+    // After ten tries the conversation stays unread in the list until the next new message.
+    retry: (failures, error) => failures < 10 && canRepeat(error),
   });
 
   useEffect(() => {

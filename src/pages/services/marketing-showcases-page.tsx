@@ -67,6 +67,7 @@ import type {
   SaveMarketingShowcaseRequest,
 } from '../../types';
 import { formatDate, showcasePlacementLabel } from '../../utils/formatters';
+import { getActionError } from '../../utils/answer-limit';
 import {
   formatMarketingImageBytes,
   prepareMarketingImageSource,
@@ -650,7 +651,7 @@ export default function MarketingShowcasesPage() {
 
   const deactivate = useMutation({
     mutationFn: deactivateMarketingShowcase,
-    onSuccess: refresh,
+    onSettled: refresh,
   });
   const permanentlyDelete = useMutation({
     mutationFn: deleteMarketingShowcase,
@@ -891,6 +892,17 @@ export default function MarketingShowcasesPage() {
           Received measurements include archived showcases. Background uploads
           can arrive later; older Rider releases are unmeasured.
         </p>
+        {deactivate.isError ? (
+          <InlineNotice
+            tone="error"
+            className="mt-2"
+          >
+            {getActionError(
+              deactivate.error,
+              'The showcase could not be deactivated. Try again.',
+            )}
+          </InlineNotice>
+        ) : null}
         {measurements.isError ? (
           <InlineNotice
             tone="error"

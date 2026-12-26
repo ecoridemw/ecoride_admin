@@ -84,6 +84,7 @@ import type {
 } from '../../types';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../../utils/admin-access';
+import { getActionError } from '../../utils/answer-limit';
 import {
   formatDate as formatAdminDate,
   formatMK,
@@ -915,6 +916,17 @@ export default function PendingDriversPage() {
       });
       setSelectedVehicleRequest(null);
     },
+    onError: (error) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
+      void dialog.alert(
+        getActionError(
+          error,
+          'The vehicle request could not be approved. Try again.',
+        ),
+      );
+    },
   });
 
   const rejectVehicleMutation = useMutation({
@@ -934,6 +946,10 @@ export default function PendingDriversPage() {
       setVehicleRejectionReason('');
       setSelectedVehicleRequest(null);
     },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      }),
   });
 
   const batchReviewVehicleMutation = useMutation({
@@ -986,6 +1002,7 @@ export default function PendingDriversPage() {
   };
 
   const openVehicleRejectModal = (request: DriverVehicleRequest) => {
+    rejectVehicleMutation.reset();
     setSelectedVehicleRequest(request);
     setShowVehicleRejectModal(true);
   };
@@ -4383,6 +4400,17 @@ export default function PendingDriversPage() {
               className="input mb-3 h-24 w-full resize-none"
               placeholder="Rejection reason…"
             />
+            {rejectVehicleMutation.isError ? (
+              <InlineNotice
+                tone="error"
+                className="mb-3"
+              >
+                {getActionError(
+                  rejectVehicleMutation.error,
+                  'The vehicle request could not be rejected. Try again.',
+                )}
+              </InlineNotice>
+            ) : null}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
