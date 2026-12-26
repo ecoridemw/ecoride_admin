@@ -8,7 +8,6 @@ import {
   sendDriverAppUpdateSms,
   getUserFacingError,
 } from '../api';
-import { useAdminDialog } from '../context/admin-dialog-context';
 import type {
   DriverCapability,
   DriverRestrictionReasonType,
@@ -43,6 +42,7 @@ export function RestrictDriverAccessDialog({
   existingReason,
   onClose,
   onSuccess,
+  onSmsProblem,
   onRefused,
 }: {
   driverId: string;
@@ -55,12 +55,13 @@ export function RestrictDriverAccessDialog({
   existingReason?: string;
   onClose: () => void;
   onSuccess?: (msg: string) => void;
+  /** The restriction is saved, but its SMS is not confirmed. The page shows this, because the panel closes. */
+  onSmsProblem: (message: string) => void;
   /** The text of a refusal, for a page that shows it when we have left this panel. */
   onRefused?: (reason: string) => void;
 }) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
-  const dialog = useAdminDialog();
   const [mode, setMode] = useState<'restrict' | 'lift'>(
     isCurrentlyRestricted ? 'lift' : 'restrict',
   );
@@ -144,7 +145,7 @@ export function RestrictDriverAccessDialog({
     },
     onSuccess: (smsProblem) => {
       refresh();
-      if (smsProblem) void dialog.alert(`${driverName} is ${smsProblem}`);
+      if (smsProblem) onSmsProblem(`${driverName} is ${smsProblem}`);
       else onSuccess?.(`Driver access restricted successfully.`);
       onClose();
     },
