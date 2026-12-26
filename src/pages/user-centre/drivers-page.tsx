@@ -55,6 +55,12 @@ import {
   type ScrollableTabNavItem,
 } from '../../components';
 import { SendCustomMessageDialog } from '../../components/send-custom-message-dialog';
+import {
+  deactivatedDriverCount,
+  driverDirectoryLabels,
+  otherViewHint,
+  type DriverDirectoryView,
+} from '../../utils/driver-directory';
 import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
 import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import type { MessageDraftState } from '../../utils/message-draft';
@@ -122,9 +128,6 @@ const platformFilterOptions = [
   { value: 'android', label: 'Android' },
   { value: 'ios', label: 'Apple (iOS)' },
 ];
-
-type DriverDirectoryView =
-  'active' | 'deactivated' | 'flagged' | 'restricted' | 'unrestricted';
 
 function normalizeDriverPlatform(
   platform?: string,
@@ -460,6 +463,26 @@ export default function DriversPage() {
       : adminPollingTiers.frequent,
   });
 
+  // Only when the tab alone hides the driver: another filter could be the reason too.
+  const searchIsEmpty =
+    !!query.search &&
+    query.search === searchInput.trim() &&
+    data?.totalCount === 0 &&
+    [statuses, corporate, versions, platforms].every(
+      (filter) => filter.length === 0,
+    );
+  const { data: foundInOtherViews } = useQuery({
+    queryKey: adminQueryKeys.drivers.list({
+      search: query.search,
+      everyView: true,
+    }),
+    queryFn: () => getDrivers({ search: query.search, page: 1, pageSize: 20 }),
+    enabled: searchIsEmpty,
+  });
+  const searchHint = searchIsEmpty
+    ? otherViewHint(foundInOtherViews?.drivers ?? [], view)
+    : undefined;
+
   const sendOfflineMutation = useMutation({
     mutationFn: sendDriverOffline,
     onMutate: () => {
@@ -524,7 +547,7 @@ export default function DriversPage() {
   const activeDriversCount =
     stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
   const deactivatedDriversCount = stats
-    ? Math.max(stats.totalDrivers - stats.activeDrivers, 0)
+    ? deactivatedDriverCount(stats)
     : !isActiveView && !isFlaggedView
       ? data?.totalCount
       : undefined;
@@ -535,23 +558,23 @@ export default function DriversPage() {
   const tabs: ScrollableTabNavItem<DriverDirectoryView>[] = [
     {
       value: 'active',
-      label: 'Active Drivers',
+      label: driverDirectoryLabels.active,
       count: activeDriversCount,
     },
     {
       value: 'deactivated',
-      label: 'Deactivated/Removed',
+      label: driverDirectoryLabels.deactivated,
       count: deactivatedDriversCount,
     },
     {
       value: 'flagged',
-      label: 'Flagged Drivers',
+      label: driverDirectoryLabels.flagged,
       count: flaggedAccountsCount,
     },
-    { value: 'restricted', label: 'Restricted Access' },
+    { value: 'restricted', label: driverDirectoryLabels.restricted },
     {
       value: 'unrestricted',
-      label: 'Unrestricted Access',
+      label: driverDirectoryLabels.unrestricted,
     },
   ];
 
@@ -1465,7 +1488,9 @@ export default function DriversPage() {
               <DataState
                 kind="empty"
                 title="No drivers found"
-                description="Adjust filters or register a new driver."
+                description={
+                  searchHint ?? 'Adjust filters or register a new driver.'
+                }
               />
             ) : null}
 

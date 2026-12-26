@@ -1301,6 +1301,7 @@ export interface AdminStats {
   pendingApprovalCount: number; // Drivers awaiting approval
   pendingVehicleRequestCount: number; // Vehicle requests awaiting review
   flaggedDriversCount?: number; // Distinct drivers with pending KYC or expiring license
+  deactivatedDriversCount?: number; // Drivers whose account is not active
   recentActivity: RecentActivity[];
 }
 
