@@ -861,9 +861,11 @@ function FleetDetailModal({
                         <StatusPill
                           status={vehicle.isActive ? 'active' : 'inactive'}
                         />
-                        <p className="text-xs text-foreground mt-1">
-                          {fleetVehicleDriverName(vehicle)}
-                        </p>
+                        {fleetVehicleDriverName(vehicle) && (
+                          <p className="text-xs text-foreground mt-1">
+                            {fleetVehicleDriverName(vehicle)}
+                          </p>
+                        )}
                       </div>
                     </div>
                   ))}

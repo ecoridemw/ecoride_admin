@@ -57,7 +57,7 @@ describe('fleet vehicle list', () => {
     expect(fleetVehicleDriverName(vehicle)).toBe('Test Driver');
   });
 
-  it.each([null, '', ' '])('shows a dash for %j', (currentDriverName) => {
-    expect(fleetVehicleDriverName({ ...vehicle, currentDriverName })).toBe('—');
+  it.each([null, '', ' '])('has no driver line for %j', (currentDriverName) => {
+    expect(fleetVehicleDriverName({ ...vehicle, currentDriverName })).toBeNull();
   });
 });

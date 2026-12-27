@@ -13,6 +13,6 @@ export function fleetDriverInitials(driver: FleetDriverSummary): string {
     .toUpperCase();
 }
 
-export function fleetVehicleDriverName(vehicle: FleetVehicle): string {
-  return vehicle.currentDriverName?.trim() || '—';
+export function fleetVehicleDriverName(vehicle: FleetVehicle): string | null {
+  return vehicle.currentDriverName?.trim() || null;
 }
