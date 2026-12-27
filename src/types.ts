@@ -1816,6 +1816,16 @@ export interface UpdateFleetRequest {
   isActive?: boolean;
 }
 
+// Fields used by the fleet detail panel. The manager directory uses FleetDriverInfo.
+export type FleetDriverSummary = Pick<
+  Driver,
+  'id' | 'status' | 'createdAt' | 'profilePictureUrl'
+> & {
+  name: string;
+  email: string | null;
+  phone: string | null;
+};
+
 export interface FleetVehicle {
   id: string;
   vehicleCode: string;
@@ -1825,10 +1835,8 @@ export interface FleetVehicle {
   color: string;
   licensePlate: string;
   vehicleType: string;
-  capacity: number;
   isActive: boolean;
-  driverName?: string;
-  createdAt: string;
+  currentDriverName: string | null;
 }
 
 // =====================================================

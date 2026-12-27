@@ -47,6 +47,11 @@ import type {
   UpdateFleetRequest,
 } from '../../types';
 import { formatDate, formatMK } from '../../utils/formatters';
+import {
+  fleetDriverInitials,
+  fleetDriverName,
+  fleetVehicleDriverName,
+} from '../../utils/fleet-names';
 import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
 import { EcorideCloseIcon, EcorideAddIcon } from '@/icons-barrel';
 
@@ -856,11 +861,9 @@ function FleetDetailModal({
                         <StatusPill
                           status={vehicle.isActive ? 'active' : 'inactive'}
                         />
-                        {vehicle.driverName && (
-                          <p className="text-xs text-foreground mt-1">
-                            {vehicle.driverName}
-                          </p>
-                        )}
+                        <p className="text-xs text-foreground mt-1">
+                          {fleetVehicleDriverName(vehicle)}
+                        </p>
                       </div>
                     </div>
                   ))}
@@ -902,13 +905,12 @@ function FleetDetailModal({
                           />
                         ) : (
                           <div className="w-10 h-10 rounded-full bg-accent-100 flex items-center justify-center text-accent-700 font-medium">
-                            {driver.firstName?.[0]}
-                            {driver.lastName?.[0]}
+                            {fleetDriverInitials(driver)}
                           </div>
                         )}
                         <div>
                           <p className="font-medium text-foreground">
-                            {driver.firstName} {driver.lastName}
+                            {fleetDriverName(driver)}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {driver.phone ? (

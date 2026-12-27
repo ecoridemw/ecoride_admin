@@ -130,6 +130,7 @@ import type {
   Fleet,
   CreateFleetRequest,
   UpdateFleetRequest,
+  FleetDriverSummary,
   FleetVehicle,
   // Vehicle request types
   DriverVehicleRequest,
@@ -4942,8 +4943,12 @@ export async function getFleetVehicles(
   return response.data;
 }
 
-export async function getFleetDrivers(fleetId: string): Promise<Driver[]> {
-  const response = await api.get<Driver[]>(`/fleets/${fleetId}/drivers`);
+export async function getFleetDrivers(
+  fleetId: string,
+): Promise<FleetDriverSummary[]> {
+  const response = await api.get<FleetDriverSummary[]>(
+    `/fleets/${fleetId}/drivers`,
+  );
   return response.data;
 }
 
