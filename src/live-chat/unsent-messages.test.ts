@@ -38,14 +38,47 @@ describe('unsent messages', () => {
     expect(send('a')?.clientMessageId).toBe('id-1');
   });
 
-  it('gives another text, and a text that we deleted and typed again, a new id', () => {
+  it('gives another text a new id', () => {
     const { unsent, send } = start();
     send('a', 'First');
     unsent.failed('a', 'id-1');
     expect(send('a', 'Second')?.clientMessageId).toBe('id-2');
-    unsent.failed('a', 'id-2');
+  });
+
+  it('keeps the id when we empty the box and type the same text again', () => {
+    const { unsent, send } = start();
+    send('a', 'First');
+    unsent.failed('a', 'id-1');
     unsent.edit('a', '');
-    expect(send('a', 'Second')?.clientMessageId).toBe('id-3');
+    expect(unsent.get('a').text).toBe('');
+    expect(send('a', 'First')?.clientMessageId).toBe('id-1');
+    unsent.accepted('a', 'id-1');
+    // The first one is stored now, so the same text is a new message.
+    expect(send('a', 'First')?.clientMessageId).toBe('id-2');
+  });
+
+  it('forgets the id when a late answer comes while the box is empty', () => {
+    const { unsent, send } = start();
+    send('a', 'First');
+    unsent.failed('a', 'id-1');
+    unsent.edit('a', '');
+    unsent.accepted('a', 'id-1');
+    expect(send('a', 'First')?.clientMessageId).toBe('id-2');
+  });
+
+  it('knows whether a late refusal belongs to the last try', () => {
+    const { unsent, send } = start();
+    const first = send('a', 'First')!;
+    expect(unsent.isLastTry('a', first)).toBe(false);
+    unsent.failed('a', 'id-1');
+    expect(unsent.isLastTry('a', first)).toBe(true);
+    // The same id, but a newer try with its own answer.
+    const second = send('a')!;
+    unsent.failed('a', 'id-1');
+    expect(unsent.isLastTry('a', first)).toBe(false);
+    expect(unsent.isLastTry('a', second)).toBe(true);
+    unsent.clear();
+    expect(unsent.isLastTry('a', second)).toBe(false);
   });
 
   it('lets an answer change only the message with its own id', () => {

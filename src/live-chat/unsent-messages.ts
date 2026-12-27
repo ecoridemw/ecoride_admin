@@ -3,7 +3,10 @@ import { clientMessageIdFor, type PendingSend } from './thread';
 /** What the message box of one conversation holds. */
 export interface UnsentMessage {
   text: string;
-  /** The last send of this text. A retry of the same text reuses its id. */
+  /**
+   * The last try that the Worker has not accepted. Sending the same text again reuses its id, also after we emptied
+   * the box in between, because the Worker can have stored it.
+   */
   attempt: PendingSend | null;
   isSending: boolean;
 }
@@ -20,7 +23,7 @@ export function createUnsentMessages() {
   const listeners = new Set<() => void>();
 
   const set = (conversationId: string, message: UnsentMessage) => {
-    if (message.text === '' && !message.isSending)
+    if (message.text === '' && message.attempt === null)
       messages.delete(conversationId);
     else messages.set(conversationId, message);
     listeners.forEach((listener) => listener());
@@ -67,6 +70,11 @@ export function createUnsentMessages() {
       if (!isLatest(conversationId, clientMessageId)) return false;
       set(conversationId, { ...get(conversationId), isSending: false });
       return true;
+    },
+    /** True when this try has ended and no newer one has started. */
+    isLastTry: (conversationId: string, attempt: PendingSend): boolean => {
+      const message = get(conversationId);
+      return message.attempt === attempt && !message.isSending;
     },
     clear: () => {
       messages.clear();
