@@ -17,16 +17,12 @@ import { InlineNotice } from './inline-notice';
 export function OpenWithdrawals({
   requests,
   wallet,
-  onNotInWallet,
 }: {
   requests: OpenMoneyRequest[];
   wallet: UseQueryResult<AdminWalletAudit>;
-  /** We checked the wallet: these withdrawals, which our server refused, are not in it. */
-  onNotInWallet: (refused: OpenMoneyRequest[]) => void;
 }) {
   const isLoaded = wallet.isSuccess && !wallet.isFetching;
   const entries = withdrawalEntries(wallet.data).slice(0, 5);
-  const refused = requests.filter((request) => request.conflict);
 
   return (
     <section
@@ -53,10 +49,6 @@ export function OpenWithdrawals({
             ? { label: 'Load the wallet', onClick: () => void wallet.refetch() }
             : undefined
         }
-        onDismiss={
-          isLoaded && refused.length ? () => onNotInWallet(refused) : undefined
-        }
-        dismissLabel="Not in the wallet"
       >
         {isLoaded
           ? 'Check the wallet below. The same amount again continues the same withdrawal: our server does not make a second one. Another amount is a separate withdrawal.'

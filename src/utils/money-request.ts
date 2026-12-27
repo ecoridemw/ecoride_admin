@@ -98,6 +98,10 @@ export function openMoneyRequestsText(scope: string): string {
   );
 }
 
+/** The open requests of one scope at this moment, oldest first. */
+export const openMoneyRequests = (scope: string) =>
+  JSON.parse(openMoneyRequestsText(scope)) as OpenMoneyRequest[];
+
 /** Forgets the key after a clear answer, unless another tab has started a new request since. */
 export function closeMoneyRequest(scope: string, request: OpenMoneyRequest) {
   const name = nameOf(scope, request.amount);

@@ -71,6 +71,7 @@ import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import {
   closeMoneyRequest,
+  openMoneyRequests,
   sendMoneyRequest,
   type OpenMoneyRequest,
 } from '../../utils/money-request';
@@ -1308,11 +1309,6 @@ export default function CriticalityCentrePage() {
               <OpenWithdrawals
                 requests={openWithdrawals}
                 wallet={walletCheck}
-                onNotInWallet={(refused) =>
-                  refused.forEach((request) =>
-                    closeMoneyRequest(withdrawalScope, request),
-                  )
-                }
               />
             ) : null}
             {!isSafetyPing && !isFareDispute && !canRefundToSource ? (
@@ -1506,10 +1502,15 @@ export default function CriticalityCentrePage() {
                         const same = openWithdrawals.find(
                           (request) => request.amount === amount,
                         );
-                        const other = openWithdrawals[0];
+                        // Another tab can have sent one while we typed.
+                        const openNow = openMoneyRequests(withdrawalScope);
+                        const isContinued =
+                          same ||
+                          openNow.some((request) => request.amount === amount);
+                        const other = openNow[0];
                         if (
                           other &&
-                          !same &&
+                          !isContinued &&
                           !(await dialog.confirm(
                             `${openWithdrawalText(other)} ${formatMoney(amount)} is a separate withdrawal. Send it too?`,
                             { confirmLabel: 'Send withdrawal' },

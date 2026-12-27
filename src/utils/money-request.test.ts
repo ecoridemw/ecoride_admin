@@ -3,9 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ANSWERED_MEANWHILE,
   closeMoneyRequest,
-  openMoneyRequestsText,
+  openMoneyRequests,
   sendMoneyRequest,
-  type OpenMoneyRequest,
 } from './money-request';
 
 const answer = (status?: number) =>
@@ -16,8 +15,7 @@ const answer = (status?: number) =>
     undefined,
     status ? ({ status } as AxiosResponse) : undefined,
   );
-const open = (scope: string) =>
-  JSON.parse(openMoneyRequestsText(scope)) as OpenMoneyRequest[];
+const open = openMoneyRequests;
 /** Presses once and returns the key that went out. */
 const press = async (scope: string, amount: number | null, error?: unknown) => {
   let sent = '';
@@ -55,6 +53,22 @@ describe('the key of a money action', () => {
     expect(await press('mixed', 1000, answer(400))).toBe(first);
     expect(open('mixed')).toHaveLength(1);
     expect(open('mixed')[0].conflict).toBeFalsy();
+  });
+
+  it('gives one withdrawal when our server says conflict after the payout', async () => {
+    // Our server saves the withdrawal, and then its connection breaks. It knows the key after that.
+    const saved = new Map<string, string>();
+    const withdraw = (breaks: boolean) =>
+      sendMoneyRequest({ scope: 'broken', amount: 1000 }, async (key) => {
+        if (!saved.has(key)) saved.set(key, `withdrawal-${saved.size + 1}`);
+        if (breaks) throw answer(409);
+        return saved.get(key);
+      });
+    await withdraw(true).catch(() => undefined);
+    await withdraw(true).catch(() => undefined);
+    expect(open('broken')).toHaveLength(1);
+    expect((await withdraw(false)).result).toBe('withdrawal-1');
+    expect(saved.size).toBe(1);
   });
 
   it('stays while the result is not final, also when a later answer is lost', async () => {
