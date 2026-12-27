@@ -294,6 +294,7 @@ export default function LiveChatPage() {
 
       {notice ? (
         <ActionSnackbar
+          key={`${notice.title} ${notice.description}`}
           {...notice}
           onDismiss={dismissNotice}
         />

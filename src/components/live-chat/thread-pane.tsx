@@ -146,17 +146,26 @@ export function ThreadPane({
   // The answer goes to `unsent`, because this pane can be gone by then.
   const sendMessage = async (request: PendingSend) => {
     const { clientMessageId } = request;
+    const report = (error: unknown) => {
+      const notice = sendErrorNotice(error);
+      onSendError(notice);
+      reportLate('Message to', `${notice.title}. ${notice.description}`);
+    };
     const answer = send
       .mutateAsync(request)
       .then(() => unsent.accepted(conversation.id, clientMessageId));
     try {
-      // After the limit we can send again. A late answer still counts.
-      await withAnswerLimit(answer, () => undefined);
+      // After the limit we can send again. A late answer still counts, and a refusal replaces "We don't know".
+      await withAnswerLimit(answer, (refusal) => {
+        if (
+          refusal &&
+          !canRepeat(refusal) &&
+          unsent.isLastTry(conversation.id, request)
+        )
+          report(refusal);
+      });
     } catch (error) {
-      if (!unsent.failed(conversation.id, clientMessageId)) return;
-      const notice = sendErrorNotice(error);
-      onSendError(notice);
-      reportLate('Message to', `${notice.title}. ${notice.description}`);
+      if (unsent.failed(conversation.id, clientMessageId)) report(error);
     }
   };
 
