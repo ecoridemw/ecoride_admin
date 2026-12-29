@@ -17,6 +17,7 @@ import {
   verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
 } from '../api';
 import type { AuthResponse, LoginResult, User } from '../types';
+import { forgetUnsentMessages } from '../live-chat/unsent-messages';
 import { isAdminPortalUser } from '../utils/admin-access';
 import { isPortalCompatibleUser } from '../config/portal-scope';
 
@@ -210,13 +211,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void persistAdminUser(updatedUser).catch(() => undefined);
   };
 
+  const isAuthenticated =
+    !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user);
+  // Live Chat is not on the page when a session has expired during a reload, so its texts end here.
+  useEffect(() => {
+    if (isLoading || isAuthenticated) return;
+    try {
+      forgetUnsentMessages(window.sessionStorage);
+    } catch {
+      // Without storage there is nothing to forget.
+    }
+  }, [isLoading, isAuthenticated]);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         token,
-        isAuthenticated:
-          !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
+        isAuthenticated,
         isLoading,
         login,
         verifyLoginOtp,

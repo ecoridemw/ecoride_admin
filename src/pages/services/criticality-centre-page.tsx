@@ -338,6 +338,13 @@ export default function CriticalityCentrePage() {
     onSettled: refresh,
   });
 
+  // Closing the case would hide the answer of an action under way.
+  const isCaseBusy =
+    (reviewGuard?.caseId === selectedId && !!reviewGuard?.busy) ||
+    [refund, sourceRefund, withdrawal, claim, resolve].some(
+      ({ isPending, variables }) => isPending && variables?.id === selectedId,
+    );
+
   // Every action on the open case keeps its own error, so a slow refusal does not hide behind a later action.
   const actionErrors = [
     {
@@ -827,7 +834,7 @@ export default function CriticalityCentrePage() {
         <AdminSidePanel
           labelledBy="criticality-case-title"
           onClose={() => void closeCase()}
-          closeDisabled={reviewGuard?.caseId === selectedId && reviewGuard.busy}
+          closeDisabled={isCaseBusy}
           size="md"
         >
           <section
@@ -851,9 +858,7 @@ export default function CriticalityCentrePage() {
                     className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
                     aria-label="Close case portal"
                     onClick={() => void closeCase()}
-                    disabled={
-                      reviewGuard?.caseId === selectedId && reviewGuard.busy
-                    }
+                    disabled={isCaseBusy}
                   >
                     <EcorideCloseIcon sx={{ fontSize: 20 }} />
                   </button>

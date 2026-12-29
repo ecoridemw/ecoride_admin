@@ -1,20 +1,15 @@
-import type { MessageDto } from './contract';
+import { storagePrefix } from '../config/portal-scope';
 import { clientMessageIdFor, type PendingSend } from './thread';
-
-/** A message that the Worker has not accepted yet, as far as we know. */
-interface OpenSend extends PendingSend {
-  /** When the newest message that we saw before the first try was stored. Ours can only be newer. */
-  after: string;
-}
 
 /** What the message box of one conversation holds. */
 export interface UnsentMessage {
   text: string;
   /**
    * Every message without a yes from the Worker, the last try at the end. Sending the same text again reuses its id,
-   * also after other messages or a reload, because the Worker can have stored it.
+   * also after other messages or a reload, because the Worker can have stored it. Only an answer with this id settles
+   * a message. The conversation cannot: it does not name the ids, and another tab can have sent the same text.
    */
-  open: OpenSend[];
+  open: PendingSend[];
   isSending: boolean;
 }
 
@@ -23,21 +18,31 @@ const EMPTY: UnsentMessage = { text: '', open: [], isSending: false };
 /** The tab's own storage: it survives a reload and ends with the tab. */
 type TabStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const isOpenSend = (value: unknown): value is OpenSend => {
-  const send = value as Partial<OpenSend> | null;
+const KEY_PREFIX = `${storagePrefix}:live-chat-unsent:`;
+export const unsentMessagesKey = (adminId: string) => KEY_PREFIX + adminId;
+
+/** Without a session nobody owns the messages in this tab any more, also when it expired during a reload. */
+export function forgetUnsentMessages(
+  storage: Pick<Storage, 'length' | 'key' | 'removeItem'>,
+) {
+  Array.from({ length: storage.length }, (_, index) => storage.key(index))
+    .filter((key) => key?.startsWith(KEY_PREFIX))
+    .forEach((key) => storage.removeItem(key!));
+}
+
+const isOpenSend = (value: unknown): value is PendingSend => {
+  const send = value as Partial<PendingSend> | null;
   return (
-    typeof send?.body === 'string' &&
-    typeof send.clientMessageId === 'string' &&
-    typeof send.after === 'string'
+    typeof send?.body === 'string' && typeof send.clientMessageId === 'string'
   );
 };
 
-function parseOpen(raw: string | null): Array<[string, OpenSend[]]> {
+function parseOpen(raw: string | null): Array<[string, PendingSend[]]> {
   try {
     const value: unknown = JSON.parse(raw ?? '[]');
     return Array.isArray(value)
       ? value.filter(
-          (entry): entry is [string, OpenSend[]] =>
+          (entry): entry is [string, PendingSend[]] =>
             Array.isArray(entry) &&
             typeof entry[0] === 'string' &&
             Array.isArray(entry[1]) &&
@@ -140,7 +145,6 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
     start: (
       conversationId: string,
       createId: () => string,
-      after = '',
     ): PendingSend | null => {
       const { text, open, isSending } = get(conversationId);
       const body = text.trim();
@@ -149,7 +153,6 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       const next = {
         body,
         clientMessageId: clientMessageIdFor(body, earlier, createId),
-        after: earlier?.after ?? after,
       };
       set(conversationId, {
         text,
@@ -159,12 +162,6 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       return next;
     },
     accepted,
-    /** Closes the messages that the conversation shows, so the same text after that is a new message. */
-    arrived: (conversationId: string, own: MessageDto[]) => {
-      for (const { body, clientMessageId, after } of get(conversationId).open)
-        if (own.some((sent) => sent.body === body && sent.createdAt > after))
-          accepted(conversationId, clientMessageId);
-    },
     /** False when the message is gone, for example because we signed out: then there is nothing to report. */
     failed: (conversationId: string, clientMessageId: string): boolean => {
       if (!isUnderWay(conversationId, clientMessageId)) return false;

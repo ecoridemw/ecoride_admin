@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { MessageDto } from './contract';
-import { createUnsentMessages } from './unsent-messages';
+import {
+  createUnsentMessages,
+  forgetUnsentMessages,
+  unsentMessagesKey,
+} from './unsent-messages';
 
 const tab = () => {
   const values = new Map<string, string>();
@@ -168,18 +171,20 @@ describe('unsent messages', () => {
     expect(unsent.start('a', () => 'id-1')?.clientMessageId).toBe('id-1');
   });
 
-  it('closes a message that the conversation shows, but not because of an older one', () => {
-    const { unsent, send } = start();
-    const sent = (createdAt: string) =>
-      [{ body: 'Yes', createdAt }] as MessageDto[];
-    unsent.edit('a', 'Yes');
-    unsent.start('a', () => 'id-0', '2026-12-29T10:00:00Z');
-    unsent.failed('a', 'id-0');
-    unsent.arrived('a', sent('2026-12-29T10:00:00Z'));
-    expect(unsent.get('a').text).toBe('Yes');
-    unsent.arrived('a', sent('2026-12-29T10:00:01Z'));
-    expect(unsent.get('a')).toMatchObject({ text: '', open: [] });
-    expect(send('a', 'Yes')?.clientMessageId).toBe('id-1');
+  it('forgets the messages of every admin without a session, and nothing else', () => {
+    const kept = new Map([
+      [unsentMessagesKey('admin-1'), '[]'],
+      ['another key', 'stays'],
+      [unsentMessagesKey('admin-2'), '[]'],
+    ]);
+    forgetUnsentMessages({
+      get length() {
+        return kept.size;
+      },
+      key: (index) => [...kept.keys()][index] ?? null,
+      removeItem: (key) => void kept.delete(key),
+    });
+    expect([...kept.keys()]).toEqual(['another key']);
   });
 
   it('forgets everything when we sign out, and reports no failure after that', () => {
