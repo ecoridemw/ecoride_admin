@@ -82,19 +82,23 @@ describe('unsent messages', () => {
     expect(send('a', 'First')?.clientMessageId).toBe('id-2');
   });
 
-  it('knows whether a late refusal belongs to the last try', () => {
+  it('calls a message refused only when every try got a refusal', () => {
     const { unsent, send } = start();
-    const first = send('a', 'First')!;
-    expect(unsent.isLastTry('a', first)).toBe(false);
+    send('a', 'First');
+    // No answer to the first try, then a refusal of the second one.
     unsent.failed('a', 'id-1');
-    expect(unsent.isLastTry('a', first)).toBe(true);
-    // The same id, but a newer try with its own answer.
-    const second = send('a')!;
+    send('a');
+    unsent.refused('a', 'id-1');
     unsent.failed('a', 'id-1');
-    expect(unsent.isLastTry('a', first)).toBe(false);
-    expect(unsent.isLastTry('a', second)).toBe(true);
+    expect(unsent.isRefused('a', 'id-1')).toBe(false);
+    // The first try gets its refusal late.
+    unsent.refused('a', 'id-1');
+    expect(unsent.isRefused('a', 'id-1')).toBe(true);
+    send('a');
+    expect(unsent.isRefused('a', 'id-1')).toBe(false);
     unsent.belongTo(null);
-    expect(unsent.isLastTry('a', second)).toBe(false);
+    unsent.refused('a', 'id-1');
+    expect(unsent.isRefused('a', 'id-1')).toBe(false);
   });
 
   it('lets an answer change only the message with its own id', () => {
@@ -118,11 +122,11 @@ describe('unsent messages', () => {
 
   it('keeps every unclear message by itself', () => {
     const { unsent, send } = start();
-    const first = send('a', 'First')!;
+    send('a', 'First');
     unsent.failed('a', 'id-1');
     send('a', 'Second');
     unsent.accepted('a', 'id-2');
-    expect(unsent.isLastTry('a', first)).toBe(true);
+    expect(unsent.get('a').open).toHaveLength(1);
     expect(send('a', 'First')?.clientMessageId).toBe('id-1');
   });
 

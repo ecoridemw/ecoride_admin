@@ -24,8 +24,11 @@ import {
 /** Within this distance of the bottom, new messages keep the view pinned. */
 const PINNED_THRESHOLD_PX = 80;
 
-const sendErrorNotice = (error: unknown): ActionSnackbarMessage =>
-  canRepeat(error)
+const sendErrorNotice = (
+  error: unknown,
+  isRefused: boolean,
+): ActionSnackbarMessage =>
+  !isRefused
     ? {
         tone: 'error',
         title: "We don't know whether your message arrived",
@@ -157,7 +160,11 @@ export function ThreadPane({
     /** We have already said that this try failed or that we don't know. */
     let hasEnded = false;
     const report = (error: unknown) => {
-      const notice = sendErrorNotice(error);
+      // A refusal says nothing about an earlier try that got no answer.
+      const notice = sendErrorNotice(
+        error,
+        unsent.isRefused(conversation.id, clientMessageId),
+      );
       const dismissNotice = onSendError(notice);
       adviceById.get(clientMessageId)?.();
       const dismissLate = reportLate(
@@ -197,15 +204,13 @@ export function ThreadPane({
     try {
       // After the limit we can send again. A late answer still counts, and a refusal replaces "We don't know".
       await withAnswerLimit(answer, (refusal) => {
-        if (
-          refusal &&
-          !canRepeat(refusal) &&
-          unsent.isLastTry(conversation.id, request)
-        )
-          report(refusal);
+        if (!refusal || canRepeat(refusal)) return;
+        unsent.refused(conversation.id, clientMessageId);
+        if (unsent.isRefused(conversation.id, clientMessageId)) report(refusal);
       });
     } catch (error) {
       hasEnded = true;
+      if (!canRepeat(error)) unsent.refused(conversation.id, clientMessageId);
       if (unsent.failed(conversation.id, clientMessageId)) report(error);
     }
   };
