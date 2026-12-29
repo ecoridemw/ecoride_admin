@@ -3,14 +3,9 @@ import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useMemo, useState } from 'react';
-import {
-  skipToken,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sendDriverAppUpdateSms, getUserFacingError } from '../api';
-import { useAdminDialog } from '../context/admin-dialog-context';
+import { useUpdateSmsDoubt } from '../hooks/use-update-sms-doubt';
 import {
   buildVersionUpdateSmsText,
   getAppDownloadUrlForPlatform,
@@ -22,11 +17,7 @@ import {
   TextAreaControl,
 } from './form-controls';
 import { mayHaveWorked } from '../utils/answer-limit';
-import {
-  stillUnclear,
-  summarizeUpdateSms,
-  type UpdateSmsBatch,
-} from '../utils/update-sms';
+import { summarizeUpdateSms, type UpdateSmsBatch } from '../utils/update-sms';
 import { InlineNotice } from './inline-notice';
 import { StatusPill } from './status-pill';
 
@@ -64,8 +55,6 @@ function insertPlatformDownloadUrl(
   const downloadUrl = getAppDownloadUrlForPlatform(platform);
   return messageText.replace(/\{DownloadUrl\}/gi, () => downloadUrl);
 }
-
-const UNCLEAR_SMS_KEY = ['driverUpdateSmsUnclear'] as const;
 
 export function SendDriverUpdateSmsDialog({
   driverId,
@@ -178,14 +167,7 @@ export function SendDriverUpdateSmsDialog({
       : '',
   );
   const [errorMsg, setErrorMsg] = useState('');
-  // Closing the panel does not answer whether an SMS arrived, so these drivers stay known until we sign out.
-  const { data: unknownIds = [] } = useQuery<string[]>({
-    queryKey: UNCLEAR_SMS_KEY,
-    queryFn: skipToken,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
-  const dialog = useAdminDialog();
+  const doubt = useUpdateSmsDoubt();
 
   const sendBatch = async (
     drivers: DriverSmsTarget[],
@@ -207,7 +189,10 @@ export function SendDriverUpdateSmsDialog({
   };
 
   const sendMutation = useMutation({
-    onMutate: () => setErrorMsg(''),
+    onMutate: () => {
+      setErrorMsg('');
+      return doubt.start(selectedDrivers.map((driver) => driver.id));
+    },
     mutationFn: async () => {
       if (!targetVersion.trim()) {
         throw new Error(
@@ -277,14 +262,8 @@ export function SendDriverUpdateSmsDialog({
 
       return summarizeUpdateSms(batches, locallySkippedDriverIds);
     },
-    onSuccess: (outcome) => {
-      queryClient.setQueryData<string[]>(UNCLEAR_SMS_KEY, (before = []) =>
-        stillUnclear(
-          before,
-          selectedDrivers.map((driver) => driver.id),
-          outcome,
-        ),
-      );
+    onSuccess: (outcome, _, settleDoubt) => {
+      settleDoubt(outcome);
       queryClient.invalidateQueries({
         queryKey: ['driver'],
       });
@@ -303,7 +282,8 @@ export function SendDriverUpdateSmsDialog({
         new Set([...outcome.failedIds, ...outcome.unknownIds]),
       );
     },
-    onError: (err) => {
+    onError: (err, _, settleDoubt) => {
+      settleDoubt?.({ sentIds: [], unknownIds: [] });
       const reason = getUserFacingError(err, 'Failed to send update SMS.');
       setErrorMsg(reason);
       onRefused?.(reason);
@@ -311,15 +291,8 @@ export function SendDriverUpdateSmsDialog({
   });
 
   const send = async () => {
-    if (
-      selectedDrivers.some((driver) => unknownIds.includes(driver.id)) &&
-      !(await dialog.confirm(
-        "We don't know whether the last update SMS arrived. The same driver can get a second one. Send it again?",
-        { confirmLabel: 'Send again' },
-      ))
-    )
-      return;
-    sendMutation.mutate();
+    if (await doubt.maySend(selectedDrivers.map((driver) => driver.id)))
+      sendMutation.mutate();
   };
 
   const handleResetTemplate = (newTargetVer: string) => {

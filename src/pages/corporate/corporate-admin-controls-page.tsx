@@ -824,6 +824,7 @@ export default function CorporateAdminControlsPage() {
               <div className="flex flex-wrap gap-2">
                 <button
                   className="btn-secondary"
+                  disabled={approvalMutation.isPending}
                   onClick={() =>
                     approvalMutation.mutate({
                       id: item.id,
@@ -835,6 +836,7 @@ export default function CorporateAdminControlsPage() {
                 </button>
                 <button
                   className="btn-primary"
+                  disabled={approvalMutation.isPending}
                   onClick={() =>
                     approvalMutation.mutate({
                       id: item.id,

@@ -14,6 +14,7 @@ import type {
   RestrictDriverAccessRequest,
 } from '../types';
 import { useLateRefusal } from '../hooks/use-late-refusal';
+import { useUpdateSmsDoubt } from '../hooks/use-update-sms-doubt';
 import {
   mayHaveWorked,
   OUTCOME_UNKNOWN,
@@ -109,12 +110,13 @@ export function RestrictDriverAccessDialog({
     });
   };
 
+  const shouldSendVersionSms =
+    reasonType === 'outdated_app_version' &&
+    sendSmsNotice &&
+    Boolean(phoneNumber);
+  const doubt = useUpdateSmsDoubt();
   const restrictMutation = useMutation({
     mutationFn: async () => {
-      const shouldSendVersionSms =
-        reasonType === 'outdated_app_version' &&
-        sendSmsNotice &&
-        Boolean(phoneNumber);
       if (shouldSendVersionSms && !normalizedRequiredVersion) {
         throw new Error(
           'The current driver app-version policy is unavailable. Reload the page before sending SMS.',
@@ -135,11 +137,20 @@ export function RestrictDriverAccessDialog({
         restrictedCapabilities: capabilities,
       };
 
+      const settleDoubt = shouldSendVersionSms
+        ? doubt.start([driverId])
+        : undefined;
+      const notSent = { sentIds: [], unknownIds: [] };
       // An answer after the limit never sends the SMS: we have said by then that we do not know.
-      await waitForAnswer(
-        restrictDriverAccess(driverId, payload),
-        RESTRICT_FAILED,
-      );
+      try {
+        await waitForAnswer(
+          restrictDriverAccess(driverId, payload),
+          RESTRICT_FAILED,
+        );
+      } catch (error) {
+        settleDoubt?.(notSent);
+        throw error;
+      }
 
       if (shouldSendVersionSms && phoneNumber && normalizedRequiredVersion) {
         const smsText = buildVersionUpdateSmsText({
@@ -159,9 +170,16 @@ export function RestrictDriverAccessDialog({
             () => undefined,
           );
           // Our server answers with success also when it could not send.
-          if (sms.sentCount < 1) return SMS_NOT_SENT;
+          const wasSent = sms.sentCount > 0;
+          settleDoubt?.({ ...notSent, sentIds: wasSent ? [driverId] : [] });
+          if (!wasSent) return SMS_NOT_SENT;
         } catch (error) {
-          return mayHaveWorked(error) ? SMS_UNKNOWN : SMS_NOT_SENT;
+          const isUnknown = mayHaveWorked(error);
+          settleDoubt?.({
+            ...notSent,
+            unknownIds: isUnknown ? [driverId] : [],
+          });
+          return isUnknown ? SMS_UNKNOWN : SMS_NOT_SENT;
         }
       }
       return null;
@@ -188,6 +206,17 @@ export function RestrictDriverAccessDialog({
     },
     onError: (err) => showFailure(err, LIFT_FAILED),
   });
+
+  const restrict = async () => {
+    if (
+      !shouldSendVersionSms ||
+      (await doubt.maySend(
+        [driverId],
+        ' To restrict without an SMS, cancel and clear “Send Enforcement SMS Notification”.',
+      ))
+    )
+      restrictMutation.mutate();
+  };
 
   const toggleCapability = (cap: DriverCapability) => {
     if (cap === 'all') {
@@ -505,7 +534,7 @@ export function RestrictDriverAccessDialog({
           ) : (
             <button
               type="button"
-              onClick={() => restrictMutation.mutate()}
+              onClick={() => void restrict()}
               disabled={restrictMutation.isPending}
               className="btn-red"
             >

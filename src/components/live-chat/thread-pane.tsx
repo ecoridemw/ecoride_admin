@@ -147,13 +147,32 @@ export function ThreadPane({
   const sendMessage = async (request: PendingSend) => {
     const { clientMessageId } = request;
     const shownBefore = new Set(messages.map(({ id }) => id));
+    /** Set after we have advised to send this message again. */
+    let dismissAdvice: (() => void) | undefined;
     const report = (error: unknown) => {
       const notice = sendErrorNotice(error);
       onSendError(notice);
-      reportLate('Message to', `${notice.title}. ${notice.description}`);
+      dismissAdvice?.();
+      dismissAdvice = reportLate(
+        'Message to',
+        `${notice.title}. ${notice.description}`,
+      );
     };
     const answer = send.mutateAsync(request).then(({ message }) => {
-      unsent.accepted(conversation.id, clientMessageId);
+      const isNews = unsent.accepted(conversation.id, clientMessageId);
+      if (dismissAdvice && isNews) {
+        dismissAdvice();
+        onSendError({
+          tone: 'success',
+          title: `Your message to ${title} has arrived after all`,
+          description: 'Do not send it again.',
+        });
+        reportLate(
+          'Message to',
+          'It has arrived after all. Do not send it again.',
+        );
+        return;
+      }
       // The Worker stored the earlier try and did not store a second message.
       if (shownBefore.has(message.id))
         onSendError({
