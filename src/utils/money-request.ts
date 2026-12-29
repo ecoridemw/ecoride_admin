@@ -32,6 +32,12 @@ export interface OpenMoneyRequest {
 export const isRefused = ({ tries, refused }: OpenMoneyRequest) =>
   refused >= tries;
 
+/** True when the case shows the refund of this request, or one that came after it. */
+export const showsRefundOf = (
+  { answerId, before }: OpenMoneyRequest,
+  refundId?: string | null,
+) => Boolean(refundId) && (refundId === answerId || refundId !== before);
+
 export const ANSWERED_MEANWHILE =
   'We did not send this. The earlier try got its answer in the meantime. Check the result before you send another one.';
 

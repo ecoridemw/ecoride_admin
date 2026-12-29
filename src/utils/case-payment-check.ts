@@ -24,6 +24,19 @@ export const getCaseWithdrawals = async (
   return withdrawalsOfCase(items, id);
 };
 
+/** We send no money to a phone number that the person who pressed did not see. */
+export function checkSeenPhone(
+  seen: string | null | undefined,
+  now: string | null | undefined,
+) {
+  if ((seen ?? '') === (now ?? '')) return;
+  throw new UserFacingError(
+    now
+      ? `We did not send this. The phone number of the rider has changed to ${now}. Check it first.`
+      : 'We did not send this. The case now has no phone number. Check it first.',
+  );
+}
+
 /** What our server has for a case right now. Every payment needs this first, because the open page can be old. */
 export async function checkCaseBeforePayment(
   caseId: string,

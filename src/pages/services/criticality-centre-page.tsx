@@ -71,6 +71,7 @@ import {
 import { adminPollingTiers } from '../../utils/admin-query';
 import {
   checkCaseBeforePayment,
+  checkSeenPhone,
   getCaseWithdrawals,
 } from '../../utils/case-payment-check';
 import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
@@ -338,6 +339,8 @@ export default function CriticalityCentrePage() {
     caseId: string,
     kind: 'refund' | 'withdrawal',
     expectedKey?: string,
+    /** The number that the person saw, when the money goes to it. */
+    phone?: { seen?: string | null },
   ) => {
     const { item, withdrawals } = await checkCaseBeforePayment(
       caseId,
@@ -371,6 +374,7 @@ export default function CriticalityCentrePage() {
         : rules.canWithdraw || rules.canRepeatWithdrawal)
     )
       throw new UserFacingError(ANOTHER_IS_OPEN);
+    if (phone) checkSeenPhone(phone.seen, item.maskedPhone);
     return item;
   };
   // Opening the rider's details builds this page again, and then the answer finds no page to stand on.
@@ -380,15 +384,33 @@ export default function CriticalityCentrePage() {
       'Payment of case',
       getMoneyActionError(error, 'It was not accepted.'),
     );
-  /** The key stays when the limit ends the wait, and a late answer still closes it. */
-  const waitForMoney = <T,>(request: Promise<T>) =>
-    withAnswerLimit(request, (refusal) => {
-      if (refusal) reportRefusal(refusal);
-      void refresh();
-    }).catch((error: unknown) => {
+  /** Refusals that came after the limit, each with the press that it answers. */
+  const [lateRefusals, setLateRefusals] = useState<
+    { press: object; error: unknown }[]
+  >([]);
+  /**
+   * Checks the case and then sends. The key stays when the limit ends the wait, and a late answer still closes it.
+   * `press` is what the button gave, so a late refusal shows only for the press that it answers.
+   */
+  const payAfterCheck = async <T,>(
+    press: object,
+    check: Promise<CriticalityCase>,
+    send: (item: CriticalityCase) => Promise<T>,
+  ) => {
+    try {
+      const item = await check;
+      return await withAnswerLimit(send(item), (error) => {
+        if (error) {
+          setLateRefusals((all) => [...all, { press, error }]);
+          reportRefusal(error);
+        }
+        void refresh();
+      });
+    } catch (error) {
       reportRefusal(error);
       throw error;
-    });
+    }
+  };
 
   // After an error the notice must show at once, also when our server is silent for the reload too. When there is an
   // answer, here or in another tab, the buttons wait until the case shows it.
@@ -398,38 +420,37 @@ export default function CriticalityCentrePage() {
   };
 
   const refund = useMutation({
-    mutationFn: async ({
-      id,
-      method,
-      expectedKey,
-    }: {
+    mutationFn: (press: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
     }) => {
-      const item = await checkPayment(id, 'refund', expectedKey);
-      return waitForMoney(
-        sendMoneyRequest(
-          {
-            scope: `refund-wallet:${id}`,
-            amount: null,
-            before: item.refundId ?? undefined,
-            expectedKey,
-            blockedBy: [sourceRefundScope, ...ownWithdrawalScope(id)],
-            // The case decides, once we have loaded it again.
-            idOf: ({ refundId }: RefundToWalletResult) => refundId,
-            isFinal: () => false,
-          },
-          (key) =>
-            refundCriticalityCaseToWallet(
-              id,
-              undefined,
-              'Service was not honoured',
-              method,
-              undefined,
-              key,
-            ),
-        ),
+      const { id, method, expectedKey } = press;
+      return payAfterCheck(
+        press,
+        checkPayment(id, 'refund', expectedKey),
+        (item) =>
+          sendMoneyRequest(
+            {
+              scope: `refund-wallet:${id}`,
+              amount: null,
+              before: item.refundId ?? undefined,
+              expectedKey,
+              blockedBy: [sourceRefundScope, ...ownWithdrawalScope(id)],
+              // The case decides, once we have loaded it again.
+              idOf: ({ refundId }: RefundToWalletResult) => refundId,
+              isFinal: () => false,
+            },
+            (key) =>
+              refundCriticalityCaseToWallet(
+                id,
+                undefined,
+                'Service was not honoured',
+                method,
+                undefined,
+                key,
+              ),
+          ),
       );
     },
     onMutate: () => setActionMessage(null),
@@ -438,41 +459,41 @@ export default function CriticalityCentrePage() {
   });
 
   const sourceRefund = useMutation({
-    mutationFn: async ({
-      id,
-      method,
-      expectedKey,
-    }: {
+    mutationFn: (press: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
+      seenPhone?: string | null;
     }) => {
-      const item = await checkPayment(id, 'refund', expectedKey);
-      return waitForMoney(
-        sendMoneyRequest(
-          {
-            scope: `refund-source:${id}`,
-            amount: null,
-            before: item.refundId ?? undefined,
-            expectedKey,
-            blockedBy: [walletRefundScope, ...ownWithdrawalScope(id)],
-            // The case decides, once we have loaded it again.
-            idOf: ({ refundId }: RefundToWalletResult) => refundId,
-            isFinal: () => false,
-          },
-          (key) =>
-            refundCriticalityCaseToSource(
-              id,
-              undefined,
-              detail.data?.category ===
-                'driver_registration_fee_refund_required'
-                ? 'Driver registration was rejected after a non-ledger fee was paid.'
-                : 'Service was not honoured',
-              method,
-              undefined,
-              key,
-            ),
-        ),
+      const { id, method, expectedKey, seenPhone } = press;
+      return payAfterCheck(
+        press,
+        checkPayment(id, 'refund', expectedKey, { seen: seenPhone }),
+        (item) =>
+          sendMoneyRequest(
+            {
+              scope: `refund-source:${id}`,
+              amount: null,
+              before: item.refundId ?? undefined,
+              expectedKey,
+              blockedBy: [walletRefundScope, ...ownWithdrawalScope(id)],
+              // The case decides, once we have loaded it again.
+              idOf: ({ refundId }: RefundToWalletResult) => refundId,
+              isFinal: () => false,
+            },
+            (key) =>
+              refundCriticalityCaseToSource(
+                id,
+                undefined,
+                detail.data?.category ===
+                  'driver_registration_fee_refund_required'
+                  ? 'Driver registration was rejected after a non-ledger fee was paid.'
+                  : 'Service was not honoured',
+                method,
+                undefined,
+                key,
+              ),
+          ),
       );
     },
     onMutate: () => setActionMessage(null),
@@ -481,38 +502,44 @@ export default function CriticalityCentrePage() {
   });
 
   const withdrawal = useMutation({
-    mutationFn: async ({
-      id,
-      amount,
-      provider,
-      expectedKey,
-    }: {
+    mutationFn: (press: {
       id: string;
       amount: number;
       provider: string;
       expectedKey?: string;
+      seenPhone?: string | null;
     }) => {
-      const item = await checkPayment(id, 'withdrawal', expectedKey);
-      const instruction = withdrawalInstruction(item, provider);
-      return waitForMoney(
-        sendMoneyRequest(
-          {
-            scope: withdrawalScope,
-            amount,
-            instruction,
-            expectedKey,
-            blockedBy: [walletRefundScope, sourceRefundScope],
-            idOf: ({ id }: WalletWithdrawal) => id,
-            isFinal: (result: WalletWithdrawal) => !isPayoutOpen(result),
-          },
-          (key) =>
-            withdrawCriticalityWallet(
-              item.id,
-              amount,
-              instruction.provider,
-              key,
-            ),
+      const { id, amount, provider, expectedKey, seenPhone } = press;
+      return payAfterCheck(
+        press,
+        // The same withdrawal goes out again only to the same number, and `sendMoneyRequest` checks that.
+        checkPayment(
+          id,
+          'withdrawal',
+          expectedKey,
+          expectedKey ? undefined : { seen: seenPhone },
         ),
+        (item) => {
+          const instruction = withdrawalInstruction(item, provider);
+          return sendMoneyRequest(
+            {
+              scope: withdrawalScope,
+              amount,
+              instruction,
+              expectedKey,
+              blockedBy: [walletRefundScope, sourceRefundScope],
+              idOf: ({ id }: WalletWithdrawal) => id,
+              isFinal: (result: WalletWithdrawal) => !isPayoutOpen(result),
+            },
+            (key) =>
+              withdrawCriticalityWallet(
+                item.id,
+                amount,
+                instruction.provider,
+                key,
+              ),
+          );
+        },
       );
     },
     onMutate: () => setActionMessage(null),
@@ -661,13 +688,20 @@ export default function CriticalityCentrePage() {
       isMoney: false,
       text: 'The case could not be resolved. Try again.',
     },
-  ].filter(
-    ({ isError, isMoney, error, variables }) =>
-      isError &&
-      variables?.id === detail.data?.id &&
-      // The notice of an open money request already says that we do not know the result.
-      !(isMoney && mayHaveWorked(error)),
-  );
+  ]
+    .map((action) => ({
+      ...action,
+      error:
+        lateRefusals.find(({ press }) => press === action.variables)?.error ??
+        action.error,
+    }))
+    .filter(
+      ({ isError, isMoney, error, variables }) =>
+        isError &&
+        variables?.id === detail.data?.id &&
+        // The notice of an open money request already says that we do not know the result.
+        !(isMoney && mayHaveWorked(error)),
+    );
 
   const notificationMethodAvailable =
     !detail.data ||
@@ -707,7 +741,12 @@ export default function CriticalityCentrePage() {
     // Our server works with two decimals, so the same money is the same withdrawal.
     const amount = Math.round(Number(raw) * 100) / 100;
     if (amount > 0 && provider?.trim())
-      withdrawal.mutate({ id: item.id, amount, provider });
+      withdrawal.mutate({
+        id: item.id,
+        amount,
+        provider,
+        seenPhone: item.maskedPhone,
+      });
   };
   const repeatWithdrawal = async (
     item: CriticalityCase,
@@ -1634,6 +1673,7 @@ export default function CriticalityCentrePage() {
                             id: detail.data.id,
                             method: notificationMethod,
                             expectedKey: openSourceRefund?.key,
+                            seenPhone: detail.data.maskedPhone,
                           })
                         }
                         disabled={

@@ -8,6 +8,7 @@ import {
   isRefused,
   openMoneyRequest,
   sendMoneyRequest,
+  showsRefundOf,
   type OpenMoneyRequest,
 } from './money-request';
 
@@ -268,4 +269,16 @@ describe('the key of a money action', () => {
       isRepeat: true,
     });
   });
+});
+
+it.each([
+  ['the refund that our server named', 'own', 'own', 'old', true],
+  ['a new refund after a lost answer', 'new', undefined, 'old', true],
+  ['a later refund than the named one', 'later', 'own', 'old', true],
+  ['the first refund of the case', 'own', undefined, undefined, true],
+  ['the older refund only', 'old', 'own', 'old', false],
+  ['no refund', null, 'own', undefined, false],
+])('a case with %s', (_case, refundId, answerId, before, expected) => {
+  const request = { answerId, before } as OpenMoneyRequest;
+  expect(showsRefundOf(request, refundId)).toBe(expected);
 });

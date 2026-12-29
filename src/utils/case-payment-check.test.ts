@@ -10,7 +10,7 @@ vi.mock('../api', () => ({
 
 import { getAdminTransactions, getCriticalityCase } from '../api';
 import type { CriticalityCase } from '../types';
-import { checkCaseBeforePayment } from './case-payment-check';
+import { checkCaseBeforePayment, checkSeenPhone } from './case-payment-check';
 
 const item = {
   id: 'case-1',
@@ -39,4 +39,16 @@ it.each([
   await expect(checkCaseBeforePayment('case-1', () => false)).rejects.toThrow(
     'We did not send this.',
   );
+});
+
+it('sends no money to a phone number that we did not see', () => {
+  expect(() => checkSeenPhone('*** 001', '*** 002')).toThrow(
+    'We did not send this. The phone number of the rider has changed to *** 002. Check it first.',
+  );
+  expect(() => checkSeenPhone(null, '*** 002')).toThrow('*** 002');
+  expect(() => checkSeenPhone('*** 001', null)).toThrow(
+    'We did not send this. The case now has no phone number. Check it first.',
+  );
+  expect(() => checkSeenPhone('*** 001', '*** 001')).not.toThrow();
+  expect(() => checkSeenPhone(null, undefined)).not.toThrow();
 });

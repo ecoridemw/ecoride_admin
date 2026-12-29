@@ -21,10 +21,19 @@ import {
   useOpenMoneyRequest,
   useRefundSettlement,
 } from '../hooks/use-open-money-request';
+import { useLateRefusal } from '../hooks/use-late-refusal';
 import { mayHaveWorked, withAnswerLimit } from '../utils/answer-limit';
 import { UserFacingError } from '../utils/user-facing-error';
-import { checkCaseBeforePayment } from '../utils/case-payment-check';
-import { sendMoneyRequest } from '../utils/money-request';
+import {
+  checkCaseBeforePayment,
+  checkSeenPhone,
+} from '../utils/case-payment-check';
+import {
+  getMoneyActionError,
+  sendMoneyRequest,
+  showsRefundOf,
+  type OpenMoneyRequest,
+} from '../utils/money-request';
 import { isFinalStatus } from '../utils/wallet-withdrawal';
 import { createRequestId } from '../utils/request-id';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
@@ -274,6 +283,15 @@ export function CaseReviewControls({
       }),
     ]);
   };
+  /** Counts the presses, so a refusal after the limit shows only for the press that it answers. */
+  const press = useRef(0);
+  const [lateRefusal, setLateRefusal] = useState<unknown>();
+  const reportLate = useLateRefusal(`CR-${item.caseNumber}`);
+  const refundError = (error: unknown) =>
+    getMoneyActionError(
+      error,
+      'Review the current case evidence before retrying.',
+    );
   const mutation = useMutation({
     mutationFn: async (
       action:
@@ -316,6 +334,7 @@ export function CaseReviewControls({
         };
       }
       if (action === 'refund') {
+        const thisPress = press.current;
         const request = refundAttempt ?? {
           amount: amount!,
           note: refundNote.trim(),
@@ -335,6 +354,8 @@ export function CaseReviewControls({
           throw new UserFacingError(
             `We did not send this. The case now has a refund (${formatStatus(fresh.refundStatus ?? 'unknown')}). Check it first.`,
           );
+        if (request.destination !== 'wallet')
+          checkSeenPhone(item.maskedPhone, fresh.maskedPhone);
         const operation =
           request.destination === 'wallet'
             ? refundCriticalityCaseToWallet
@@ -365,7 +386,19 @@ export function CaseReviewControls({
                 key,
               ),
           ),
-          () => void refresh(),
+          (error) => {
+            if (error) {
+              // A later press has its own answer.
+              if (thisPress === press.current) setLateRefusal(error);
+              setFeedback({
+                tone: 'error',
+                title: 'Case action could not be completed',
+                description: refundError(error),
+              });
+              reportLate('Payment of case', refundError(error));
+            }
+            void refresh();
+          },
         );
         return { action, result };
       }
@@ -384,6 +417,10 @@ export function CaseReviewControls({
           followUpAt ? new Date(followUpAt).toISOString() : undefined,
         ),
       };
+    },
+    onMutate: () => {
+      press.current += 1;
+      setLateRefusal(undefined);
     },
     onSuccess: async ({ action, result }) => {
       if (action === 'refund' && 'communicationStatus' in result) {
@@ -426,7 +463,10 @@ export function CaseReviewControls({
       await refresh();
     },
     onError: (error, action) => {
-      if (action === 'refund') void refresh();
+      if (action === 'refund') {
+        reportLate('Payment of case', refundError(error));
+        void refresh();
+      }
       const validationRejected =
         action === 'progress' &&
         (error as { response?: { status?: number } })?.response?.status === 400;
@@ -452,9 +492,21 @@ export function CaseReviewControls({
     setRefundNote('');
     if (mutation.isError && mutation.variables === 'refund') mutation.reset();
   };
-  useAnsweredElsewhere(openRefund, mutation.isPending, () => {
-    clearRefund();
+  /** The answer can be a refusal too, so amount and reason stay until the case shows the refund. */
+  const [answered, setAnswered] = useState<{
+    request: OpenMoneyRequest;
+    at: number;
+  }>();
+  useAnsweredElsewhere(openRefund, mutation.isPending, (request) => {
+    setAnswered({ request, at: Date.now() });
     void refresh();
+  });
+  useEffect(() => {
+    if (!answered) return;
+    const isRecorded = showsRefundOf(answered.request, item.refundId);
+    if (!isRecorded && loadedAt <= answered.at) return;
+    setAnswered(undefined);
+    if (isRecorded) clearRefund();
   });
   useRefundSettlement({
     scope: refundScope,
@@ -492,8 +544,9 @@ export function CaseReviewControls({
     });
     mutation.mutate(action);
   };
+  const actionError = lateRefusal ?? mutation.error;
   const errorData = (
-    mutation.error as {
+    actionError as {
       response?: {
         status?: number;
         data?: { error?: string };
@@ -1171,9 +1224,10 @@ export function CaseReviewControls({
           {errorData?.status === 400 || conflict
             ? (errorData.data?.error ??
               'Review the current case evidence before retrying.')
-            : mutation.error instanceof UserFacingError &&
-                !mayHaveWorked(mutation.error)
-              ? mutation.error.message
+            : !mayHaveWorked(actionError) &&
+                (actionError instanceof UserFacingError ||
+                  mutation.variables === 'refund')
+              ? refundError(actionError)
               : 'The operation could not be confirmed. Your notes are retained; retry uses the same request identity.'}
         </InlineNotice>
       )}

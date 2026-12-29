@@ -9,6 +9,7 @@ import {
   closeMoneyRequest,
   isRefused,
   openMoneyRequestText,
+  showsRefundOf,
   subscribeMoneyRequests,
   type OpenMoneyRequest,
 } from '../utils/money-request';
@@ -50,9 +51,9 @@ export function useAnsweredElsewhere(
 }
 
 /**
- * Closes an open refund when the case, loaded after the last try, answers for it: the case shows the refund that our
- * server named, or a new refund when the answer was lost, or nothing after every try was refused. Before that the key
- * stays, so an old view of the case cannot offer another payment.
+ * Closes an open refund when the case, loaded after the last try, answers for it: the case shows another refund
+ * than before the first try, ours or a later one, or nothing new after every try was refused. Before that the key stays,
+ * so an old view of the case cannot offer another payment.
  */
 export function useRefundSettlement({
   scope,
@@ -76,9 +77,7 @@ export function useRefundSettlement({
   });
   useEffect(() => {
     if (isSending || !request || loadedAt <= request.triedAt) return;
-    const isRecorded = request.answerId
-      ? refundId === request.answerId
-      : Boolean(refundId) && refundId !== request.before;
+    const isRecorded = showsRefundOf(request, refundId);
     if (!isRecorded && !isRefused(request)) return;
     closeMoneyRequest(scope, request);
     if (isRecorded) report.current();
