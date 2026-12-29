@@ -13,6 +13,7 @@ import {
 import type { CriticalityCase, RefundNotificationMethod } from '../types';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
+  useAnsweredElsewhere,
   useOpenMoneyRequest,
   useRefundSettlement,
 } from '../hooks/use-open-money-request';
@@ -332,6 +333,8 @@ export function CaseReviewControls({
               },
               before: refundRecord,
               expectedKey: openRefund?.key,
+              // The case decides, once we have loaded it again.
+              isFinal: () => false,
             },
             (key) =>
               operation(
@@ -424,18 +427,33 @@ export function CaseReviewControls({
       working.current = false;
     },
   });
+  /** The refund is answered, so another press must not find its amount, its reason or its old error. */
+  const clearRefund = () => {
+    setAmount(undefined);
+    setRefundNote('');
+    if (mutation.isError && mutation.variables === 'refund') mutation.reset();
+  };
+  useAnsweredElsewhere(openRefund, mutation.isPending, () => {
+    clearRefund();
+    void refresh();
+  });
   useRefundSettlement({
     scope: refundScope,
     request: openRefund,
     record: refundRecord,
+    hasRefund: Boolean(item.refundId),
     loadedAt,
     isSending: mutation.isPending,
-    onRecorded: () =>
+    onRecorded: () => {
+      clearRefund();
+      // The answer itself said more already.
+      if (mutation.isSuccess && mutation.variables === 'refund') return;
       setFeedback({
         tone: 'info',
         title: 'The case now has a refund',
         description: `Status: ${formatStatus(item.refundStatus ?? 'unknown')}. Check it before you send another one.`,
-      }),
+      });
+    },
   });
   useEffect(() => {
     onGuardChange({
@@ -971,9 +989,11 @@ export function CaseReviewControls({
                                 )}{' '}
                                 to{' '}
                                 {refundAttempt.destination.replace(/_/g, ' ')}.
-                                We don&apos;t know its result yet. We can only
-                                send exactly the same one again: our server does
-                                not make a second one of it.
+                                {openRefund.recorded
+                                  ? 'Our server has recorded it, but the case does not show it yet.'
+                                  : "We don't know its result yet."}{' '}
+                                We can only send exactly the same one again: our
+                                server does not make a second one of it.
                               </p>
                             )}
                             <button

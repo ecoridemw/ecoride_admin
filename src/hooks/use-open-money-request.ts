@@ -44,13 +44,15 @@ export function useAnsweredElsewhere(
 }
 
 /**
- * Closes an open refund when the case, loaded after the last try, answers for it: a refused refund left nothing, and
- * a changed refund is on record.
+ * Closes an open refund when the case, loaded after the last try, answers for it: a refused refund left nothing, a
+ * changed refund is on record, and one that our server has recorded shows its result there. Before that the key stays,
+ * so an old view of the case cannot offer another payment.
  */
 export function useRefundSettlement({
   scope,
   request,
   record,
+  hasRefund,
   loadedAt,
   isSending,
   onRecorded,
@@ -59,6 +61,7 @@ export function useRefundSettlement({
   request: OpenMoneyRequest | null;
   /** The refund that the case shows now. */
   record: string;
+  hasRefund: boolean;
   loadedAt: number;
   isSending: boolean;
   onRecorded: () => void;
@@ -69,9 +72,10 @@ export function useRefundSettlement({
   });
   useEffect(() => {
     if (isSending || !request || loadedAt <= request.triedAt) return;
-    const isRecorded = request.before !== record;
+    const isRecorded =
+      request.before !== record || (Boolean(request.recorded) && hasRefund);
     if (!isRecorded && !request.conflict) return;
     closeMoneyRequest(scope, request);
     if (isRecorded) report.current();
-  }, [isSending, loadedAt, record, request, scope]);
+  }, [hasRefund, isSending, loadedAt, record, request, scope]);
 }

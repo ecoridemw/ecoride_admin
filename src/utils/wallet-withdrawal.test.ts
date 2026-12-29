@@ -40,6 +40,7 @@ const rules = (change: Partial<Parameters<typeof caseMoneyRules>[0]> = {}) =>
   caseMoneyRules({
     item,
     withdrawals: [],
+    canHaveWithdrawal: true,
     openWithdrawal: null,
     hasOpenRefund: false,
     ...change,
@@ -59,8 +60,12 @@ describe('caseMoneyRules', () => {
     });
   });
 
-  it('offers no withdrawal before we know what our server has', () => {
-    expect(rules({ withdrawals: null }).canWithdraw).toBe(false);
+  it('offers no payment before we know which withdrawals our server has', () => {
+    expect(rules({ withdrawals: null })).toMatchObject(NOTHING);
+    // A case without withdrawals has nothing to look up.
+    expect(
+      rules({ withdrawals: null, canHaveWithdrawal: false }).canRefund,
+    ).toBe(true);
   });
 
   it.each(['reserved', 'processing', 'unknown', 'a new status'])(
@@ -101,10 +106,18 @@ describe('caseMoneyRules', () => {
       { withdrawals: [recorded('unknown')] },
       { withdrawals: null },
       { item: { ...item, maskedPhone: '*** 002' } },
+      { item: { ...item, refundId: 'r1', refundStatus: 'pending' } },
     ])
       expect(rules({ openWithdrawal: open(), ...change })).toMatchObject(
         NOTHING,
       );
+  });
+
+  it('offers no repeat while a refund of this browser is open', () => {
+    expect(
+      rules({ openWithdrawal: open(), hasOpenRefund: true })
+        .canRepeatWithdrawal,
+    ).toBe(false);
   });
 
   it('holds the next withdrawal of the same rider back, not the refund of another case', () => {

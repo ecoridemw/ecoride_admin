@@ -48,6 +48,18 @@ export function OpenRefund({
   destination: string;
   isCaseLoaded: boolean;
 }) {
+  if (request.recorded)
+    return (
+      <InlineNotice
+        tone="info"
+        className="mt-3"
+        title={`Our server has recorded the refund to ${destination}.`}
+      >
+        {isCaseLoaded
+          ? 'The case does not show it yet. Until then we offer no withdrawal.'
+          : 'We are loading the case. Until it shows the refund, we offer no withdrawal.'}
+      </InlineNotice>
+    );
   return (
     <InlineNotice
       tone="warning"

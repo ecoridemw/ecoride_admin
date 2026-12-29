@@ -369,6 +369,8 @@ export default function CriticalityCentrePage() {
             before: refundRecord,
             expectedKey,
             blockedBy: [sourceRefundScope, ...ownWithdrawalScope(id)],
+            // The case decides, once we have loaded it again.
+            isFinal: () => false,
           },
           (key) =>
             refundCriticalityCaseToWallet(
@@ -404,6 +406,8 @@ export default function CriticalityCentrePage() {
             before: refundRecord,
             expectedKey,
             blockedBy: [walletRefundScope, ...ownWithdrawalScope(id)],
+            // The case decides, once we have loaded it again.
+            isFinal: () => false,
           },
           (key) =>
             refundCriticalityCaseToSource(
@@ -513,7 +517,11 @@ export default function CriticalityCentrePage() {
     refetchInterval: ({ state }) =>
       state.data?.some(isPayoutOpen) ? adminPollingTiers.realtime : false,
   });
-  const caseWithdrawals = withdrawalCheck.data ?? null;
+  // After a failed check, an earlier empty answer proves nothing.
+  const caseWithdrawals =
+    withdrawalCheck.data?.length || !withdrawalCheck.isError
+      ? (withdrawalCheck.data ?? null)
+      : null;
   const openWalletRefund = useOpenMoneyRequest(walletRefundScope);
   const openSourceRefund = useOpenMoneyRequest(sourceRefundScope);
   const money =
@@ -521,6 +529,7 @@ export default function CriticalityCentrePage() {
     caseMoneyRules({
       item: detail.data,
       withdrawals: caseWithdrawals,
+      canHaveWithdrawal: hasWithdrawalAction,
       openWithdrawal,
       hasOpenRefund: Boolean(openWalletRefund || openSourceRefund),
     });
@@ -558,12 +567,22 @@ export default function CriticalityCentrePage() {
   }, [isCaseChecked, isRefunding, reloadCase]);
   const settlement = {
     record: refundRecord,
+    hasRefund: Boolean(detail.data?.refundId),
     loadedAt: detail.data?.id === selectedId ? detail.dataUpdatedAt : 0,
     isSending: isRefunding,
-    onRecorded: () =>
+    onRecorded: () => {
+      // The answer itself said more already.
+      if (
+        [refund, sourceRefund].some(
+          ({ isSuccess, variables }) =>
+            isSuccess && variables?.id === selectedId,
+        )
+      )
+        return;
       setActionMessage(
         `The case now has a refund. Status: ${formatStatus(detail.data?.refundStatus ?? 'unknown')}.`,
-      ),
+      );
+    },
   };
   useRefundSettlement({
     ...settlement,
@@ -643,7 +662,7 @@ export default function CriticalityCentrePage() {
       (other === null && !withdrawal.isPending && !!money?.canRefund));
   const startWithdrawal = async (item: CriticalityCase) => {
     const raw = await dialog.prompt(
-      'Gross wallet amount to withdraw (5% fee applies)',
+      'Gross wallet amount to withdraw (5% fee applies). Only one of us handles the withdrawal of a case.',
     );
     if (raw === null) return;
     const provider = await dialog.prompt(
@@ -1436,8 +1455,8 @@ export default function CriticalityCentrePage() {
                   onClick: () => void withdrawalCheck.refetch(),
                 }}
               >
-                The withdrawals of this case could not be loaded. We can
-                withdraw after that.
+                The withdrawals of this case could not be loaded. We can refund
+                or withdraw after that.
               </InlineNotice>
             ) : null}
             {!isSafetyPing && !isFareDispute && !canRefundToSource ? (

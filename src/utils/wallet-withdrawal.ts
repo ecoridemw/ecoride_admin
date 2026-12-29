@@ -7,7 +7,7 @@ import { formatMoney, formatStatus } from './formatters';
 import type { OpenMoneyRequest } from './money-request';
 
 /** Nothing more can happen to this payment. Every other status, also one that we do not know, can still change. */
-const isFinalStatus = (status?: string | null) =>
+export const isFinalStatus = (status?: string | null) =>
   ['succeeded', 'failed', 'cancelled'].includes(status ?? '');
 
 /** The provider can still pay it out, so the money must not go out a second time. */
@@ -44,12 +44,15 @@ export const withdrawalInstruction = (
 export function caseMoneyRules({
   item,
   withdrawals,
+  canHaveWithdrawal,
   openWithdrawal,
   hasOpenRefund,
 }: {
   item: CriticalityCase;
   /** What our server has for this case, or `null` while we do not know. */
   withdrawals: AdminTransaction[] | null;
+  /** The case allows a withdrawal, so another administrator can have sent one. */
+  canHaveWithdrawal: boolean;
   /** The open withdrawal of the rider in this browser, also for another case. */
   openWithdrawal: OpenMoneyRequest | null;
   hasOpenRefund: boolean;
@@ -62,17 +65,23 @@ export function caseMoneyRules({
   const hasUnclearRefund = Boolean(
     item.refundId && !isFinalStatus(item.refundStatus),
   );
-  const canAct = withdrawals !== null && !hasWithdrawal;
+  const canWithdrawAtAll =
+    withdrawals !== null &&
+    !hasWithdrawal &&
+    !hasOpenRefund &&
+    !hasUnclearRefund;
 
   return {
     isOpenHere,
     hasWithdrawal,
     hasUnclearRefund,
-    canRefund: !isWithdrawalOpen && !hasUnclearRefund,
-    canWithdraw:
-      canAct && !openWithdrawal && !hasOpenRefund && !hasUnclearRefund,
+    canRefund:
+      !isWithdrawalOpen &&
+      !hasUnclearRefund &&
+      (withdrawals !== null || !canHaveWithdrawal),
+    canWithdraw: canWithdrawAtAll && !openWithdrawal,
     canRepeatWithdrawal:
-      canAct &&
+      canWithdrawAtAll &&
       isOpenHere &&
       openWithdrawal.instruction.destination === (item.maskedPhone ?? ''),
   };
