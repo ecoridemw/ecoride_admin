@@ -577,6 +577,9 @@ export default function FleetsPage() {
       {(modalMode === 'create' || modalMode === 'edit') && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={
+            createMutation.isPending || updateMutation.isPending
+          }
           onClose={closeModal}
           size="sm"
         >
@@ -694,6 +697,9 @@ export default function FleetsPage() {
               <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
                 <button
                   type="button"
+                  disabled={
+                    createMutation.isPending || updateMutation.isPending
+                  }
                   onClick={closeModal}
                   className="w-full btn-secondary inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >

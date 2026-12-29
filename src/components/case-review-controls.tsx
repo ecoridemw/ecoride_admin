@@ -972,8 +972,8 @@ export function CaseReviewControls({
                                 to{' '}
                                 {refundAttempt.destination.replace(/_/g, ' ')}.
                                 We don&apos;t know its result yet. We can only
-                                send exactly the same one again: our server
-                                does not make a second one of it.
+                                send exactly the same one again: our server does
+                                not make a second one of it.
                               </p>
                             )}
                             <button

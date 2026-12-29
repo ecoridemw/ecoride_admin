@@ -20,7 +20,7 @@ import {
   type UnsentMessages,
 } from '../live-chat/unsent-messages';
 import { useLiveChatSocket } from '../live-chat/use-live-chat-socket';
-import { isCorporatePortal } from '../config/portal-scope';
+import { isCorporatePortal, storagePrefix } from '../config/portal-scope';
 import { hasAnyAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
 import { useAuth } from './auth-context';
@@ -67,7 +67,9 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const listeners = useRef(new Set<LiveChatEventListener>());
-  const [unsent] = useState(createUnsentMessages);
+  const [unsent] = useState(() =>
+    createUnsentMessages(() => window.sessionStorage),
+  );
   const signedIn = useRef<string | null>(null);
   // Live Chat is for operations admins only; other roles never open a socket.
   const isEligible =
@@ -81,6 +83,7 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
   useEffect(() => {
     if (adminId === null) return;
     signedIn.current = adminId;
+    unsent.restore(`${storagePrefix}:live-chat-unsent:${adminId}`);
     return () => {
       signedIn.current = null;
       liveChatSessionTokens.clear();

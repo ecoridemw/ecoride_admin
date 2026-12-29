@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import type { ActionSnackbarMessage } from '../action-snackbar';
 import { DataState } from '../data-state';
@@ -142,6 +142,14 @@ export function ThreadPane({
     }
     void messagesQuery.fetchNextPage();
   };
+
+  // The answer to a message can get lost, but the conversation shows whether it arrived.
+  useEffect(() => {
+    unsent.arrived(
+      conversation.id,
+      messages.filter((message) => message.senderId === currentAdminId),
+    );
+  }, [conversation.id, currentAdminId, messages, unsent]);
 
   // The answer goes to `unsent`, because this pane can be gone by then.
   const sendMessage = async (request: PendingSend) => {
@@ -296,6 +304,9 @@ export function ThreadPane({
       <MessageComposer
         conversationId={conversation.id}
         recipientName={title}
+        newestAt={
+          pages ? (newest?.createdAt ?? '') : new Date().toISOString()
+        }
         onSend={sendMessage}
       />
     </>

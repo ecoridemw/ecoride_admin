@@ -5,7 +5,7 @@ import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sendDriverAppUpdateSms, getUserFacingError } from '../api';
-import type { SendDriverUpdateSmsResponse } from '../types';
+import { useAdminDialog } from '../context/admin-dialog-context';
 import {
   buildVersionUpdateSmsText,
   getAppDownloadUrlForPlatform,
@@ -16,6 +16,8 @@ import {
   InputControl,
   TextAreaControl,
 } from './form-controls';
+import { mayHaveWorked } from '../utils/answer-limit';
+import { summarizeUpdateSms, type UpdateSmsBatch } from '../utils/update-sms';
 import { InlineNotice } from './inline-notice';
 import { StatusPill } from './status-pill';
 
@@ -52,33 +54,6 @@ function insertPlatformDownloadUrl(
 ): string {
   const downloadUrl = getAppDownloadUrlForPlatform(platform);
   return messageText.replace(/\{DownloadUrl\}/gi, () => downloadUrl);
-}
-
-function combineSmsResponses(
-  responses: SendDriverUpdateSmsResponse[],
-  requestedCount: number,
-  locallySkippedDriverIds: string[],
-): SendDriverUpdateSmsResponse {
-  return {
-    requestedCount,
-    sentCount: responses.reduce(
-      (total, response) => total + response.sentCount,
-      0,
-    ),
-    skippedCount:
-      locallySkippedDriverIds.length +
-      responses.reduce((total, response) => total + response.skippedCount, 0),
-    failedCount: responses.reduce(
-      (total, response) => total + response.failedCount,
-      0,
-    ),
-    sentAt: responses[responses.length - 1]?.sentAt ?? new Date().toISOString(),
-    skippedDriverIds: [
-      ...locallySkippedDriverIds,
-      ...responses.flatMap((response) => response.skippedDriverIds),
-    ],
-    failedDriverIds: responses.flatMap((response) => response.failedDriverIds),
-  };
 }
 
 export function SendDriverUpdateSmsDialog({
@@ -192,8 +167,30 @@ export function SendDriverUpdateSmsDialog({
       : '',
   );
   const [errorMsg, setErrorMsg] = useState('');
+  const [unknownIds, setUnknownIds] = useState<string[]>([]);
+  const dialog = useAdminDialog();
+
+  const sendBatch = async (
+    drivers: DriverSmsTarget[],
+    messageText: string,
+  ): Promise<UpdateSmsBatch> => {
+    const driverIds = drivers.map((driver) => driver.id);
+    try {
+      return {
+        driverIds,
+        response: await sendDriverAppUpdateSms({
+          driverIds,
+          messageText,
+          targetVersion,
+        }),
+      };
+    } catch (error) {
+      return { driverIds, error };
+    }
+  };
 
   const sendMutation = useMutation({
+    onMutate: () => setErrorMsg(''),
     mutationFn: async () => {
       if (!targetVersion.trim()) {
         throw new Error(
@@ -205,11 +202,10 @@ export function SendDriverUpdateSmsDialog({
       }
 
       if (!isBulk) {
-        return sendDriverAppUpdateSms({
-          driverIds: selectedDrivers.map((driver) => driver.id),
-          messageText: smsText.trim(),
-          targetVersion,
-        });
+        const batch = await sendBatch(selectedDrivers, smsText.trim());
+        if (batch.error !== undefined && !mayHaveWorked(batch.error))
+          throw batch.error;
+        return summarizeUpdateSms([batch]);
       }
       if (!/\{DownloadUrl\}/i.test(smsText)) {
         throw new Error(
@@ -246,38 +242,43 @@ export function SendDriverUpdateSmsDialog({
         );
       }
 
-      const responses = await Promise.all(
+      const batches = await Promise.all(
         platformBatches.map(([driverPlatform, drivers]) =>
-          sendDriverAppUpdateSms({
-            driverIds: drivers.map((driver) => driver.id),
-            messageText: insertPlatformDownloadUrl(
-              smsText.trim(),
-              driverPlatform,
-            ),
-            targetVersion,
-          }),
+          sendBatch(
+            drivers,
+            insertPlatformDownloadUrl(smsText.trim(), driverPlatform),
+          ),
         ),
       );
+      const refusal = batches.find(({ error }) => error !== undefined)?.error;
+      if (
+        batches.every(
+          ({ error }) => error !== undefined && !mayHaveWorked(error),
+        )
+      )
+        throw refusal;
 
-      return combineSmsResponses(
-        responses,
-        selectedDrivers.length,
-        locallySkippedDriverIds,
-      );
+      return summarizeUpdateSms(batches, locallySkippedDriverIds);
     },
-    onSuccess: (res) => {
+    onSuccess: (outcome) => {
       queryClient.invalidateQueries({
         queryKey: ['driver'],
       });
       queryClient.invalidateQueries({
         queryKey: ['drivers'],
       });
-      onSuccess?.(
-        res.failedCount || res.skippedCount
-          ? `Update SMS sent to ${res.sentCount} driver${res.sentCount === 1 ? '' : 's'}; ${res.skippedCount} skipped and ${res.failedCount} failed.`
-          : `Update SMS sent successfully to ${res.sentCount} driver${res.sentCount === 1 ? '' : 's'}.`,
+      if (outcome.isComplete) {
+        onSuccess?.(outcome.text);
+        onClose();
+        return;
+      }
+      setErrorMsg(outcome.text);
+      onRefused?.(outcome.text);
+      setUnknownIds(outcome.unknownIds);
+      // Who got the SMS must not get it again with the next press.
+      setSelectedDriverIds(
+        new Set([...outcome.failedIds, ...outcome.unknownIds]),
       );
-      onClose();
     },
     onError: (err) => {
       const reason = getUserFacingError(err, 'Failed to send update SMS.');
@@ -285,6 +286,18 @@ export function SendDriverUpdateSmsDialog({
       onRefused?.(reason);
     },
   });
+
+  const send = async () => {
+    if (
+      selectedDrivers.some((driver) => unknownIds.includes(driver.id)) &&
+      !(await dialog.confirm(
+        "We don't know whether the last update SMS arrived. The same driver can get a second one. Send it again?",
+        { confirmLabel: 'Send again' },
+      ))
+    )
+      return;
+    sendMutation.mutate();
+  };
 
   const handleResetTemplate = (newTargetVer: string) => {
     setTargetVersion(newTargetVer);
@@ -299,7 +312,7 @@ export function SendDriverUpdateSmsDialog({
     );
   };
 
-  const dialog = (
+  const panel = (
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
       onClose={onClose}
@@ -482,7 +495,7 @@ export function SendDriverUpdateSmsDialog({
           </button>
           <button
             type="button"
-            onClick={() => sendMutation.mutate()}
+            onClick={() => void send()}
             disabled={
               sendMutation.isPending ||
               !targetVersion.trim() ||
@@ -609,7 +622,7 @@ export function SendDriverUpdateSmsDialog({
 
   return (
     <>
-      {dialog}
+      {panel}
       {phoneSelectionPortal}
     </>
   );

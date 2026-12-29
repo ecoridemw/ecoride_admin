@@ -58,8 +58,7 @@ export function caseMoneyRules({
   const hasWithdrawal = Boolean(item.withdrawalId || withdrawals?.length);
   const isWithdrawalOpen =
     isOpenHere ||
-    (hasWithdrawal &&
-      (!withdrawals?.length || withdrawals.some(isPayoutOpen)));
+    (hasWithdrawal && (!withdrawals?.length || withdrawals.some(isPayoutOpen)));
   const hasUnclearRefund = Boolean(
     item.refundId && !isFinalStatus(item.refundStatus),
   );

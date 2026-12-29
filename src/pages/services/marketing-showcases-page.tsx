@@ -1640,6 +1640,7 @@ export default function MarketingShowcasesPage() {
       {editing && (
         <AdminSidePanel
           labelledBy="showcase-title"
+          closeDisabled={save.isPending}
           onClose={closeModal}
           size="xl"
         >
@@ -1668,6 +1669,7 @@ export default function MarketingShowcasesPage() {
                     type="button"
                     className="btn-secondary-round transition"
                     aria-label="Close showcase editor"
+                    disabled={save.isPending}
                     onClick={closeModal}
                   >
                     <EcorideCloseIcon sx={{ fontSize: 16 }} />
@@ -1701,6 +1703,7 @@ export default function MarketingShowcasesPage() {
               <button
                 type="button"
                 className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                disabled={save.isPending}
                 onClick={closeModal}
               >
                 <EcorideCloseIcon sx={{ fontSize: 20 }} />
@@ -2417,6 +2420,7 @@ export default function MarketingShowcasesPage() {
                       <button
                         type="button"
                         className="btn-secondary text-sm max-sm:text-xs"
+                        disabled={save.isPending}
                         onClick={closeModal}
                       >
                         Cancel

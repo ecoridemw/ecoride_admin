@@ -1511,6 +1511,7 @@ export default function RegisterDriverPage() {
               {isModal && (
                 <button
                   type="button"
+                  disabled={mutation.isPending}
                   onClick={handleClose}
                   className="btn-secondary text-xs py-1.5 px-3"
                 >
@@ -2798,6 +2799,7 @@ export default function RegisterDriverPage() {
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
           onClose={handleClose}
+          closeDisabled={mutation.isPending}
           size="xl"
         >
           <h2

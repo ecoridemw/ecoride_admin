@@ -153,6 +153,7 @@ function EmployeeEditor({
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
+      closeDisabled={mutation.isPending}
       onClose={onClose}
       size="md"
     >
@@ -182,6 +183,7 @@ function EmployeeEditor({
             type="button"
             className="admin-icon-button"
             aria-label="Close employee editor"
+            disabled={mutation.isPending}
             onClick={onClose}
           >
             ×
@@ -273,6 +275,7 @@ function EmployeeEditor({
           <button
             type="button"
             className="btn-secondary"
+            disabled={mutation.isPending}
             onClick={onClose}
           >
             Cancel
