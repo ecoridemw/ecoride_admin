@@ -1,36 +1,104 @@
+import type { MessageDto } from './contract';
 import { clientMessageIdFor, type PendingSend } from './thread';
+
+/** A message that the Worker has not accepted yet, as far as we know. */
+interface OpenSend extends PendingSend {
+  /** When the newest message that we saw before the first try was stored. Ours can only be newer. */
+  after: string;
+}
 
 /** What the message box of one conversation holds. */
 export interface UnsentMessage {
   text: string;
   /**
-   * The last try that the Worker has not accepted. Sending the same text again reuses its id, also after we emptied
-   * the box in between, because the Worker can have stored it.
+   * Every message without a yes from the Worker, the last try at the end. Sending the same text again reuses its id,
+   * also after other messages or a reload, because the Worker can have stored it.
    */
-  attempt: PendingSend | null;
+  open: OpenSend[];
   isSending: boolean;
 }
 
-const EMPTY: UnsentMessage = { text: '', attempt: null, isSending: false };
+const EMPTY: UnsentMessage = { text: '', open: [], isSending: false };
+
+/** The tab's own storage: it survives a reload and ends with the tab. */
+type TabStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+const isOpenSend = (value: unknown): value is OpenSend => {
+  const send = value as Partial<OpenSend> | null;
+  return (
+    typeof send?.body === 'string' &&
+    typeof send.clientMessageId === 'string' &&
+    typeof send.after === 'string'
+  );
+};
+
+function parseOpen(raw: string | null): Array<[string, OpenSend[]]> {
+  try {
+    const value: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(value)
+      ? value.filter(
+          (entry): entry is [string, OpenSend[]] =>
+            Array.isArray(entry) &&
+            typeof entry[0] === 'string' &&
+            Array.isArray(entry[1]) &&
+            entry[1].length > 0 &&
+            entry[1].every(isOpenSend),
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * The text of every message box, by conversation, from the first letter until the Worker accepts it or we delete
  * it. It outlives the box, so a message under way is still there when we come back to its conversation. An answer
  * changes only the message with its own id.
  */
-export function createUnsentMessages() {
+export function createUnsentMessages(getStorage?: () => TabStorage) {
   const messages = new Map<string, UnsentMessage>();
   const listeners = new Set<() => void>();
+  let storageKey: string | null = null;
 
+  const inStorage = (action: (storage: TabStorage, key: string) => void) => {
+    try {
+      if (getStorage && storageKey !== null) action(getStorage(), storageKey);
+    } catch {
+      // Without storage we remember the messages until the page is reloaded.
+    }
+  };
+  const changed = () => listeners.forEach((listener) => listener());
   const set = (conversationId: string, message: UnsentMessage) => {
-    if (message.text === '' && message.attempt === null)
+    const isOpenChanged = message.open !== get(conversationId).open;
+    if (message.text === '' && message.open.length === 0)
       messages.delete(conversationId);
     else messages.set(conversationId, message);
-    listeners.forEach((listener) => listener());
+    if (isOpenChanged)
+      inStorage((storage, key) => {
+        const open = [...messages]
+          .filter(([, entry]) => entry.open.length > 0)
+          .map(([id, entry]) => [id, entry.open]);
+        if (open.length > 0) storage.setItem(key, JSON.stringify(open));
+        else storage.removeItem(key);
+      });
+    changed();
   };
   const get = (conversationId: string) => messages.get(conversationId) ?? EMPTY;
-  const isLatest = (conversationId: string, clientMessageId: string) =>
-    get(conversationId).attempt?.clientMessageId === clientMessageId;
+  const isUnderWay = (conversationId: string, clientMessageId: string) => {
+    const { open, isSending } = get(conversationId);
+    return isSending && open[open.length - 1]?.clientMessageId === clientMessageId;
+  };
+  const accepted = (conversationId: string, clientMessageId: string) => {
+    const { text, open, isSending } = get(conversationId);
+    const message = open.find((send) => send.clientMessageId === clientMessageId);
+    if (!message) return;
+    set(conversationId, {
+      // After a late answer the box can hold another text already.
+      text: text.trim() === message.body ? '' : text,
+      open: open.filter((send) => send !== message),
+      isSending: isSending && !isUnderWay(conversationId, clientMessageId),
+    });
+  };
 
   return {
     subscribe: (listener: () => void) => {
@@ -40,6 +108,20 @@ export function createUnsentMessages() {
       };
     },
     get,
+    /** Brings back what this admin sent in this tab before a reload and got no yes for. */
+    restore: (key: string) => {
+      storageKey = key;
+      inStorage((storage) => {
+        for (const [conversationId, open] of parseOpen(storage.getItem(key)))
+          if (!messages.has(conversationId))
+            messages.set(conversationId, {
+              text: open[open.length - 1].body,
+              open,
+              isSending: false,
+            });
+      });
+      changed();
+    },
     /** The text of a message under way does not change, so a failure leaves exactly what we sent. */
     edit: (conversationId: string, text: string) => {
       const message = get(conversationId);
@@ -49,36 +131,46 @@ export function createUnsentMessages() {
     start: (
       conversationId: string,
       createId: () => string,
+      after = '',
     ): PendingSend | null => {
-      const { text, attempt, isSending } = get(conversationId);
+      const { text, open, isSending } = get(conversationId);
       const body = text.trim();
       if (body === '' || isSending) return null;
-      const clientMessageId = clientMessageIdFor(body, attempt, createId);
-      const next = { body, clientMessageId };
-      set(conversationId, { text, attempt: next, isSending: true });
+      const earlier = open.find((send) => send.body === body) ?? null;
+      const next = {
+        body,
+        clientMessageId: clientMessageIdFor(body, earlier, createId),
+        after: earlier?.after ?? after,
+      };
+      set(conversationId, {
+        text,
+        open: [...open.filter((send) => send !== earlier), next],
+        isSending: true,
+      });
       return next;
     },
-    accepted: (conversationId: string, clientMessageId: string) => {
-      if (!isLatest(conversationId, clientMessageId)) return;
-      const { text, attempt } = get(conversationId);
-      // After a late answer the box can hold another text already.
-      const isSameText = text.trim() === attempt?.body;
-      set(conversationId, isSameText ? EMPTY : { ...EMPTY, text });
+    accepted,
+    /** Closes the messages that the conversation shows, so the same text after that is a new message. */
+    arrived: (conversationId: string, own: MessageDto[]) => {
+      for (const { body, clientMessageId, after } of get(conversationId).open)
+        if (own.some((sent) => sent.body === body && sent.createdAt > after))
+          accepted(conversationId, clientMessageId);
     },
     /** False when the message is gone, for example because we signed out: then there is nothing to report. */
     failed: (conversationId: string, clientMessageId: string): boolean => {
-      if (!isLatest(conversationId, clientMessageId)) return false;
+      if (!isUnderWay(conversationId, clientMessageId)) return false;
       set(conversationId, { ...get(conversationId), isSending: false });
       return true;
     },
-    /** True when this try has ended and no newer one has started. */
-    isLastTry: (conversationId: string, attempt: PendingSend): boolean => {
-      const message = get(conversationId);
-      return message.attempt === attempt && !message.isSending;
-    },
+    /** True when this try has ended without a yes, and no newer try of the same message has started. */
+    isLastTry: (conversationId: string, attempt: PendingSend): boolean =>
+      get(conversationId).open.some((send) => send === attempt) &&
+      !isUnderWay(conversationId, attempt.clientMessageId),
     clear: () => {
+      inStorage((storage, key) => storage.removeItem(key));
+      storageKey = null;
       messages.clear();
-      listeners.forEach((listener) => listener());
+      changed();
     },
   };
 }

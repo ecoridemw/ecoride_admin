@@ -225,9 +225,14 @@ export function shouldMarkRead({
   );
 }
 
-/** Without an answer, or after an error of the Worker, the same request can go out again. A refusal stays one. */
-export const canRepeat = (error: unknown): boolean =>
-  (readErrorStatus(error) ?? 500) >= 500;
+/**
+ * Without an answer that we can read, or after an error of the Worker, the same request can go out again. That holds
+ * for a yes too when we could not read the rest of it. A refusal stays one.
+ */
+export const canRepeat = (error: unknown): boolean => {
+  const status = readErrorStatus(error) ?? 500;
+  return status >= 500 || status < 400;
+};
 
 export interface PendingSend {
   body: string;

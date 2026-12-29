@@ -1,9 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { MessageDto } from './contract';
 import { createUnsentMessages } from './unsent-messages';
 
-const start = () => {
-  let count = 0;
-  const unsent = createUnsentMessages();
+const tab = () => {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+  };
+};
+let count = 0;
+beforeEach(() => {
+  count = 0;
+});
+const start = (storage = tab()) => {
+  const unsent = createUnsentMessages(() => storage);
+  unsent.restore('admin-1');
   const send = (conversationId: string, text?: string) => {
     if (text !== undefined) unsent.edit(conversationId, text);
     return unsent.start(conversationId, () => `id-${++count}`);
@@ -14,7 +27,7 @@ const start = () => {
 describe('unsent messages', () => {
   it('shows a message under way, and nothing else can go out or change meanwhile', () => {
     const { unsent, send } = start();
-    expect(send('a', ' Slow one ')).toEqual({
+    expect(send('a', ' Slow one ')).toMatchObject({
       body: 'Slow one',
       clientMessageId: 'id-1',
     });
@@ -97,7 +110,74 @@ describe('unsent messages', () => {
     unsent.failed('a', 'id-1');
     unsent.edit('a', 'Second');
     unsent.accepted('a', 'id-1');
-    expect(unsent.get('a')).toMatchObject({ text: 'Second', attempt: null });
+    expect(unsent.get('a')).toMatchObject({ text: 'Second', open: [] });
+  });
+
+  it('keeps every unclear message by itself', () => {
+    const { unsent, send } = start();
+    const first = send('a', 'First')!;
+    unsent.failed('a', 'id-1');
+    send('a', 'Second');
+    unsent.accepted('a', 'id-2');
+    expect(unsent.isLastTry('a', first)).toBe(true);
+    expect(send('a', 'First')?.clientMessageId).toBe('id-1');
+  });
+
+  it('keeps the unclear messages through a reload, for the same admin only', () => {
+    const storage = tab();
+    const { unsent, send } = start(storage);
+    send('a', 'First');
+    unsent.failed('a', 'id-1');
+    send('a', 'Second');
+    unsent.edit('b', 'Draft');
+
+    const reloaded = start(storage);
+    expect(reloaded.unsent.get('a')).toMatchObject({
+      text: 'Second',
+      isSending: false,
+    });
+    expect(reloaded.unsent.get('b').text).toBe('');
+    expect(reloaded.send('a')?.clientMessageId).toBe('id-2');
+    reloaded.unsent.accepted('a', 'id-2');
+    expect(reloaded.send('a', 'First')?.clientMessageId).toBe('id-1');
+
+    const other = createUnsentMessages(() => storage);
+    other.restore('admin-2');
+    expect(other.get('a').text).toBe('');
+    reloaded.unsent.clear();
+    expect(start(storage).unsent.get('a').text).toBe('');
+  });
+
+  it.each(['broken', '{}', '[["a",[]]]', '[["a",[{"body":1}]]]'])(
+    'starts empty when the storage holds something else (%s)',
+    (value) => {
+      const storage = tab();
+      storage.setItem('admin-1', value);
+      expect(start(storage).unsent.get('a').text).toBe('');
+    },
+  );
+
+  it('works without storage', () => {
+    const unsent = createUnsentMessages(() => {
+      throw new Error('example');
+    });
+    unsent.restore('admin-1');
+    unsent.edit('a', 'First');
+    expect(unsent.start('a', () => 'id-1')?.clientMessageId).toBe('id-1');
+  });
+
+  it('closes a message that the conversation shows, but not because of an older one', () => {
+    const { unsent, send } = start();
+    const sent = (createdAt: string) =>
+      [{ body: 'Yes', createdAt }] as MessageDto[];
+    unsent.edit('a', 'Yes');
+    unsent.start('a', () => 'id-0', '2026-12-29T10:00:00Z');
+    unsent.failed('a', 'id-0');
+    unsent.arrived('a', sent('2026-12-29T10:00:00Z'));
+    expect(unsent.get('a').text).toBe('Yes');
+    unsent.arrived('a', sent('2026-12-29T10:00:01Z'));
+    expect(unsent.get('a')).toMatchObject({ text: '', open: [] });
+    expect(send('a', 'Yes')?.clientMessageId).toBe('id-1');
   });
 
   it('forgets everything when we sign out, and reports no failure after that', () => {

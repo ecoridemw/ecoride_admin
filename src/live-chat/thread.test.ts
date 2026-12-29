@@ -49,6 +49,10 @@ describe('canRepeat', () => {
     expect(canRepeat(new UserFacingError('Broken off.', 503))).toBe(true);
     expect(canRepeat(new UserFacingError('Not allowed.', 403))).toBe(false);
   });
+
+  it('does not call a yes that we could not read a refusal', () => {
+    expect(canRepeat(new UserFacingError('Not reachable.', 201))).toBe(true);
+  });
 });
 
 describe('flattenMessagePages', () => {

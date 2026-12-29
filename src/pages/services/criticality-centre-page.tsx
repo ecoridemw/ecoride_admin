@@ -338,18 +338,36 @@ export default function CriticalityCentrePage() {
     onSettled: refresh,
   });
 
-  // Only the last action on the open case counts.
-  const lastAction = [
-    { ...refund, text: 'The refund could not be submitted. Try again.' },
-    { ...sourceRefund, text: 'The refund could not be submitted. Try again.' },
-    { ...withdrawal, text: 'The withdrawal was not accepted. Try again.' },
-    { ...claim, text: 'The case could not be claimed. Try again.' },
-    { ...resolve, text: 'The case could not be resolved. Try again.' },
-  ].reduce((last, next) => (next.submittedAt > last.submittedAt ? next : last));
-  const actionErrorMessage =
-    lastAction.isError && lastAction.variables?.id === detail.data?.id
-      ? getActionError(lastAction.error, lastAction.text)
-      : undefined;
+  // Every action on the open case keeps its own error, so a slow refusal does not hide behind a later action.
+  const actionErrors = [
+    {
+      ...refund,
+      name: 'Refund to wallet',
+      text: 'The refund could not be submitted. Try again.',
+    },
+    {
+      ...sourceRefund,
+      name: 'Refund to source',
+      text: 'The refund could not be submitted. Try again.',
+    },
+    {
+      ...withdrawal,
+      name: 'Manual wallet withdrawal',
+      text: 'The withdrawal was not accepted. Try again.',
+    },
+    {
+      ...claim,
+      name: 'Claim',
+      text: 'The case could not be claimed. Try again.',
+    },
+    {
+      ...resolve,
+      name: 'Resolve',
+      text: 'The case could not be resolved. Try again.',
+    },
+  ].filter(
+    ({ isError, variables }) => isError && variables?.id === detail.data?.id,
+  );
 
   const notificationMethodAvailable =
     !detail.data ||
@@ -1064,14 +1082,18 @@ export default function CriticalityCentrePage() {
                 {actionMessage}
               </InlineNotice>
             ) : null}
-            {!isSafetyPing && actionErrorMessage ? (
-              <InlineNotice
-                tone="error"
-                className="mt-3"
-              >
-                {actionErrorMessage}
-              </InlineNotice>
-            ) : null}
+            {!isSafetyPing
+              ? actionErrors.map(({ name, error, text }) => (
+                  <InlineNotice
+                    key={name}
+                    tone="error"
+                    className="mt-3"
+                    title={name}
+                  >
+                    {getActionError(error, text)}
+                  </InlineNotice>
+                ))
+              : null}
             {!isSafetyPing && !isFareDispute && !canRefundToSource ? (
               <InlineNotice
                 tone="info"
@@ -1198,6 +1220,7 @@ export default function CriticalityCentrePage() {
                   <button
                     className="btn-secondary"
                     onClick={() => claim.mutate({ id: detail.data.id })}
+                    disabled={claim.isPending}
                   >
                     Claim
                   </button>

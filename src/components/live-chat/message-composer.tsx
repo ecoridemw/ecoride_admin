@@ -21,10 +21,13 @@ import { useLiveChat } from '../../context/live-chat-context';
 export function MessageComposer({
   conversationId,
   recipientName,
+  newestAt,
   onSend,
 }: {
   conversationId: string;
   recipientName: string;
+  /** When the newest message that we have loaded was stored. */
+  newestAt: string;
   onSend: (request: PendingSend) => Promise<void>;
 }) {
   const inputId = useId();
@@ -38,7 +41,11 @@ export function MessageComposer({
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
-    const request = unsent.start(conversationId, createRequestId);
+    const request = unsent.start(
+      conversationId,
+      createRequestId,
+      newestAt,
+    );
     if (request !== null) void onSend(request);
   };
 

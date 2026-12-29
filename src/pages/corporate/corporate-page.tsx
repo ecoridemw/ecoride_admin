@@ -1174,6 +1174,9 @@ export default function CorporatePage() {
       {(modalMode === 'create' || modalMode === 'edit') && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={
+            createMutation.isPending || updateMutation.isPending
+          }
           onClose={closeModal}
           size="md"
         >
@@ -1460,6 +1463,9 @@ export default function CorporatePage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={
+                      createMutation.isPending || updateMutation.isPending
+                    }
                     onClick={closeModal}
                     className="btn-secondary inline-flex items-center gap-2 justify-center"
                   >
@@ -2014,6 +2020,7 @@ function CsvUploadModal({
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-4'}
+      closeDisabled={uploadMutation.isPending}
       onClose={onClose}
       size="md"
     >
@@ -2037,6 +2044,7 @@ function CsvUploadModal({
             </div>
             <button
               type="button"
+              disabled={uploadMutation.isPending}
               onClick={onClose}
               aria-label="Close employee upload"
               className="admin-touch-target inline-flex shrink-0 items-center justify-center p-2 hover:bg-muted rounded-lg max-sm:min-w-11"
@@ -2180,6 +2188,7 @@ function CsvUploadModal({
         >
           <button
             type="button"
+            disabled={uploadMutation.isPending}
             onClick={onClose}
             className="btn-secondary"
           >
