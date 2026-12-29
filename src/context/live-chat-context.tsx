@@ -81,13 +81,12 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
 
   // The token is per admin. Explicit logout fires no event, so drop it here too.
   useEffect(() => {
+    unsent.belongTo(adminId && `${storagePrefix}:live-chat-unsent:${adminId}`);
     if (adminId === null) return;
     signedIn.current = adminId;
-    unsent.restore(`${storagePrefix}:live-chat-unsent:${adminId}`);
     return () => {
       signedIn.current = null;
       liveChatSessionTokens.clear();
-      unsent.clear();
     };
   }, [adminId, unsent]);
 

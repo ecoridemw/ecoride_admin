@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 const start = (storage = tab()) => {
   const unsent = createUnsentMessages(() => storage);
-  unsent.restore('admin-1');
+  unsent.belongTo('admin-1');
   const send = (conversationId: string, text?: string) => {
     if (text !== undefined) unsent.edit(conversationId, text);
     return unsent.start(conversationId, () => `id-${++count}`);
@@ -90,7 +90,7 @@ describe('unsent messages', () => {
     unsent.failed('a', 'id-1');
     expect(unsent.isLastTry('a', first)).toBe(false);
     expect(unsent.isLastTry('a', second)).toBe(true);
-    unsent.clear();
+    unsent.belongTo(null);
     expect(unsent.isLastTry('a', second)).toBe(false);
   });
 
@@ -131,7 +131,9 @@ describe('unsent messages', () => {
     send('a', 'Second');
     unsent.edit('b', 'Draft');
 
+    // React can mount the page twice for the same admin.
     const reloaded = start(storage);
+    reloaded.unsent.belongTo('admin-1');
     expect(reloaded.unsent.get('a')).toMatchObject({
       text: 'Second',
       isSending: false,
@@ -142,9 +144,9 @@ describe('unsent messages', () => {
     expect(reloaded.send('a', 'First')?.clientMessageId).toBe('id-1');
 
     const other = createUnsentMessages(() => storage);
-    other.restore('admin-2');
+    other.belongTo('admin-2');
     expect(other.get('a').text).toBe('');
-    reloaded.unsent.clear();
+    reloaded.unsent.belongTo(null);
     expect(start(storage).unsent.get('a').text).toBe('');
   });
 
@@ -161,7 +163,7 @@ describe('unsent messages', () => {
     const unsent = createUnsentMessages(() => {
       throw new Error('example');
     });
-    unsent.restore('admin-1');
+    unsent.belongTo('admin-1');
     unsent.edit('a', 'First');
     expect(unsent.start('a', () => 'id-1')?.clientMessageId).toBe('id-1');
   });
@@ -185,7 +187,7 @@ describe('unsent messages', () => {
     let changes = 0;
     send('a', 'First');
     unsent.subscribe(() => changes++);
-    unsent.clear();
+    unsent.belongTo(null);
     expect(changes).toBe(1);
     expect(unsent.failed('a', 'id-1')).toBe(false);
     expect(unsent.get('a').text).toBe('');
