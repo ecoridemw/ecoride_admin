@@ -4379,6 +4379,7 @@ function SettingsConfirmationForAdmin({
                         <InputControl
                           type="checkbox"
                           checked={provider.isActive}
+                          disabled={toggleProviderMutation.isPending}
                           onChange={(event) =>
                             toggleProviderMutation.mutate({
                               code: provider.code,
@@ -4482,6 +4483,7 @@ function SettingsConfirmationForAdmin({
                               <InputControl
                                 type="checkbox"
                                 checked={provider.isActive}
+                                disabled={toggleProviderMutation.isPending}
                                 onChange={(event) =>
                                   toggleProviderMutation.mutate({
                                     code: provider.code,

@@ -88,15 +88,20 @@ describe('summarizeUpdateSms', () => {
   });
 });
 
-it('keeps a driver unclear until an SMS to that driver has clearly gone out', () => {
-  const outcome = (failedIds: string[] = [], unknownIds: string[] = []) => ({
-    failedIds,
-    unknownIds,
-  });
-  expect(stillUnclear([], ['a', 'b'], outcome([], ['a']))).toEqual(['a']);
-  // The next try was for another driver, or our server refused it: the first SMS can still have arrived.
-  expect(stillUnclear(['a'], ['b'], outcome())).toEqual(['a']);
-  expect(stillUnclear(['a'], ['a'], outcome(['a']))).toEqual(['a']);
-  expect(stillUnclear(['a'], ['a'], outcome([], ['a']))).toEqual(['a']);
-  expect(stillUnclear(['a'], ['a'], outcome())).toEqual([]);
+it('keeps a driver in doubt until an SMS to that driver has clearly gone out', () => {
+  const after = (
+    before: string[],
+    outcome: { sentIds?: string[]; unknownIds?: string[] },
+  ) =>
+    stillUnclear(['a', 'other'], before, ['a'], {
+      sentIds: [],
+      unknownIds: [],
+      ...outcome,
+    });
+  expect(after([], { unknownIds: ['a'] })).toEqual(['a', 'other']);
+  expect(after([], { sentIds: ['a'] })).toEqual(['other']);
+  // Nothing went out this time, so only an earlier SMS can still have arrived.
+  expect(after([], {})).toEqual(['other']);
+  expect(after(['a'], {})).toEqual(['a', 'other']);
+  expect(after(['a'], { sentIds: ['a'] })).toEqual(['other']);
 });

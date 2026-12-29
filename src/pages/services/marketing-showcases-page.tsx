@@ -1258,6 +1258,7 @@ export default function MarketingShowcasesPage() {
                                 ? {
                                     label: 'Deactivate',
                                     tone: 'danger',
+                                    disabled: deactivate.isPending,
                                     onSelect: () => deactivate.mutate(card.id),
                                   }
                                 : {
@@ -1459,6 +1460,7 @@ export default function MarketingShowcasesPage() {
                                     ? {
                                         label: 'Deactivate',
                                         tone: 'danger',
+                                        disabled: deactivate.isPending,
                                         onSelect: () =>
                                           deactivate.mutate(card.id),
                                       }

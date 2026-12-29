@@ -25,6 +25,15 @@ export function summarizeUpdateSms(
         ? []
         : driverIds,
   );
+  const sentIds = batches.flatMap(({ driverIds, response }) =>
+    response
+      ? driverIds.filter(
+          (id) =>
+            !response.failedDriverIds.includes(id) &&
+            !response.skippedDriverIds.includes(id),
+        )
+      : [],
+  );
   const count = (field: 'sentCount' | 'skippedCount' | 'failedCount') =>
     batches.reduce(
       (total, { response }) => total + (response?.[field] ?? 0),
@@ -45,6 +54,7 @@ export function summarizeUpdateSms(
 
   return {
     isComplete,
+    sentIds,
     failedIds,
     unknownIds,
     text: isComplete
@@ -68,14 +78,16 @@ export function summarizeUpdateSms(
   };
 }
 
-/** The drivers whose SMS stays unclear after this try: only a clear yes for a driver ends the doubt. */
+/** The drivers in doubt after a try. An SMS that did not go out this time says nothing about an earlier one. */
 export const stillUnclear = (
+  now: string[],
   before: string[],
   triedIds: string[],
-  { failedIds, unknownIds }: { failedIds: string[]; unknownIds: string[] },
-) => [
-  ...new Set([
-    ...before.filter((id) => !triedIds.includes(id) || failedIds.includes(id)),
-    ...unknownIds,
-  ]),
-];
+  { sentIds, unknownIds }: { sentIds: string[]; unknownIds: string[] },
+) =>
+  now.filter(
+    (id) =>
+      !triedIds.includes(id) ||
+      unknownIds.includes(id) ||
+      (before.includes(id) && !sentIds.includes(id)),
+  );
