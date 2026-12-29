@@ -1174,9 +1174,7 @@ export default function CorporatePage() {
       {(modalMode === 'create' || modalMode === 'edit') && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
-          closeDisabled={
-            createMutation.isPending || updateMutation.isPending
-          }
+          closeDisabled={createMutation.isPending || updateMutation.isPending}
           onClose={closeModal}
           size="md"
         >

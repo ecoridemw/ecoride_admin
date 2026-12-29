@@ -304,9 +304,7 @@ export function ThreadPane({
       <MessageComposer
         conversationId={conversation.id}
         recipientName={title}
-        newestAt={
-          pages ? (newest?.createdAt ?? '') : new Date().toISOString()
-        }
+        newestAt={pages ? (newest?.createdAt ?? '') : new Date().toISOString()}
         onSend={sendMessage}
       />
     </>

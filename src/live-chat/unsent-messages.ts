@@ -86,11 +86,15 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
   const get = (conversationId: string) => messages.get(conversationId) ?? EMPTY;
   const isUnderWay = (conversationId: string, clientMessageId: string) => {
     const { open, isSending } = get(conversationId);
-    return isSending && open[open.length - 1]?.clientMessageId === clientMessageId;
+    return (
+      isSending && open[open.length - 1]?.clientMessageId === clientMessageId
+    );
   };
   const accepted = (conversationId: string, clientMessageId: string) => {
     const { text, open, isSending } = get(conversationId);
-    const message = open.find((send) => send.clientMessageId === clientMessageId);
+    const message = open.find(
+      (send) => send.clientMessageId === clientMessageId,
+    );
     if (!message) return;
     set(conversationId, {
       // After a late answer the box can hold another text already.
