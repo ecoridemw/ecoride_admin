@@ -160,7 +160,7 @@ export function ThreadPane({
           tone: 'info',
           title: 'Your message had already arrived',
           description:
-            'We did not send it a second time. To say it again, write it again.',
+            'It is in the conversation only once. To say it again, write it again.',
         });
     });
     try {
