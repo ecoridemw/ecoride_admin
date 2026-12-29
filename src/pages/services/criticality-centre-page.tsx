@@ -26,7 +26,6 @@ import {
   createAdminRideTrackingLink,
   getDriver,
   detectCriticalityCases,
-  getAdminTransactions,
   getCriticalityCase,
   getCriticalityCases,
   refundCriticalityCaseToSource,
@@ -62,6 +61,7 @@ import {
   useOpenMoneyRequest,
   useRefundSettlement,
 } from '../../hooks/use-open-money-request';
+import { useLateRefusal } from '../../hooks/use-late-refusal';
 import { hasAdminTier } from '../../utils/admin-access';
 import {
   getActionError,
@@ -69,10 +69,16 @@ import {
   withAnswerLimit,
 } from '../../utils/answer-limit';
 import { adminPollingTiers } from '../../utils/admin-query';
+import {
+  checkCaseBeforePayment,
+  getCaseWithdrawals,
+} from '../../utils/case-payment-check';
 import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import {
+  ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
   closeMoneyRequest,
+  getMoneyActionError,
   openMoneyRequest,
   sendMoneyRequest,
   type OpenMoneyRequest,
@@ -81,10 +87,10 @@ import { UserFacingError } from '../../utils/user-facing-error';
 import {
   caseMoneyRules,
   caseWithdrawalText,
+  hasFinalAnswer,
   isPayoutOpen,
   withdrawalInstruction,
   withdrawalOutcome,
-  withdrawalsOfCase,
 } from '../../utils/wallet-withdrawal';
 import type {
   CriticalityCase,
@@ -100,23 +106,6 @@ import {
   PAGE_TAB_WRAPPER,
   PANEL_BOTTOM_STYLE,
 } from '@/components/shared-classes-2';
-
-/** Every withdrawal of a case, also the ones that others sent. */
-const getCaseWithdrawals = async (
-  { id, createdAt }: Pick<CriticalityCase, 'id' | 'createdAt'>,
-  signal?: AbortSignal,
-) => {
-  const { items } = await getAdminTransactions(
-    {
-      intent: 'wallet_withdrawal',
-      search: id,
-      fromUtc: createdAt,
-      pageSize: 50,
-    },
-    signal,
-  );
-  return withdrawalsOfCase(items, id);
-};
 
 function customerDriverId(item: CriticalityCase) {
   // Older APIs only identify the customer as the driver on registration refunds.
@@ -155,9 +144,6 @@ function pingLocation(item: CriticalityCase | undefined) {
     return null;
   }
 }
-
-/** How long we wait for the check before a withdrawal. Nothing has gone out by then. */
-const CHECK_LIMIT_MS = 15_000;
 
 const severityFilterOptions = [
   { value: 'all', label: 'All Severities' },
@@ -339,10 +325,70 @@ export default function CriticalityCentrePage() {
     openMoneyRequest(withdrawalScope)?.instruction.caseId === caseId
       ? [withdrawalScope]
       : [];
-  const refundRecord = `${detail.data?.refundId ?? ''}:${detail.data?.refundStatus ?? ''}`;
+  const canHaveWithdrawal = (item: CriticalityCase) =>
+    isSuperAdmin &&
+    !!item.userId &&
+    ![
+      'driver_safety_ping',
+      'driver_registration_fee_refund_required',
+      'fare_dispute',
+    ].includes(item.category);
+  /** Reads the case again and applies our rules to that, whatever this page still shows. */
+  const checkPayment = async (
+    caseId: string,
+    kind: 'refund' | 'withdrawal',
+    expectedKey?: string,
+  ) => {
+    const { item, withdrawals } = await checkCaseBeforePayment(
+      caseId,
+      canHaveWithdrawal,
+    );
+    client.setQueryData(['criticality', 'case', caseId], item);
+    const rules = caseMoneyRules({
+      item,
+      withdrawals,
+      canHaveWithdrawal: canHaveWithdrawal(item),
+      openWithdrawal: openMoneyRequest(withdrawalScope),
+      hasOpenRefund: Boolean(
+        openMoneyRequest(walletRefundScope) ||
+          openMoneyRequest(sourceRefundScope),
+      ),
+    });
+    const hasNewRefund =
+      !expectedKey &&
+      (item.refundId ?? null) !== (detail.data?.refundId ?? null);
+    if (hasNewRefund || rules.hasUnclearRefund)
+      throw new UserFacingError(
+        `We did not send this. The case now has a refund (${formatStatus(item.refundStatus ?? 'unknown')}). Check it first.`,
+      );
+    if (withdrawals?.length && (kind === 'withdrawal' || !rules.canRefund))
+      throw new UserFacingError(
+        `We did not send this. ${caseWithdrawalText(withdrawals)}`,
+      );
+    if (
+      !(kind === 'refund'
+        ? rules.canRefund
+        : rules.canWithdraw || rules.canRepeatWithdrawal)
+    )
+      throw new UserFacingError(ANOTHER_IS_OPEN);
+    return item;
+  };
+  // Opening the rider's details builds this page again, and then the answer finds no page to stand on.
+  const reportLate = useLateRefusal(`CR-${detail.data?.caseNumber ?? ''}`);
+  const reportRefusal = (error: unknown) =>
+    reportLate(
+      'Payment of case',
+      getMoneyActionError(error, 'It was not accepted.'),
+    );
   /** The key stays when the limit ends the wait, and a late answer still closes it. */
   const waitForMoney = <T,>(request: Promise<T>) =>
-    withAnswerLimit(request, () => void refresh());
+    withAnswerLimit(request, (refusal) => {
+      if (refusal) reportRefusal(refusal);
+      void refresh();
+    }).catch((error: unknown) => {
+      reportRefusal(error);
+      throw error;
+    });
 
   // After an error the notice must show at once, also when our server is silent for the reload too. When there is an
   // answer, here or in another tab, the buttons wait until the case shows it.
@@ -352,7 +398,7 @@ export default function CriticalityCentrePage() {
   };
 
   const refund = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       id,
       method,
       expectedKey,
@@ -360,16 +406,18 @@ export default function CriticalityCentrePage() {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
-    }) =>
-      waitForMoney(
+    }) => {
+      const item = await checkPayment(id, 'refund', expectedKey);
+      return waitForMoney(
         sendMoneyRequest(
           {
             scope: `refund-wallet:${id}`,
             amount: null,
-            before: refundRecord,
+            before: item.refundId ?? undefined,
             expectedKey,
             blockedBy: [sourceRefundScope, ...ownWithdrawalScope(id)],
             // The case decides, once we have loaded it again.
+            idOf: ({ refundId }: RefundToWalletResult) => refundId,
             isFinal: () => false,
           },
           (key) =>
@@ -382,14 +430,15 @@ export default function CriticalityCentrePage() {
               key,
             ),
         ),
-      ),
+      );
+    },
     onMutate: () => setActionMessage(null),
     onSuccess: showRefundOutcome,
     onSettled: refreshAfterMoney,
   });
 
   const sourceRefund = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       id,
       method,
       expectedKey,
@@ -397,16 +446,18 @@ export default function CriticalityCentrePage() {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
-    }) =>
-      waitForMoney(
+    }) => {
+      const item = await checkPayment(id, 'refund', expectedKey);
+      return waitForMoney(
         sendMoneyRequest(
           {
             scope: `refund-source:${id}`,
             amount: null,
-            before: refundRecord,
+            before: item.refundId ?? undefined,
             expectedKey,
             blockedBy: [walletRefundScope, ...ownWithdrawalScope(id)],
             // The case decides, once we have loaded it again.
+            idOf: ({ refundId }: RefundToWalletResult) => refundId,
             isFinal: () => false,
           },
           (key) =>
@@ -422,7 +473,8 @@ export default function CriticalityCentrePage() {
               key,
             ),
         ),
-      ),
+      );
+    },
     onMutate: () => setActionMessage(null),
     onSuccess: showRefundOutcome,
     onSettled: refreshAfterMoney,
@@ -430,30 +482,17 @@ export default function CriticalityCentrePage() {
 
   const withdrawal = useMutation({
     mutationFn: async ({
-      item,
+      id,
       amount,
       provider,
       expectedKey,
     }: {
       id: string;
-      item: CriticalityCase;
       amount: number;
       provider: string;
       expectedKey?: string;
     }) => {
-      // Another administrator can have sent one since we opened the case.
-      const existing = await getCaseWithdrawals(
-        item,
-        AbortSignal.timeout(CHECK_LIMIT_MS),
-      ).catch(() => {
-        throw new UserFacingError(
-          'We did not send this. The withdrawals of this case could not be checked first. Try again.',
-        );
-      });
-      if (existing.length > 0)
-        throw new UserFacingError(
-          `We did not send this. ${caseWithdrawalText(existing)}`,
-        );
+      const item = await checkPayment(id, 'withdrawal', expectedKey);
       const instruction = withdrawalInstruction(item, provider);
       return waitForMoney(
         sendMoneyRequest(
@@ -463,6 +502,7 @@ export default function CriticalityCentrePage() {
             instruction,
             expectedKey,
             blockedBy: [walletRefundScope, sourceRefundScope],
+            idOf: ({ id }: WalletWithdrawal) => id,
             isFinal: (result: WalletWithdrawal) => !isPayoutOpen(result),
           },
           (key) =>
@@ -494,14 +534,7 @@ export default function CriticalityCentrePage() {
 
   const latestOpenWithdrawal = useOpenMoneyRequest(withdrawalScope);
   const openWithdrawal = withdrawal.isPending ? null : latestOpenWithdrawal;
-  const hasWithdrawalAction =
-    isSuperAdmin &&
-    !!detail.data?.userId &&
-    ![
-      'driver_safety_ping',
-      'driver_registration_fee_refund_required',
-      'fare_dispute',
-    ].includes(detail.data.category);
+  const hasWithdrawalAction = !!detail.data && canHaveWithdrawal(detail.data);
   const withdrawalCheck = useQuery({
     queryKey: [
       'criticality',
@@ -535,12 +568,7 @@ export default function CriticalityCentrePage() {
     });
   useEffect(() => {
     if (!openWithdrawal || !money?.isOpenHere || !caseWithdrawals) return;
-    // Our server has its result, or it refused the only try and has nothing.
-    if (
-      caseWithdrawals.length
-        ? !caseWithdrawals.some(isPayoutOpen)
-        : openWithdrawal.conflict
-    )
+    if (hasFinalAnswer(openWithdrawal, caseWithdrawals))
       closeMoneyRequest(withdrawalScope, openWithdrawal);
   }, [caseWithdrawals, money?.isOpenHere, openWithdrawal, withdrawalScope]);
   useAnsweredElsewhere(openWithdrawal, withdrawal.isPending, () => {
@@ -566,8 +594,7 @@ export default function CriticalityCentrePage() {
     if (!isRefunding && !isCaseChecked) void reloadCase();
   }, [isCaseChecked, isRefunding, reloadCase]);
   const settlement = {
-    record: refundRecord,
-    hasRefund: Boolean(detail.data?.refundId),
+    refundId: detail.data?.refundId,
     loadedAt: detail.data?.id === selectedId ? detail.dataUpdatedAt : 0,
     isSending: isRefunding,
     onRecorded: () => {
@@ -665,8 +692,9 @@ export default function CriticalityCentrePage() {
   ) =>
     canRefund &&
     notificationMethodAvailable &&
-    (own !== null ||
-      (other === null && !withdrawal.isPending && !!money?.canRefund));
+    !withdrawal.isPending &&
+    !!money?.canRefund &&
+    (own !== null || other === null);
   const startWithdrawal = async (item: CriticalityCase) => {
     const raw = await dialog.prompt(
       'Gross wallet amount to withdraw (5% fee applies). Only one of us handles the withdrawal of a case.',
@@ -679,7 +707,7 @@ export default function CriticalityCentrePage() {
     // Our server works with two decimals, so the same money is the same withdrawal.
     const amount = Math.round(Number(raw) * 100) / 100;
     if (amount > 0 && provider?.trim())
-      withdrawal.mutate({ id: item.id, item, amount, provider });
+      withdrawal.mutate({ id: item.id, amount, provider });
   };
   const repeatWithdrawal = async (
     item: CriticalityCase,
@@ -693,7 +721,6 @@ export default function CriticalityCentrePage() {
     )
       withdrawal.mutate({
         id: item.id,
-        item,
         amount: amount ?? 0,
         provider: instruction.provider,
         expectedKey: key,
@@ -1408,14 +1435,17 @@ export default function CriticalityCentrePage() {
               </InlineNotice>
             ) : null}
             {!isSafetyPing
-              ? actionErrors.map(({ name, error, text }) => (
+              ? actionErrors.map(({ name, error, text, isMoney }) => (
                   <InlineNotice
                     key={name}
                     tone="error"
                     className="mt-3"
                     title={name}
                   >
-                    {getActionError(error, text)}
+                    {(isMoney ? getMoneyActionError : getActionError)(
+                      error,
+                      text,
+                    )}
                   </InlineNotice>
                 ))
               : null}

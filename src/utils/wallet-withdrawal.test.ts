@@ -8,6 +8,7 @@ import type { OpenMoneyRequest } from './money-request';
 import {
   caseMoneyRules,
   caseWithdrawalText,
+  hasFinalAnswer,
   withdrawalInstruction,
   withdrawalOutcome,
   withdrawalsOfCase,
@@ -35,6 +36,8 @@ const open = (change: Partial<CriticalityCase> = {}): OpenMoneyRequest => ({
   instruction: withdrawalInstruction({ ...item, ...change }, ' Airtel '),
   startedAt: 1,
   triedAt: 1,
+  tries: 1,
+  refused: 0,
 });
 const rules = (change: Partial<Parameters<typeof caseMoneyRules>[0]> = {}) =>
   caseMoneyRules({
@@ -150,6 +153,22 @@ it('keeps only the withdrawals of this case', () => {
       'c1',
     ),
   ).toEqual([own]);
+});
+
+it('gives an open withdrawal free only for an answer about that very one', () => {
+  const lost = open();
+  const named = { ...lost, answerId: 'w1' };
+  const refused = { ...lost, refused: 1 };
+  expect(hasFinalAnswer(lost, [])).toBe(false);
+  expect(hasFinalAnswer(lost, [recorded('processing')])).toBe(false);
+  expect(hasFinalAnswer(lost, [recorded('succeeded')])).toBe(true);
+  expect(hasFinalAnswer(named, [])).toBe(false);
+  expect(
+    hasFinalAnswer(named, [recorded('succeeded', { id: 'withdrawal:w2' })]),
+  ).toBe(false);
+  expect(hasFinalAnswer(named, [recorded('failed')])).toBe(true);
+  expect(hasFinalAnswer(refused, [])).toBe(true);
+  expect(hasFinalAnswer(refused, [recorded('processing')])).toBe(false);
 });
 
 describe('what we say about a withdrawal', () => {

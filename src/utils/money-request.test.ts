@@ -1,13 +1,22 @@
 import { AxiosError, type AxiosResponse } from 'axios';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
+  CANNOT_KEEP,
   closeMoneyRequest,
+  isRefused,
   openMoneyRequest,
   sendMoneyRequest,
   type OpenMoneyRequest,
 } from './money-request';
+
+const stored = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+  getItem: (name: string) => stored.get(name) ?? null,
+  setItem: (name: string, value: string) => void stored.set(name, value),
+  removeItem: (name: string) => void stored.delete(name),
+});
 
 const answer = (status?: number) =>
   new AxiosError(
@@ -58,7 +67,7 @@ describe('the key of a money action', () => {
     const first = await press('mixed', 1000, answer());
     expect(await press('mixed', 1000, answer(400))).toBe(first);
     expect(open('mixed')).toHaveLength(1);
-    expect(open('mixed')[0].conflict).toBeFalsy();
+    expect(isRefused(open('mixed')[0])).toBe(false);
   });
 
   it('gives one withdrawal when our server says conflict after the payout', async () => {
@@ -84,6 +93,7 @@ describe('the key of a money action', () => {
         {
           scope: 'payout',
           amount: 1000,
+          idOf: () => 'w1',
           isFinal: (result: string) => result === 'succeeded',
         },
         async (key) => {
@@ -97,14 +107,14 @@ describe('the key of a money action', () => {
       );
     };
     const first = await pay('submitted');
-    expect(open('payout')).toMatchObject([{ key: first, recorded: true }]);
+    expect(open('payout')).toMatchObject([{ key: first, answerId: 'w1' }]);
     expect(await pay('', answer())).toBe(first);
-    expect(open('payout')).toMatchObject([{ key: first, recorded: true }]);
+    expect(open('payout')).toMatchObject([{ key: first, answerId: 'w1' }]);
     expect(await pay('succeeded')).toBe(first);
     expect(open('payout')).toEqual([]);
   });
 
-  it('lets a late refusal of the first try not decide about a newer one', async () => {
+  it('keeps a newer try open after a late refusal of the first one, until both are refused', async () => {
     let refuse = () => {};
     const first = sendMoneyRequest(
       { scope: 'late', amount: 1000 },
@@ -119,6 +129,26 @@ describe('the key of a money action', () => {
     refuse();
     await first;
     expect(open('late')).toMatchObject([{ key }]);
+    expect(isRefused(open('late')[0])).toBe(false);
+  });
+
+  it('is refused when the late answers of all tries are refusals', async () => {
+    const refuse: (() => void)[] = [];
+    const tries = [1, 2].map(() =>
+      sendMoneyRequest(
+        { scope: 'both', amount: 1000 },
+        () =>
+          new Promise((_, reject) => {
+            refuse.push(() => reject(answer(400)));
+          }),
+      ).catch(() => undefined),
+    );
+    refuse[1]();
+    await tries[1];
+    expect(isRefused(open('both')[0])).toBe(false);
+    refuse[0]();
+    await tries[0];
+    expect(isRefused(open('both')[0])).toBe(true);
   });
 
   it('is new after success and for another person', async () => {
@@ -171,20 +201,34 @@ describe('the key of a money action', () => {
     await expect(send('wallet', ['source'])).rejects.toThrow('example');
   });
 
-  it('marks a conflict on the only try, and what was on record before it', async () => {
-    await sendMoneyRequest(
-      { scope: 'conflict', amount: null, before: 'refund-1:failed' },
-      () => Promise.reject(answer(409)),
+  it('counts the refusals, and keeps the refund from before the first try', async () => {
+    const scope = 'refusals';
+    await sendMoneyRequest({ scope, amount: null, before: 'refund-1' }, () =>
+      Promise.reject(answer(409)),
     ).catch(() => undefined);
-    expect(open('conflict')).toMatchObject([
-      { conflict: true, before: 'refund-1:failed' },
-    ]);
-    await press('conflict', null, answer(409));
-    expect(open('conflict')[0].conflict).toBe(true);
-    // Without an answer the last try can still be at work.
-    await press('conflict', null, answer());
-    await press('conflict', null, answer(409));
-    expect(open('conflict')[0].conflict).toBeFalsy();
+    expect(isRefused(open(scope)[0])).toBe(true);
+    expect(open(scope)[0].before).toBe('refund-1');
+    await press(scope, null, answer(400));
+    expect(isRefused(open(scope)[0])).toBe(true);
+    // Without an answer this try can still be at work, whatever a later one says.
+    await press(scope, null, answer());
+    await press(scope, null, answer(409));
+    expect(isRefused(open(scope)[0])).toBe(false);
+  });
+
+  it('sends nothing when this browser does not keep the key', async () => {
+    const send = vi.fn(async () => 'example');
+    const kept = stored.set;
+    stored.set = () => stored;
+    try {
+      await expect(
+        sendMoneyRequest({ scope: 'not-kept', amount: 1000 }, send),
+      ).rejects.toThrow(CANNOT_KEEP);
+    } finally {
+      stored.set = kept;
+    }
+    expect(send).not.toHaveBeenCalled();
+    expect(open('not-kept')).toEqual([]);
   });
 
   it('does not close a newer request', async () => {

@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
   closeMoneyRequest,
+  isRefused,
   openMoneyRequestText,
   subscribeMoneyRequests,
   type OpenMoneyRequest,
@@ -23,7 +24,7 @@ export function useOpenMoneyRequest(scope: string): OpenMoneyRequest | null {
 
 /**
  * Runs when a request that we show as open got its answer somewhere else: in another tab, or in a press from before
- * this view was opened. A conflict is closed by the view itself.
+ * this view was opened. A request with only refusals is closed by the view itself.
  */
 export function useAnsweredElsewhere(
   request: OpenMoneyRequest | null,
@@ -38,21 +39,25 @@ export function useAnsweredElsewhere(
   useEffect(() => {
     const before = shown.current;
     shown.current = isSending ? null : request;
-    if (!isSending && before && !before.conflict && before.key !== request?.key)
+    if (
+      !isSending &&
+      before &&
+      !isRefused(before) &&
+      before.key !== request?.key
+    )
       report.current(before);
   }, [request, isSending]);
 }
 
 /**
- * Closes an open refund when the case, loaded after the last try, answers for it: a refused refund left nothing, a
- * changed refund is on record, and one that our server has recorded shows its result there. Before that the key stays,
- * so an old view of the case cannot offer another payment.
+ * Closes an open refund when the case, loaded after the last try, answers for it: the case shows the refund that our
+ * server named, or a new refund when the answer was lost, or nothing after every try was refused. Before that the key
+ * stays, so an old view of the case cannot offer another payment.
  */
 export function useRefundSettlement({
   scope,
   request,
-  record,
-  hasRefund,
+  refundId,
   loadedAt,
   isSending,
   onRecorded,
@@ -60,8 +65,7 @@ export function useRefundSettlement({
   scope: string;
   request: OpenMoneyRequest | null;
   /** The refund that the case shows now. */
-  record: string;
-  hasRefund: boolean;
+  refundId?: string | null;
   loadedAt: number;
   isSending: boolean;
   onRecorded: () => void;
@@ -72,10 +76,11 @@ export function useRefundSettlement({
   });
   useEffect(() => {
     if (isSending || !request || loadedAt <= request.triedAt) return;
-    const isRecorded =
-      request.before !== record || (Boolean(request.recorded) && hasRefund);
-    if (!isRecorded && !request.conflict) return;
+    const isRecorded = request.answerId
+      ? refundId === request.answerId
+      : Boolean(refundId) && refundId !== request.before;
+    if (!isRecorded && !isRefused(request)) return;
     closeMoneyRequest(scope, request);
     if (isRecorded) report.current();
-  }, [hasRefund, isSending, loadedAt, record, request, scope]);
+  }, [isSending, loadedAt, refundId, request, scope]);
 }

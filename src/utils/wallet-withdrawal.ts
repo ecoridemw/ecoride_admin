@@ -4,7 +4,7 @@ import type {
   WalletWithdrawal,
 } from '../types';
 import { formatMoney, formatStatus } from './formatters';
-import type { OpenMoneyRequest } from './money-request';
+import { isRefused, type OpenMoneyRequest } from './money-request';
 
 /** Nothing more can happen to this payment. Every other status, also one that we do not know, can still change. */
 export const isFinalStatus = (status?: string | null) =>
@@ -24,6 +24,17 @@ export const withdrawalsOfCase = (
       transaction.sourceType === 'wallet_withdrawal' &&
       transaction.criticalityCaseId === caseId,
   );
+
+/** True when our server's list answers for this open withdrawal: the one it named, or a new one after a lost answer. */
+export const hasFinalAnswer = (
+  request: OpenMoneyRequest,
+  withdrawals: AdminTransaction[],
+) => {
+  const own = withdrawals.filter(
+    ({ id }) => !request.answerId || id === `withdrawal:${request.answerId}`,
+  );
+  return own.length ? !own.some(isPayoutOpen) : isRefused(request);
+};
 
 /** What decides a withdrawal. Another value means another withdrawal. */
 export const withdrawalInstruction = (

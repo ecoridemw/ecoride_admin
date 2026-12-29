@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { storagePrefix } from '../config/portal-scope';
+import { getActionError, RESULT_UNKNOWN } from './answer-limit';
 import { createRequestId } from './request-id';
 import { UserFacingError } from './user-facing-error';
 
@@ -18,13 +19,18 @@ export interface OpenMoneyRequest {
   startedAt: number;
   /** When we last pressed, or last learned that there is no clear answer. */
   triedAt: number;
-  /** Our server answered every try with a conflict; what it has saved shows whether that is final. */
-  conflict?: boolean;
-  /** Our server has it, but its result is not final yet. */
-  recorded?: boolean;
-  /** What was on record before the first try. */
+  tries: number;
+  /** The tries that our server refused. */
+  refused: number;
+  /** The refund or withdrawal that our server named in its answer. Its result is not final yet. */
+  answerId?: string;
+  /** The refund that the case had before the first try. */
   before?: string;
 }
+
+/** Every try got a refusal. What our server has for the case then shows whether the request can be forgotten. */
+export const isRefused = ({ tries, refused }: OpenMoneyRequest) =>
+  refused >= tries;
 
 export const ANSWERED_MEANWHILE =
   'We did not send this. The earlier try got its answer in the meantime. Check the result before you send another one.';
@@ -32,31 +38,32 @@ export const ANSWERED_MEANWHILE =
 export const ANOTHER_IS_OPEN =
   "We did not send this. We don't know the result of an earlier payment yet. That one comes first.";
 
+export const CANNOT_KEEP =
+  'We did not send this. This browser cannot save the payment, so we could lose track of it. Allow this page to store data, or use another browser.';
+
 const PREFIX = `${storagePrefix}:money-request:`;
-// Used when the browser refuses storage; the key then lives until the page is reloaded.
-const memory = new Map<string, string>();
 const listeners = new Set<() => void>();
 
 const nameOf = (scope: string) => `${PREFIX}${encodeURIComponent(scope)}`;
 
 function read(name: string): string | null {
   try {
-    return localStorage.getItem(name) ?? memory.get(name) ?? null;
+    return localStorage.getItem(name);
   } catch {
-    return memory.get(name) ?? null;
+    return null;
   }
 }
 
-function write(name: string, value: string | null) {
+/** False when the browser did not keep it. */
+function write(name: string, value: string | null): boolean {
   try {
     if (value === null) localStorage.removeItem(name);
     else localStorage.setItem(name, value);
-    memory.delete(name);
   } catch {
-    if (value === null) memory.delete(name);
-    else memory.set(name, value);
+    // The comparison below tells.
   }
   listeners.forEach((listener) => listener());
+  return read(name) === value;
 }
 
 function parse(raw: string | null): OpenMoneyRequest | null {
@@ -69,7 +76,9 @@ function parse(raw: string | null): OpenMoneyRequest | null {
       typeof value.instruction === 'object' &&
       value.instruction !== null &&
       typeof value.startedAt === 'number' &&
-      typeof value.triedAt === 'number'
+      typeof value.triedAt === 'number' &&
+      typeof value.tries === 'number' &&
+      typeof value.refused === 'number'
       ? value
       : null;
   } catch {
@@ -121,10 +130,10 @@ const isClearRefusal = (error: unknown) =>
 /**
  * Sends a money action with the key of the earlier try, if that try has no clear answer yet. The scope names the
  * action and the person or case it is for. While a request is open, only exactly the same one goes out again, and
- * nothing new goes out while one is open in `blockedBy`. A refusal closes the request only when it was the only try:
- * another one can still be at work. A result that is not final keeps the key too. `expectedKey` is the open request
- * that we saw when we pressed. If it got its answer since then, we send nothing, because this press was meant to
- * continue it.
+ * nothing new goes out while one is open in `blockedBy`. Nothing goes out at all when this browser cannot keep the
+ * key. A refusal closes the request only when it was the only try; after more tries the view decides, once all of them
+ * are refused. A result that is not final keeps the key too. `expectedKey` is the open request that we saw when we
+ * pressed. If it got its answer since then, we send nothing, because this press was meant to continue it.
  */
 export async function sendMoneyRequest<T>(
   {
@@ -134,6 +143,7 @@ export async function sendMoneyRequest<T>(
     before,
     expectedKey,
     blockedBy = [],
+    idOf,
     isFinal = () => true,
   }: {
     scope: string;
@@ -143,6 +153,8 @@ export async function sendMoneyRequest<T>(
     expectedKey?: string;
     /** Other scopes in which a payment can be open. */
     blockedBy?: string[];
+    /** The refund or withdrawal in the answer. */
+    idOf?: (result: T) => string;
     isFinal?: (result: T) => boolean;
   },
   send: (key: string) => Promise<T>,
@@ -164,32 +176,48 @@ export async function sendMoneyRequest<T>(
       amount,
       instruction,
       startedAt: now,
+      refused: 0,
       before,
     }),
+    tries: (earlier?.tries ?? 0) + 1,
     triedAt: now,
-    conflict: undefined,
   };
-  write(name, JSON.stringify(request));
-  const update = (change: Partial<OpenMoneyRequest>) =>
-    write(name, JSON.stringify({ ...request, triedAt: Date.now(), ...change }));
+  if (!write(name, JSON.stringify(request))) {
+    if (!earlier) write(name, null);
+    throw new UserFacingError(CANNOT_KEEP);
+  }
+  /** Another try can have changed the request since, so each answer changes only its own part. */
+  const update = (change: (latest: OpenMoneyRequest) => object) => {
+    const latest = openMoneyRequest(scope);
+    if (latest?.key === request.key)
+      write(
+        name,
+        JSON.stringify({ ...latest, triedAt: Date.now(), ...change(latest) }),
+      );
+  };
   try {
     const result = await send(request.key);
     if (isFinal(result)) closeMoneyRequest(scope, request);
-    else if (parse(read(name))?.key === request.key) update({ recorded: true });
+    else update(() => ({ answerId: idOf?.(result) }));
     return { result, isRepeat: Boolean(earlier) };
   } catch (error) {
-    const latest = parse(read(name));
-    // After a newer try with the same key, that one decides: this answer says nothing about it.
-    if (latest?.key === request.key && latest.triedAt === request.triedAt) {
-      if (!earlier && isClearRefusal(error)) closeMoneyRequest(scope, request);
-      else
-        update({
-          conflict:
-            (!earlier || earlier.conflict === true) &&
-            axios.isAxiosError(error) &&
-            error.response?.status === 409,
-        });
-    }
+    const isConflict =
+      axios.isAxiosError(error) && error.response?.status === 409;
+    if (isClearRefusal(error) && openMoneyRequest(scope)?.tries === 1)
+      closeMoneyRequest(scope, request);
+    else
+      update(({ refused }) =>
+        isConflict || isClearRefusal(error) ? { refused: refused + 1 } : {},
+      );
     throw error;
   }
 }
+
+/** The text of a failed money action. A conflict without a reason is not a refusal: we do not know the result. */
+export const getMoneyActionError = (error: unknown, fallback: string) =>
+  getActionError(
+    error,
+    axios.isAxiosError(error) && error.response?.status === 409
+      ? RESULT_UNKNOWN
+      : fallback,
+  );

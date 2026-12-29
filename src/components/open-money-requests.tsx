@@ -48,7 +48,7 @@ export function OpenRefund({
   destination: string;
   isCaseLoaded: boolean;
 }) {
-  if (request.recorded)
+  if (request.answerId)
     return (
       <InlineNotice
         tone="info"

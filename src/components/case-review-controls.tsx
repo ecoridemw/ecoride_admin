@@ -10,7 +10,11 @@ import {
   transitionCriticalityCase,
   updateCasePlaybook,
 } from '../api';
-import type { CriticalityCase, RefundNotificationMethod } from '../types';
+import type {
+  CriticalityCase,
+  RefundNotificationMethod,
+  RefundToWalletResult,
+} from '../types';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
   useAnsweredElsewhere,
@@ -19,7 +23,9 @@ import {
 } from '../hooks/use-open-money-request';
 import { mayHaveWorked, withAnswerLimit } from '../utils/answer-limit';
 import { UserFacingError } from '../utils/user-facing-error';
+import { checkCaseBeforePayment } from '../utils/case-payment-check';
 import { sendMoneyRequest } from '../utils/money-request';
+import { isFinalStatus } from '../utils/wallet-withdrawal';
 import { createRequestId } from '../utils/request-id';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
@@ -167,7 +173,6 @@ export function CaseReviewControls({
   const [method, setMethod] = useState<RefundNotificationMethod>('push');
   // The refund that we do not know the result of, also after a reload. Only exactly the same one can go out again.
   const refundScope = `refund-fare:${item.id}`;
-  const refundRecord = `${item.refundId ?? ''}:${item.refundStatus ?? ''}`;
   const openRefund = useOpenMoneyRequest(refundScope);
   const refundAttempt = openRefund && {
     amount: openRefund.amount ?? 0,
@@ -317,6 +322,19 @@ export function CaseReviewControls({
           destination,
           method,
         };
+        // The open page can be old: another refund can be on record since, also from another tab.
+        const { item: fresh } = await checkCaseBeforePayment(
+          item.id,
+          () => false,
+        );
+        if (
+          (!openRefund &&
+            (fresh.refundId ?? null) !== (item.refundId ?? null)) ||
+          (fresh.refundId && !isFinalStatus(fresh.refundStatus))
+        )
+          throw new UserFacingError(
+            `We did not send this. The case now has a refund (${formatStatus(fresh.refundStatus ?? 'unknown')}). Check it first.`,
+          );
         const operation =
           request.destination === 'wallet'
             ? refundCriticalityCaseToWallet
@@ -331,9 +349,10 @@ export function CaseReviewControls({
                 destination: request.destination,
                 method: request.method,
               },
-              before: refundRecord,
+              before: fresh.refundId ?? undefined,
               expectedKey: openRefund?.key,
               // The case decides, once we have loaded it again.
+              idOf: ({ refundId }: RefundToWalletResult) => refundId,
               isFinal: () => false,
             },
             (key) =>
@@ -440,8 +459,7 @@ export function CaseReviewControls({
   useRefundSettlement({
     scope: refundScope,
     request: openRefund,
-    record: refundRecord,
-    hasRefund: Boolean(item.refundId),
+    refundId: item.refundId,
     loadedAt,
     isSending: mutation.isPending,
     onRecorded: () => {
@@ -989,7 +1007,7 @@ export function CaseReviewControls({
                                 )}{' '}
                                 to{' '}
                                 {refundAttempt.destination.replace(/_/g, ' ')}.
-                                {openRefund.recorded
+                                {openRefund.answerId
                                   ? 'Our server has recorded it, but the case does not show it yet.'
                                   : "We don't know its result yet."}{' '}
                                 We can only send exactly the same one again: our
