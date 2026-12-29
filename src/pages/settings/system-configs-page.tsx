@@ -7,6 +7,8 @@ import {
   configMatches,
   configOptions,
   configSource,
+  isSourceUnknown,
+  SOURCE_UNKNOWN,
   type ConfigGroup,
 } from '../../utils/system-config-catalogue';
 import { EMERGENCY_ORDER_KEY, emergencyOrderQueryKey, validateEmergencyOrder } from '../../utils/showcase-emergency';
@@ -1419,6 +1421,13 @@ function configTableValue(row: SystemConfiguration & { pendingOperation: string 
 
 function ConfigSourceBadge({ row }: { row: SystemConfiguration }) {
   const source = configSource(row);
+  if (source === SOURCE_UNKNOWN) {
+    return (
+      <span className="inline-block min-w-48 whitespace-normal text-xs text-muted-foreground">
+        {source}
+      </span>
+    );
+  }
   return (
     <StatusPill status={source === 'Database override' ? 'active' : 'pending'}>
       {source}
@@ -1789,6 +1798,8 @@ function SettingsConfirmationForAdmin({
 
   const selectedCatalogueEntry =
     configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
+  const selectedSourceUnknown = Boolean(selectedCatalogueEntry && isSourceUnknown(selectedCatalogueEntry)) &&
+    !configs.some((row) => row.key === configForm.key);
 
   const syncConfirmation = useCallback(async (signal = sessionSignal.current) => {
     if (!signal || !isCurrentSession(signal)) return;
@@ -2134,6 +2145,11 @@ function SettingsConfirmationForAdmin({
     const value = configForm.key === QA_DUMMY_USER_PAIRS_KEY
       ? configForm.value
       : configForm.value.trim();
+    // An empty number would pass the rules below as 0.
+    if (!value && selectedSourceUnknown && configForm.key !== QA_DUMMY_USER_PAIRS_KEY) {
+      setConfigFormError('Enter a value before staging.');
+      return;
+    }
     const validationError = validateConfigValue(configForm.key, configForm.dataType, value);
     if (validationError) {
       if (
@@ -4607,6 +4623,9 @@ function SettingsConfirmationForAdmin({
                     >
                       {configValueError}
                     </p>
+                  ) : null}
+                  {selectedSourceUnknown ? (
+                    <p className="admin-text-caption mt-1">{SOURCE_UNKNOWN}</p>
                   ) : null}
                   {configForm.key === QA_DUMMY_USER_PAIRS_KEY ? (
                     <p

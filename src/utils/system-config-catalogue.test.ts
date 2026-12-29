@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConfigCatalogueEntry, SystemConfiguration } from '../api';
 import {
-  catalogueRows, configGroupTabs, configMatches, configOptions, configSource,
+  catalogueRows, configGroupTabs, configMatches, configOptions, configSource, SOURCE_UNKNOWN,
 } from './system-config-catalogue';
 import { getConfigEdit } from './system-config-display';
 
@@ -61,12 +61,26 @@ describe('General Settings catalogue', () => {
     expect(configSource(fallback)).toBe('Deployment override');
     expect(getConfigEdit(fallback, undefined)).toEqual({ operation: 'create' });
     expect(getConfigEdit(fallback, stored)).toBeNull();
-    const [original] = catalogueRows([gate], []);
+    const [original] = catalogueRows([{ ...gate, fallbackSource: 'default' }], []);
     expect(original.value).toBe('true');
     expect(configSource(original)).toBe('Default');
     expect(catalogueRows([overridden], [stored])).toEqual([stored]);
     expect(configSource(stored)).toBe('Database override');
     expect(configSource({ ...stored, isActive: false, effectiveSource: 'default' })).toBe('Default');
+  });
+
+  it('names no default while the API does not say where the value comes from', () => {
+    const [row] = catalogueRows([gate], []);
+    expect(row.value).toBe('');
+    expect(row.effectiveValue).toBe('');
+    expect(configSource(row)).toBe(SOURCE_UNKNOWN);
+    expect(configOptions([gate], 'All')[0].description).not.toContain('default');
+    expect(configOptions([{ ...gate, fallbackSource: 'default' }], 'All')[0].description).toContain('default true');
+    // The server reads these only from a saved entry, so their default is the value it uses.
+    const [promotion] = catalogueRows([entry('DriverPromotions:Enabled')], []);
+    expect(promotion.value).toBe('true');
+    expect(configSource(promotion)).toBe('Default');
+    expect(configSource(stored)).toBe('Database override');
   });
 
   it('does not substitute the default for a withheld deployment string', () => {

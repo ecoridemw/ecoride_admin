@@ -58,7 +58,18 @@ export function configMatches(
   ].some(field => field?.toLowerCase().includes(text));
 }
 
+export const SOURCE_UNKNOWN = 'The server does not say yet whether this value was changed.';
+
+/**
+ * True when our API does not send where the value of an unsaved setting comes from. Then the default can differ from
+ * what the server uses. The Driver Promotions settings are read only from a saved entry, so there the default holds.
+ */
+export const isSourceUnknown = (entry: ConfigCatalogueEntry) =>
+  !entry.fallbackSource && !isDriverPromotionsConfig(entry.key);
+
+/** Empty while we do not know the value that the server uses. */
 export function catalogueValue(entry: ConfigCatalogueEntry) {
+  if (isSourceUnknown(entry)) return '';
   return entry.fallbackSource === 'environment' ? entry.deploymentValue ?? '' : entry.defaultValue;
 }
 
@@ -84,7 +95,7 @@ export function catalogueRows(
     rows.set(entry.key, {
       id: `catalogue:${entry.key}`, key: entry.key, value,
       label: entry.label, category: entry.category, description: entry.description,
-      dataType: entry.dataType, effectiveValue: value, effectiveSource: entry.fallbackSource ?? 'default',
+      dataType: entry.dataType, effectiveValue: value, effectiveSource: isSourceUnknown(entry) ? undefined : entry.fallbackSource ?? 'default',
       isActive: false, createdAt: '', updatedAt: '',
     });
   }
@@ -93,6 +104,7 @@ export function catalogueRows(
 
 export function configSource(row: SystemConfiguration) {
   if (isStagedConfigCreate(row)) return 'New override';
+  if (isCatalogueConfig(row) && !row.effectiveSource) return SOURCE_UNKNOWN;
   if (row.effectiveSource === 'unavailable') return 'Unavailable';
   if (row.effectiveSource === 'environment') return 'Deployment override';
   if (row.effectiveSource === 'default' || isCatalogueConfig(row)) return 'Default';
@@ -105,12 +117,12 @@ export function configOptions(entries: readonly ConfigCatalogueEntry[], preferre
     !isDriverPromotionCampaignConfig(entry.key, entry.campaignManaged)).map(entry => {
     const source = entry.fallbackSource === 'environment'
       ? `deployment ${entry.deploymentValue ?? 'override'}`
-      : `default ${entry.defaultValue}`;
+      : isSourceUnknown(entry) ? '' : `default ${entry.defaultValue}`;
     return {
       value: entry.key,
       group: configGroup(entry.key),
       label: configOptionLabel(entry),
-      description: `${entry.key} · ${entry.dataType} · ${source}`,
+      description: [entry.key, entry.dataType, source].filter(Boolean).join(' · '),
       searchText: `${entry.label} ${entry.description}`,
     };
   }).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label));
