@@ -50,6 +50,10 @@ export default function LiveChatPage() {
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState<ActionSnackbarMessage | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
+  const showSendNotice = (sent: ActionSnackbarMessage) => {
+    setNotice(sent);
+    return () => setNotice((shown) => (shown === sent ? null : shown));
+  };
 
   // Browser notifications: off until the admin clicks the control below.
   const push = useBrowserPush({
@@ -255,7 +259,7 @@ export default function LiveChatPage() {
                   senderName={(adminId) =>
                     names.get(adminId) ?? UNKNOWN_ADMIN_NAME
                   }
-                  onSendError={setNotice}
+                  onSendError={showSendNotice}
                 />
               ) : (
                 <div className="flex flex-1 items-center justify-center px-gutter py-12">

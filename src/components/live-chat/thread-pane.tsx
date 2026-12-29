@@ -64,7 +64,8 @@ export function ThreadPane({
   title: string;
   currentAdminId: string | null;
   senderName: (adminId: string) => string;
-  onSendError: (notice: ActionSnackbarMessage) => void;
+  /** The function it returns takes this notice away again, but not a newer one. */
+  onSendError: (notice: ActionSnackbarMessage) => () => void;
 }) {
   const messagesQuery = useLiveChatMessages(conversation.id);
   const send = useSendLiveChatMessage(conversation.id);
@@ -153,14 +154,20 @@ export function ThreadPane({
   const sendMessage = async (request: PendingSend) => {
     const { clientMessageId } = request;
     const shownBefore = new Set(messages.map(({ id }) => id));
+    /** We have already said that this try failed or that we don't know. */
+    let hasEnded = false;
     const report = (error: unknown) => {
       const notice = sendErrorNotice(error);
-      onSendError(notice);
+      const dismissNotice = onSendError(notice);
       adviceById.get(clientMessageId)?.();
-      adviceById.set(
-        clientMessageId,
-        reportLate('Message to', `${notice.title}. ${notice.description}`),
+      const dismissLate = reportLate(
+        'Message to',
+        `${notice.title}. ${notice.description}`,
       );
+      adviceById.set(clientMessageId, () => {
+        dismissNotice();
+        dismissLate();
+      });
     };
     const answer = send.mutateAsync(request).then(({ message }) => {
       unsent.accepted(conversation.id, clientMessageId);
@@ -175,7 +182,7 @@ export function ThreadPane({
           description:
             'It is in the conversation only once. To say it again, write it again.',
         });
-      else if (dismissAdvice) {
+      else if (dismissAdvice && hasEnded) {
         onSendError({
           tone: 'success',
           title: `Your message to ${title} has arrived after all`,
@@ -198,6 +205,7 @@ export function ThreadPane({
           report(refusal);
       });
     } catch (error) {
+      hasEnded = true;
       if (unsent.failed(conversation.id, clientMessageId)) report(error);
     }
   };

@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect, ReactNode } from 'react';
+import { useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   clearAdminSessionStorage,
@@ -26,6 +26,8 @@ import { AuthContext } from './auth-context-state';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  /** The person whose answers our query cache holds. */
+  const cachedFor = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,6 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdminPortalUser(storedUser) &&
         isPortalCompatibleUser(storedUser)
       ) {
+        // Another tab can sign a different person in. The answers we kept are not for that person.
+        if (cachedFor.current && cachedFor.current !== storedUser?.id)
+          queryClient.clear();
         setToken(storedToken);
         setUser(storedUser);
         return;
@@ -112,6 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('admin-auth-expired', handleSessionExpired);
     };
   }, []);
+
+  useEffect(() => {
+    if (user) cachedFor.current = user.id;
+  }, [user]);
 
   const applyAuthenticatedSession = async (response: AuthResponse) => {
     if (

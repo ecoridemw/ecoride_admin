@@ -97,14 +97,16 @@ function useRecordMessage() {
  * reload, in case no realtime event follows.
  */
 export function useSendLiveChatMessage(conversationId: string) {
-  const { client } = useLiveChat();
+  const { client, adminId, isSignedIn } = useLiveChat();
   const queryClient = useQueryClient();
   const recordMessage = useRecordMessage();
 
   return useMutation({
+    onMutate: () => adminId,
     mutationFn: (request: Required<PostMessageRequest>) =>
       client.postMessage(conversationId, request),
-    onSuccess: ({ message }) => {
+    onSuccess: ({ message }, _, sender) => {
+      if (sender === null || !isSignedIn(sender)) return;
       recordMessage(message);
       void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.liveChat.messages(conversationId),

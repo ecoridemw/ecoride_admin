@@ -300,7 +300,11 @@ export function RestrictDriverAccessDialog({
           </div>
         )}
 
-        <div className="space-y-4 py-5">
+        {/* What we type while it saves would be lost when the panel closes. */}
+        <fieldset
+          disabled={busy}
+          className="min-w-0 space-y-4 py-5"
+        >
           {errorMsg ? (
             <InlineNotice tone="error">{errorMsg}</InlineNotice>
           ) : null}
@@ -513,7 +517,7 @@ export function RestrictDriverAccessDialog({
               </div>
             </div>
           )}
-        </div>
+        </fieldset>
 
         {/* Footer */}
         <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
