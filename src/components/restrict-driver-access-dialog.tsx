@@ -24,6 +24,7 @@ import {
   buildVersionUpdateSmsText,
   isDriverVersionOutdated,
 } from '../utils/version-utils';
+import { bindToLogin } from '../utils/same-login';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -137,6 +138,7 @@ export function RestrictDriverAccessDialog({
         restrictedCapabilities: capabilities,
       };
 
+      const checkLogin = bindToLogin();
       const settleDoubt = shouldSendVersionSms
         ? doubt.start([driverId])
         : undefined;
@@ -161,6 +163,7 @@ export function RestrictDriverAccessDialog({
         });
         // The restriction is saved by now, so a failed SMS must not look like a failed restriction.
         try {
+          checkLogin();
           const sms = await withAnswerLimit(
             sendDriverAppUpdateSms({
               driverIds: [driverId],
@@ -212,7 +215,7 @@ export function RestrictDriverAccessDialog({
       !shouldSendVersionSms ||
       (await doubt.maySend(
         [driverId],
-        ' To restrict without an SMS, cancel and clear “Send Enforcement SMS Notification”.',
+        ' To restrict without an SMS, clear “Send Enforcement SMS Notification” first.',
       ))
     )
       restrictMutation.mutate();
@@ -272,6 +275,7 @@ export function RestrictDriverAccessDialog({
           <div className="-mx-4 flex border-b border-border bg-muted">
             <button
               type="button"
+              disabled={busy}
               onClick={() => setMode('lift')}
               className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'lift'
@@ -283,6 +287,7 @@ export function RestrictDriverAccessDialog({
             </button>
             <button
               type="button"
+              disabled={busy}
               onClick={() => setMode('restrict')}
               className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'restrict'
@@ -524,7 +529,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => liftMutation.mutate()}
-              disabled={liftMutation.isPending}
+              disabled={busy}
               className="btn-green"
             >
               {liftMutation.isPending
@@ -535,7 +540,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => void restrict()}
-              disabled={restrictMutation.isPending}
+              disabled={busy}
               className="btn-red"
             >
               {restrictMutation.isPending

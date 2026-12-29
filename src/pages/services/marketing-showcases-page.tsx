@@ -74,6 +74,7 @@ import {
   type MarketingImageSource,
   type ProcessedMarketingImage,
 } from '../../utils/marketing-showcase-image';
+import { bindToLogin } from '../../utils/same-login';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { MarketingShowcaseDeleteDialog } from '../../components/marketing-showcase-delete-dialog';
 import { EcorideAddIcon, EcorideCloseIcon } from '@/icons-barrel';
@@ -589,6 +590,7 @@ export default function MarketingShowcasesPage() {
         }
       }
       if (form.isEmergency && conflict) throw new UserFacingError(conflict, 409);
+      const checkLogin = bindToLogin();
       const requestedActive = form.isActive;
       const publication = {
         ...form,
@@ -607,13 +609,16 @@ export default function MarketingShowcasesPage() {
             );
 
       if (removeImage && editing !== 'new') {
+        checkLogin();
         await removeMarketingShowcaseImage(card.id);
       }
       if (image) {
+        checkLogin();
         card = await uploadMarketingShowcaseImage(card.id, image);
       }
       if (requestedActive && !card.isActive) {
         try {
+          checkLogin();
           card = await updateMarketingShowcase(card.id, publication);
         } catch (reason) {
           // The inactive card and any uploaded image already exist. Retry by ID.

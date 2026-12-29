@@ -42,6 +42,12 @@ const sendErrorNotice = (error: unknown): ActionSnackbarMessage =>
       };
 
 /**
+ * Takes away the message about a failed try, by the ID of the chat message. Any later try can bring the answer, also
+ * after this pane was built again.
+ */
+const adviceById = new Map<string, () => void>();
+
+/**
  * The open conversation: divided message blocks grouped by day, a control to
  * load older messages, and the composer. Own messages sit on the right; there
  * are no bubbles, only dividers and alignment. Mount with `key` set to the
@@ -147,21 +153,29 @@ export function ThreadPane({
   const sendMessage = async (request: PendingSend) => {
     const { clientMessageId } = request;
     const shownBefore = new Set(messages.map(({ id }) => id));
-    /** Set after we have advised to send this message again. */
-    let dismissAdvice: (() => void) | undefined;
     const report = (error: unknown) => {
       const notice = sendErrorNotice(error);
       onSendError(notice);
-      dismissAdvice?.();
-      dismissAdvice = reportLate(
-        'Message to',
-        `${notice.title}. ${notice.description}`,
+      adviceById.get(clientMessageId)?.();
+      adviceById.set(
+        clientMessageId,
+        reportLate('Message to', `${notice.title}. ${notice.description}`),
       );
     };
     const answer = send.mutateAsync(request).then(({ message }) => {
-      const isNews = unsent.accepted(conversation.id, clientMessageId);
-      if (dismissAdvice && isNews) {
-        dismissAdvice();
+      unsent.accepted(conversation.id, clientMessageId);
+      const dismissAdvice = adviceById.get(clientMessageId);
+      adviceById.delete(clientMessageId);
+      dismissAdvice?.();
+      // The Worker stored the earlier try and did not store a second message.
+      if (shownBefore.has(message.id))
+        onSendError({
+          tone: 'info',
+          title: 'Your message had already arrived',
+          description:
+            'It is in the conversation only once. To say it again, write it again.',
+        });
+      else if (dismissAdvice) {
         onSendError({
           tone: 'success',
           title: `Your message to ${title} has arrived after all`,
@@ -171,16 +185,7 @@ export function ThreadPane({
           'Message to',
           'It has arrived after all. Do not send it again.',
         );
-        return;
       }
-      // The Worker stored the earlier try and did not store a second message.
-      if (shownBefore.has(message.id))
-        onSendError({
-          tone: 'info',
-          title: 'Your message had already arrived',
-          description:
-            'It is in the conversation only once. To say it again, write it again.',
-        });
     });
     try {
       // After the limit we can send again. A late answer still counts, and a refusal replaces "We don't know".
