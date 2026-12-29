@@ -87,6 +87,10 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
     return () => {
       signedIn.current = null;
       liveChatSessionTokens.clear();
+      // A sign-out takes this provider away. React can also mount it again at once, and then the messages stay.
+      queueMicrotask(() => {
+        if (signedIn.current === null) unsent.belongTo(null);
+      });
     };
   }, [adminId, unsent]);
 
