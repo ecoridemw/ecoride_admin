@@ -121,8 +121,8 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       inStorage((storage, before) => storage.removeItem(before));
       messages.clear();
       storageKey = key;
-      inStorage((storage) => {
-        for (const [conversationId, open] of parseOpen(storage.getItem(key)))
+      inStorage((storage, name) => {
+        for (const [conversationId, open] of parseOpen(storage.getItem(name)))
           messages.set(conversationId, {
             text: open[open.length - 1].body,
             open,
