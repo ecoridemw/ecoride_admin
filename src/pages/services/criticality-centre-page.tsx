@@ -70,6 +70,7 @@ import {
 import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import {
+  ANSWERED_MEANWHILE,
   closeMoneyRequest,
   openMoneyRequests,
   sendMoneyRequest,
@@ -318,6 +319,13 @@ export default function CriticalityCentrePage() {
   const waitForMoney = <T,>(request: Promise<T>) =>
     withAnswerLimit(request, () => void refresh());
 
+  // After an error the notice must show at once, also when our server is silent for the reload too. When there is an
+  // answer, here or in another tab, the buttons wait until the case shows it.
+  const refreshAfterMoney = (_result: unknown, error: Error | null) => {
+    const reload = refresh();
+    return error && error.message !== ANSWERED_MEANWHILE ? undefined : reload;
+  };
+
   const refund = useMutation({
     mutationFn: ({
       id,
@@ -349,7 +357,7 @@ export default function CriticalityCentrePage() {
       ),
     onMutate: () => setActionMessage(null),
     onSuccess: showRefundOutcome,
-    onSettled: refresh,
+    onSettled: refreshAfterMoney,
   });
 
   const sourceRefund = useMutation({
@@ -386,7 +394,7 @@ export default function CriticalityCentrePage() {
       ),
     onMutate: () => setActionMessage(null),
     onSuccess: showRefundOutcome,
-    onSettled: refresh,
+    onSettled: refreshAfterMoney,
   });
 
   const withdrawal = useMutation({
@@ -420,7 +428,7 @@ export default function CriticalityCentrePage() {
       setActionMessage(
         withdrawalOutcome(result, { provider, isRepeat, knownIds }),
       ),
-    onSettled: refresh,
+    onSettled: refreshAfterMoney,
   });
 
   const resolve = useMutation({
