@@ -1,10 +1,12 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
 import {
+  ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
   closeMoneyRequest,
-  openMoneyRequests,
+  openMoneyRequest,
   sendMoneyRequest,
+  type OpenMoneyRequest,
 } from './money-request';
 
 const answer = (status?: number) =>
@@ -15,7 +17,11 @@ const answer = (status?: number) =>
     undefined,
     status ? ({ status } as AxiosResponse) : undefined,
   );
-const open = openMoneyRequests;
+/** The open request of a scope as a list, so that none is an empty one. */
+const open = (scope: string) => {
+  const request = openMoneyRequest(scope);
+  return request ? [request] : [];
+};
 /** Presses once and returns the key that went out. */
 const press = async (scope: string, amount: number | null, error?: unknown) => {
   let sent = '';
@@ -115,18 +121,54 @@ describe('the key of a money action', () => {
     expect(open('late')).toMatchObject([{ key }]);
   });
 
-  it('is new after success, for another amount and for another person', async () => {
+  it('is new after success and for another person', async () => {
     const first = await press('person-1', 1000);
-    expect(await press('person-1', 1000, answer())).not.toBe(first);
-    const keys = [
-      open('person-1')[0].key,
-      await press('person-1', 2000, answer()),
-      await press('person-10', 1000, answer()),
-      await press('person-1', null, answer()),
-    ];
-    expect(new Set(keys).size).toBe(4);
-    expect(open('person-1')).toHaveLength(3);
-    expect(open('person-10')).toHaveLength(1);
+    const second = await press('person-1', 1000, answer());
+    expect(second).not.toBe(first);
+    expect(await press('person-10', 1000, answer())).not.toBe(second);
+    expect(open('person-1')).toMatchObject([{ key: second }]);
+  });
+
+  it.each([
+    ['amount', 2000, { caseId: 'c1', provider: 'airtel', destination: '1' }],
+    ['case', 1000, { caseId: 'c2', provider: 'airtel', destination: '1' }],
+    ['provider', 1000, { caseId: 'c1', provider: 'tnm', destination: '1' }],
+    ['number', 1000, { caseId: 'c1', provider: 'airtel', destination: '2' }],
+  ])(
+    'sends nothing with another %s while the first one is open',
+    async (field, amount, instruction) => {
+      const scope = `changed-${field}`;
+      const sent: string[] = [];
+      const send = (
+        request: Pick<OpenMoneyRequest, 'amount' | 'instruction'>,
+      ) =>
+        sendMoneyRequest({ scope, ...request }, async (key) => {
+          sent.push(key);
+          throw answer();
+        });
+      const first = {
+        amount: 1000,
+        instruction: { caseId: 'c1', provider: 'airtel', destination: '1' },
+      };
+      await expect(send(first)).rejects.toThrow('example');
+      await expect(send({ amount, instruction })).rejects.toThrow(
+        ANOTHER_IS_OPEN,
+      );
+      await expect(send(first)).rejects.toThrow('example');
+      expect(sent).toHaveLength(2);
+      expect(sent[1]).toBe(sent[0]);
+    },
+  );
+
+  it('sends nothing new while another payment is open, but the open one again', async () => {
+    const send = (scope: string, blockedBy: string[]) =>
+      sendMoneyRequest({ scope, amount: null, blockedBy }, async () => {
+        throw answer();
+      });
+    await expect(send('wallet', ['source'])).rejects.toThrow('example');
+    await expect(send('source', ['wallet'])).rejects.toThrow(ANOTHER_IS_OPEN);
+    expect(open('source')).toEqual([]);
+    await expect(send('wallet', ['source'])).rejects.toThrow('example');
   });
 
   it('marks a conflict on the only try, and what was on record before it', async () => {

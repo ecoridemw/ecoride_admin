@@ -155,6 +155,7 @@ export default function FareDisputeDetailPage() {
             <CaseReviewControls
               key={item.id}
               item={item}
+              loadedAt={detail.dataUpdatedAt}
               isSuperAdmin={isSuperAdmin}
               actorId={user?.id}
               onGuardChange={updateReviewGuard}

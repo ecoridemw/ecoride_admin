@@ -1,55 +1,162 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminWalletAudit, WalletWithdrawal } from '../types';
+import type {
+  AdminTransaction,
+  CriticalityCase,
+  WalletWithdrawal,
+} from '../types';
 import type { OpenMoneyRequest } from './money-request';
 import {
-  isNotInHistory,
-  withdrawalIds,
+  caseMoneyRules,
+  caseWithdrawalText,
+  withdrawalInstruction,
   withdrawalOutcome,
+  withdrawalsOfCase,
 } from './wallet-withdrawal';
 
-const withdrawal: WalletWithdrawal = {
-  id: 'w1',
-  grossAmount: 1000,
-  feeAmount: 50,
-  netAmount: 950,
-  currency: 'MWK',
-  providerCode: 'airtel',
-  status: 'processing',
-  requestedAt: '2026-12-26T10:00:00Z',
+const item = {
+  id: 'c1',
+  caseNumber: 12,
+  maskedPhone: '*** 001',
+} as unknown as CriticalityCase;
+const recorded = (status: string, change: Partial<AdminTransaction> = {}) =>
+  ({
+    id: 'withdrawal:w1',
+    sourceType: 'wallet_withdrawal',
+    criticalityCaseId: 'c1',
+    status,
+    amount: 1000,
+    currency: 'MWK',
+    providerCode: 'airtel',
+    ...change,
+  }) as AdminTransaction;
+const open = (change: Partial<CriticalityCase> = {}): OpenMoneyRequest => ({
+  key: 'k1',
+  amount: 1000,
+  instruction: withdrawalInstruction({ ...item, ...change }, ' Airtel '),
+  startedAt: 1,
+  triedAt: 1,
+});
+const rules = (change: Partial<Parameters<typeof caseMoneyRules>[0]> = {}) =>
+  caseMoneyRules({
+    item,
+    withdrawals: [],
+    openWithdrawal: null,
+    hasOpenRefund: false,
+    ...change,
+  });
+const NOTHING = {
+  canRefund: false,
+  canWithdraw: false,
+  canRepeatWithdrawal: false,
 };
-const history = (
-  transactions: Array<{
-    type: string;
-    amount: number;
-    createdAt: string;
-    metadata?: string;
-  }>,
-) => ({ transactions }) as unknown as AdminWalletAudit;
 
-describe('withdrawalOutcome', () => {
-  const say = (
-    change: Partial<WalletWithdrawal> = {},
-    options: Partial<Parameters<typeof withdrawalOutcome>[1]> = {},
-  ) =>
-    withdrawalOutcome(
-      { ...withdrawal, ...change },
-      { provider: 'airtel', isRepeat: false, knownIds: [], ...options },
-    );
-
-  it('tells a new withdrawal from the one of an earlier try', () => {
-    expect(say()).toMatch(/^Withdrawal of .* recorded\./);
-    expect(say({}, { isRepeat: true, knownIds: ['w1'] })).toMatch(
-      /already had this withdrawal .* did not make a second one/,
-    );
-    expect(say({}, { isRepeat: true })).toMatch(
-      /has one withdrawal .* for all our tries/,
-    );
+describe('caseMoneyRules', () => {
+  it('offers a refund and a withdrawal when nothing is open', () => {
+    expect(rules()).toMatchObject({
+      canRefund: true,
+      canWithdraw: true,
+      canRepeatWithdrawal: false,
+    });
   });
 
-  it('says when it went to the provider of the earlier try', () => {
-    expect(say({}, { provider: ' Airtel ' })).not.toContain('did not go to');
-    expect(say({}, { provider: 'tnm', isRepeat: true })).toContain(
-      'did not go to tnm',
+  it('offers no withdrawal before we know what our server has', () => {
+    expect(rules({ withdrawals: null }).canWithdraw).toBe(false);
+  });
+
+  it.each(['reserved', 'processing', 'unknown', 'a new status'])(
+    'offers nothing while the withdrawal of another administrator is %s',
+    (status) => {
+      expect(rules({ withdrawals: [recorded(status)] })).toMatchObject(NOTHING);
+    },
+  );
+
+  it.each(['succeeded', 'failed', 'cancelled'])(
+    'offers no second withdrawal after one that is %s, but a refund',
+    (status) => {
+      expect(rules({ withdrawals: [recorded(status)] })).toMatchObject({
+        ...NOTHING,
+        canRefund: true,
+      });
+    },
+  );
+
+  it.each([null, []])(
+    'offers nothing when the case names a withdrawal that we cannot see (%s)',
+    (withdrawals) => {
+      expect(
+        rules({ item: { ...item, withdrawalId: 'w1' }, withdrawals }),
+      ).toMatchObject(NOTHING);
+    },
+  );
+
+  it('offers only exactly the same withdrawal while ours is unclear', () => {
+    expect(rules({ openWithdrawal: open() })).toMatchObject({
+      ...NOTHING,
+      canRepeatWithdrawal: true,
+    });
+  });
+
+  it('offers no repeat when our server has a withdrawal or the number changed', () => {
+    for (const change of [
+      { withdrawals: [recorded('unknown')] },
+      { withdrawals: null },
+      { item: { ...item, maskedPhone: '*** 002' } },
+    ])
+      expect(rules({ openWithdrawal: open(), ...change })).toMatchObject(
+        NOTHING,
+      );
+  });
+
+  it('holds the next withdrawal of the same rider back, not the refund of another case', () => {
+    expect(rules({ openWithdrawal: open({ id: 'c2' }) })).toMatchObject({
+      isOpenHere: false,
+      canRefund: true,
+      canWithdraw: false,
+      canRepeatWithdrawal: false,
+    });
+  });
+
+  it('offers no withdrawal while a refund is unclear', () => {
+    expect(rules({ hasOpenRefund: true }).canWithdraw).toBe(false);
+    const withRefund = (refundStatus: string) =>
+      rules({ item: { ...item, refundId: 'r1', refundStatus } });
+    expect(withRefund('unknown')).toMatchObject(NOTHING);
+    expect(withRefund('succeeded').canWithdraw).toBe(true);
+  });
+});
+
+it('keeps only the withdrawals of this case', () => {
+  const own = recorded('succeeded');
+  expect(
+    withdrawalsOfCase(
+      [
+        own,
+        recorded('succeeded', { criticalityCaseId: 'c2' }),
+        recorded('succeeded', { sourceType: 'refund' }),
+      ],
+      'c1',
+    ),
+  ).toEqual([own]);
+});
+
+describe('what we say about a withdrawal', () => {
+  const withdrawal: WalletWithdrawal = {
+    id: 'w1',
+    grossAmount: 1000,
+    feeAmount: 50,
+    netAmount: 950,
+    currency: 'MWK',
+    providerCode: 'airtel',
+    status: 'processing',
+    requestedAt: '2026-12-26T10:00:00Z',
+  };
+
+  it('tells a new withdrawal from the one of an earlier try', () => {
+    expect(withdrawalOutcome(withdrawal, false)).toMatch(
+      /^Withdrawal of .* recorded\./,
+    );
+    expect(withdrawalOutcome(withdrawal, true)).toMatch(
+      /has one withdrawal .* for all our tries/,
     );
   });
 
@@ -60,70 +167,9 @@ describe('withdrawalOutcome', () => {
     ['unknown', 'has not confirmed the payout yet'],
     ['cancelled', 'Status: '],
   ])('says what happened to a payout that is %s', (status, words) => {
-    expect(say({ status })).toContain(words);
+    expect(withdrawalOutcome({ ...withdrawal, status }, false)).toContain(
+      words,
+    );
+    expect(caseWithdrawalText([recorded(status)])).toContain(words);
   });
-});
-
-it('reads the ids of the withdrawals and skips what it cannot read', () => {
-  const at = '2026-12-26T10:00:00Z';
-  expect(
-    withdrawalIds(
-      history([
-        {
-          type: 'withdrawal',
-          amount: -1,
-          createdAt: at,
-          metadata: '{"withdrawalId":"w1"}',
-        },
-        { type: 'withdrawal', amount: -1, createdAt: at, metadata: 'broken' },
-        { type: 'withdrawal', amount: -1, createdAt: at },
-        {
-          type: 'topup',
-          amount: 1,
-          createdAt: at,
-          metadata: '{"withdrawalId":"w2"}',
-        },
-      ]),
-    ),
-  ).toEqual(['w1']);
-});
-
-describe('isNotInHistory', () => {
-  const request: OpenMoneyRequest = {
-    key: 'k1',
-    amount: 1000,
-    startedAt: Date.parse('2026-12-26T10:00:00Z'),
-    triedAt: 0,
-  };
-  it.each([
-    ['nothing', [], true],
-    ['the same amount', [['withdrawal', -1000, '2026-12-26T10:00:01Z']], false],
-    [
-      'the same amount, wrong clock',
-      [['withdrawal', -1000, '2026-12-26T01:00:00Z']],
-      false,
-    ],
-    [
-      'the same amount, long ago',
-      [['withdrawal', -1000, '2026-12-01T10:00:00Z']],
-      true,
-    ],
-    ['another amount', [['withdrawal', -2000, '2026-12-26T10:00:01Z']], true],
-  ] as Array<[string, Array<[string, number, string]>, boolean]>)(
-    'with %s in the wallet',
-    (_, entries, expected) => {
-      expect(
-        isNotInHistory(
-          request,
-          history(
-            entries.map(([type, amount, createdAt]) => ({
-              type,
-              amount,
-              createdAt,
-            })),
-          ),
-        ),
-      ).toBe(expected);
-    },
-  );
 });

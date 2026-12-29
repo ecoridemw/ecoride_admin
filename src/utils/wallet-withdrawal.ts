@@ -1,73 +1,110 @@
-import type { AdminWalletAudit, WalletWithdrawal } from '../types';
-import { formatDate, formatMoney, formatStatus } from './formatters';
+import type {
+  AdminTransaction,
+  CriticalityCase,
+  WalletWithdrawal,
+} from '../types';
+import { formatMoney, formatStatus } from './formatters';
 import type { OpenMoneyRequest } from './money-request';
 
-/** The withdrawals in a wallet's history and the ones that were paid back, newest first. */
-export const withdrawalEntries = (audit?: AdminWalletAudit) =>
-  (audit?.transactions ?? []).filter(({ type }) =>
-    ['withdrawal', 'withdrawal_release'].includes(type),
-  );
-
-/** The ids of the withdrawals in a wallet's history. */
-export const withdrawalIds = (audit?: AdminWalletAudit): string[] =>
-  withdrawalEntries(audit).flatMap(({ metadata }) => {
-    try {
-      const id: unknown = JSON.parse(metadata ?? 'null')?.withdrawalId;
-      return typeof id === 'string' ? [id] : [];
-    } catch {
-      return [];
-    }
-  });
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * True when a refused withdrawal is not in the wallet's history. We allow for a wrong clock on this computer: a
- * withdrawal of the same amount up to a day before the try keeps the question open.
- */
-export const isNotInHistory = (
-  request: OpenMoneyRequest,
-  audit: AdminWalletAudit,
-) =>
-  !withdrawalEntries(audit).some(
-    ({ type, amount, createdAt }) =>
-      type === 'withdrawal' &&
-      Math.abs(amount) === request.amount &&
-      new Date(createdAt).getTime() > request.startedAt - DAY_MS,
-  );
+/** Nothing more can happen to this payment. Every other status, also one that we do not know, can still change. */
+const isFinalStatus = (status?: string | null) =>
+  ['succeeded', 'failed', 'cancelled'].includes(status ?? '');
 
 /** The provider can still pay it out, so the money must not go out a second time. */
-export const isPayoutOpen = ({ status }: WalletWithdrawal) =>
-  ['reserved', 'submitted', 'processing', 'unknown'].includes(status);
+export const isPayoutOpen = ({ status }: { status: string }) =>
+  !isFinalStatus(status);
 
-const isSame = (a: string, b: string) =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
+/** The withdrawals of one case among the transactions that our server found, whoever sent them. */
+export const withdrawalsOfCase = (
+  transactions: AdminTransaction[],
+  caseId: string,
+) =>
+  transactions.filter(
+    (transaction) =>
+      transaction.sourceType === 'wallet_withdrawal' &&
+      transaction.criticalityCaseId === caseId,
+  );
 
-/** What our server says about a withdrawal, and whether it is the one of an earlier try. */
+/** What decides a withdrawal. Another value means another withdrawal. */
+export const withdrawalInstruction = (
+  item: CriticalityCase,
+  provider: string,
+) => ({
+  caseId: item.id,
+  caseNumber: String(item.caseNumber),
+  provider: provider.trim().toLowerCase(),
+  // Our server pays to the phone number of the rider.
+  destination: item.maskedPhone ?? '',
+});
+
+/**
+ * Which money actions a case can offer. While a refund or a withdrawal has no clear result, there is no other one,
+ * and a case has one withdrawal at most.
+ */
+export function caseMoneyRules({
+  item,
+  withdrawals,
+  openWithdrawal,
+  hasOpenRefund,
+}: {
+  item: CriticalityCase;
+  /** What our server has for this case, or `null` while we do not know. */
+  withdrawals: AdminTransaction[] | null;
+  /** The open withdrawal of the rider in this browser, also for another case. */
+  openWithdrawal: OpenMoneyRequest | null;
+  hasOpenRefund: boolean;
+}) {
+  const isOpenHere = openWithdrawal?.instruction.caseId === item.id;
+  const hasWithdrawal = Boolean(item.withdrawalId || withdrawals?.length);
+  const isWithdrawalOpen =
+    isOpenHere ||
+    (hasWithdrawal &&
+      (!withdrawals?.length || withdrawals.some(isPayoutOpen)));
+  const hasUnclearRefund = Boolean(
+    item.refundId && !isFinalStatus(item.refundStatus),
+  );
+  const canAct = withdrawals !== null && !hasWithdrawal;
+
+  return {
+    isOpenHere,
+    hasWithdrawal,
+    hasUnclearRefund,
+    canRefund: !isWithdrawalOpen && !hasUnclearRefund,
+    canWithdraw:
+      canAct && !openWithdrawal && !hasOpenRefund && !hasUnclearRefund,
+    canRepeatWithdrawal:
+      canAct &&
+      isOpenHere &&
+      openWithdrawal.instruction.destination === (item.maskedPhone ?? ''),
+  };
+}
+
+/** What our server answered to a withdrawal. */
 export function withdrawalOutcome(
   withdrawal: WalletWithdrawal,
-  {
-    provider,
-    isRepeat,
-    knownIds,
-  }: { provider: string; isRepeat: boolean; knownIds: string[] },
+  isRepeat: boolean,
 ): string {
   const amount = formatMoney(withdrawal.grossAmount, withdrawal.currency);
-  const start = !isRepeat
-    ? `Withdrawal of ${amount} to ${withdrawal.providerCode} recorded.`
-    : knownIds.includes(withdrawal.id)
-      ? `Our server already had this withdrawal of ${amount} to ${withdrawal.providerCode} from ${formatDate(withdrawal.requestedAt)}. It did not make a second one.`
-      : `Our server has one withdrawal of ${amount} to ${withdrawal.providerCode} for all our tries, from ${formatDate(withdrawal.requestedAt)}.`;
-  const otherProvider = isSame(withdrawal.providerCode, provider)
-    ? ''
-    : ` It did not go to ${provider.trim()}.`;
-  const state =
-    withdrawal.status === 'succeeded'
-      ? 'The provider has paid it out.'
-      : withdrawal.status === 'failed'
-        ? 'The payout failed, and the money is back in the wallet.'
-        : isPayoutOpen(withdrawal)
-          ? 'The provider has not confirmed the payout yet. Do not send it again.'
-          : `Status: ${formatStatus(withdrawal.status)}.`;
-  return `${start}${otherProvider} ${state}`;
+  const start = isRepeat
+    ? `Our server has one withdrawal of ${amount} to ${withdrawal.providerCode} for all our tries.`
+    : `Withdrawal of ${amount} to ${withdrawal.providerCode} recorded.`;
+  return `${start} ${withdrawalState(withdrawal.status)}`;
 }
+
+const withdrawalState = (status: string) =>
+  status === 'succeeded'
+    ? 'The provider has paid it out.'
+    : status === 'failed'
+      ? 'The payout failed, and the money is back in the wallet.'
+      : isFinalStatus(status)
+        ? `Status: ${formatStatus(status)}.`
+        : 'The provider has not confirmed the payout yet. Do not send it again.';
+
+/** The withdrawals that a case has, as text. */
+export const caseWithdrawalText = (withdrawals: AdminTransaction[]) =>
+  withdrawals
+    .map(
+      ({ amount, currency, providerCode, status }) =>
+        `This case has a withdrawal of ${formatMoney(amount, currency)} to ${providerCode ?? 'the rider'}. ${withdrawalState(status)}`,
+    )
+    .join(' ');
