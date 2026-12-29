@@ -95,7 +95,13 @@ import {
   type ProcessedDocumentImage,
   type DriverDocumentCropPresetKey,
 } from '../../utils/driver-document-image';
-import { bindToLogin } from '../../utils/same-login';
+import { bindToLogin, followLogin } from '../../utils/same-login';
+import { withAnswerLimit } from '../../utils/answer-limit';
+import {
+  summarizeUpdateSms,
+  type UpdateSmsBatch,
+} from '../../utils/update-sms';
+import { useUpdateSmsDoubt } from '../../hooks/use-update-sms-doubt';
 
 const DRIVER_REGISTRATION_DRAFT_KEY = 'ecoride_draft_driver_registration';
 const DRIVER_REGISTRATION_DRAFT_VERSION = 1;
@@ -637,7 +643,17 @@ export default function RegisterDriverPage() {
       (option) => option.value === (insuranceData.insuranceProvider || ''),
     )?.label ?? 'Select Provider';
 
+  const welcomeSmsDoubt = useUpdateSmsDoubt();
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
   const mutation = useMutation({
+    onMutate: () => followLogin(),
     mutationFn: async (data: RegisterDriverRequest) => {
       const checkLogin = bindToLogin();
       const driver = await registerDriver(data);
@@ -722,23 +738,34 @@ export default function RegisterDriverPage() {
 
       // Send welcome notification to driver if selected
       if (notifyViaPhone) {
+        const driverIds = [driver.id];
+        const settleDoubt = welcomeSmsDoubt.start(driverIds);
+        const batch: UpdateSmsBatch = { driverIds };
         try {
           checkLogin();
-          await sendDriverAppUpdateSms({
-            driverIds: [driver.id],
+          const request = sendDriverAppUpdateSms({
+            driverIds,
             messageText: `Welcome to Ecoride! Your driver account has been created. Download the Ecoride Driver app at https://ecoridemw.com/driver-download and sign in with your phone number using Login with OTP. To set a password, use Forgot Password? in the app.`,
           });
-        } catch (notifyErr) {
-          console.warn(
-            'Driver welcome notification dispatch failed:',
-            notifyErr,
-          );
+          batch.response = await withAnswerLimit(request, () => undefined);
+        } catch (error) {
+          batch.error = error;
         }
+        const outcome = summarizeUpdateSms([batch]);
+        settleDoubt(outcome);
+        if (!outcome.isComplete)
+          await dialog.alert(
+            outcome.unknownIds.length
+              ? "We don't know whether the SMS was sent."
+              : outcome.text,
+          );
       }
 
       return driver;
     },
-    onSuccess: (driver) => {
+    onSuccess: (driver, _, isSameLogin) => {
+      // The draft and the page can belong to the next person by now.
+      if (!isOpen.current && !isSameLogin()) return;
       removeDriverRegistrationDraft();
       void evictDriverRegistrationFiles(draftId);
       void queryClient.invalidateQueries({ queryKey: DRIVER_DRAFTS_QUERY_KEY });

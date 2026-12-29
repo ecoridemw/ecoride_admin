@@ -57,7 +57,7 @@ import type {
 import { formatDate, formatMoney } from '../../utils/formatters';
 import { getActionError } from '../../utils/answer-limit';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { bindToLogin } from '../../utils/same-login';
+import { bindToLogin, followLogin } from '../../utils/same-login';
 import {
   EcorideAddIcon,
   EcorideArrowUpIcon,
@@ -401,9 +401,11 @@ export default function CorporatePage() {
 
   // Create mutation
   const createMutation = useMutation({
+    onMutate: () => followLogin(),
     mutationFn: ({ request }: CreateCompanyVariables) => createCompany(request),
-    onSuccess: (company, variables) => {
-      removeCreateCorporateCompanyDraft();
+    onSuccess: (company, variables, isSameLogin) => {
+      // The draft can belong to the next person by now.
+      if (isSameLogin()) removeCreateCorporateCompanyDraft();
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.companies,
       });

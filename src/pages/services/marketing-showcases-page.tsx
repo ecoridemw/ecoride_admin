@@ -74,7 +74,7 @@ import {
   type MarketingImageSource,
   type ProcessedMarketingImage,
 } from '../../utils/marketing-showcase-image';
-import { bindToLogin } from '../../utils/same-login';
+import { bindToLogin, followLogin } from '../../utils/same-login';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { MarketingShowcaseDeleteDialog } from '../../components/marketing-showcase-delete-dialog';
 import { EcorideAddIcon, EcorideCloseIcon } from '@/icons-barrel';
@@ -574,6 +574,7 @@ export default function MarketingShowcasesPage() {
   };
 
   const save = useMutation({
+    onMutate: () => followLogin(),
     mutationFn: async () => {
       if (form.action?.type === 'internalRoute') {
         if (!routeCatalog.data || routeCatalog.isError) {
@@ -590,6 +591,7 @@ export default function MarketingShowcasesPage() {
         }
       }
       if (form.isEmergency && conflict) throw new UserFacingError(conflict, 409);
+      const isSameLogin = followLogin();
       const checkLogin = bindToLogin();
       const requestedActive = form.isActive;
       const publication = {
@@ -608,34 +610,40 @@ export default function MarketingShowcasesPage() {
               image || removeImage ? { ...form, isActive: false } : publication,
             );
 
-      if (removeImage && editing !== 'new') {
-        checkLogin();
-        await removeMarketingShowcaseImage(card.id);
-      }
-      if (image) {
-        checkLogin();
-        card = await uploadMarketingShowcaseImage(card.id, image);
-      }
-      if (requestedActive && !card.isActive) {
-        try {
+      let imageSaved = false;
+      try {
+        if (removeImage && editing !== 'new') {
+          checkLogin();
+          await removeMarketingShowcaseImage(card.id);
+        }
+        if (image) {
+          checkLogin();
+          card = await uploadMarketingShowcaseImage(card.id, image);
+        }
+        imageSaved = true;
+        if (requestedActive && !card.isActive) {
           checkLogin();
           card = await updateMarketingShowcase(card.id, publication);
-        } catch (reason) {
-          // The inactive card and any uploaded image already exist. Retry by ID.
-          if (editing === 'new') removeCreateMarketingShowcaseDraft();
-          setEditing(card);
+        }
+      } catch (reason) {
+        // The inactive card and any uploaded image already exist. Retry by ID.
+        if (editing === 'new' && isSameLogin())
+          removeCreateMarketingShowcaseDraft();
+        setEditing(card);
+        if (imageSaved) {
           setImage(null);
           setImageDetails(null);
           setRemoveImage(false);
           if (imageInputRef.current) imageInputRef.current.value = '';
-          refresh();
-          throw reason;
         }
+        refresh();
+        throw reason;
       }
       return card;
     },
-    onSuccess: () => {
-      if (editing === 'new') {
+    onSuccess: (_card, _variables, isSameLogin) => {
+      // The draft can belong to the next person by now.
+      if (editing === 'new' && isSameLogin()) {
         removeCreateMarketingShowcaseDraft();
       }
       refresh();
