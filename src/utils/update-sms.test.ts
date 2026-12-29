@@ -16,8 +16,7 @@ const answer = (
   failedDriverIds: string[] = [],
   skippedDriverIds: string[] = [],
 ): SendDriverUpdateSmsResponse => ({
-  requestedCount:
-    sentCount + failedDriverIds.length + skippedDriverIds.length,
+  requestedCount: sentCount + failedDriverIds.length + skippedDriverIds.length,
   sentCount,
   failedCount: failedDriverIds.length,
   skippedCount: skippedDriverIds.length,

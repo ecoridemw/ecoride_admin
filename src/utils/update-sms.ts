@@ -26,7 +26,10 @@ export function summarizeUpdateSms(
         : driverIds,
   );
   const count = (field: 'sentCount' | 'skippedCount' | 'failedCount') =>
-    batches.reduce((total, { response }) => total + (response?.[field] ?? 0), 0);
+    batches.reduce(
+      (total, { response }) => total + (response?.[field] ?? 0),
+      0,
+    );
   const sent = count('sentCount');
   const skipped = count('skippedCount') + withoutPlatformIds.length;
   const failed =

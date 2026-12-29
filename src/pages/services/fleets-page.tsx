@@ -577,9 +577,7 @@ export default function FleetsPage() {
       {(modalMode === 'create' || modalMode === 'edit') && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
-          closeDisabled={
-            createMutation.isPending || updateMutation.isPending
-          }
+          closeDisabled={createMutation.isPending || updateMutation.isPending}
           onClose={closeModal}
           size="sm"
         >
