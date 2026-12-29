@@ -57,6 +57,7 @@ import type {
 import { formatDate, formatMoney } from '../../utils/formatters';
 import { getActionError } from '../../utils/answer-limit';
 import { adminQueryKeys } from '../../utils/admin-query';
+import { bindToLogin } from '../../utils/same-login';
 import {
   EcorideAddIcon,
   EcorideArrowUpIcon,
@@ -676,6 +677,7 @@ export default function CorporatePage() {
     }
 
     setIsGrantingAdmins(true);
+    const checkLogin = bindToLogin();
     for (const draft of adminDrafts.filter(
       (value) => value.status !== 'granted',
     )) {
@@ -684,6 +686,7 @@ export default function CorporatePage() {
         error: undefined,
       });
       try {
+        checkLogin();
         const result = await grantAdminAccess({
           email: draft.email,
           adminRole: 'corporate_admin',

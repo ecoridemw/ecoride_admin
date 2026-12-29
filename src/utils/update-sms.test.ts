@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
 import type { SendDriverUpdateSmsResponse } from '../types';
-import { stillUnclear, summarizeUpdateSms } from './update-sms';
+import { afterSms, summarizeUpdateSms } from './update-sms';
 
 const failure = (status?: number) =>
   new AxiosError(
@@ -90,18 +90,21 @@ describe('summarizeUpdateSms', () => {
 
 it('keeps a driver in doubt until an SMS to that driver has clearly gone out', () => {
   const after = (
-    before: string[],
+    unclear: string[],
     outcome: { sentIds?: string[]; unknownIds?: string[] },
   ) =>
-    stillUnclear(['a', 'other'], before, ['a'], {
+    afterSms({ underWay: ['a', 'other'], unclear }, ['a'], {
       sentIds: [],
       unknownIds: [],
       ...outcome,
     });
-  expect(after([], { unknownIds: ['a'] })).toEqual(['a', 'other']);
-  expect(after([], { sentIds: ['a'] })).toEqual(['other']);
+  expect(after([], { unknownIds: ['a'] })).toEqual({
+    underWay: ['other'],
+    unclear: ['a'],
+  });
+  expect(after(['a'], { unknownIds: ['a'] }).unclear).toEqual(['a']);
+  expect(after(['a', 'b'], { sentIds: ['a'] }).unclear).toEqual(['b']);
   // Nothing went out this time, so only an earlier SMS can still have arrived.
-  expect(after([], {})).toEqual(['other']);
-  expect(after(['a'], {})).toEqual(['a', 'other']);
-  expect(after(['a'], { sentIds: ['a'] })).toEqual(['other']);
+  expect(after([], {}).unclear).toEqual([]);
+  expect(after(['a'], {}).unclear).toEqual(['a']);
 });

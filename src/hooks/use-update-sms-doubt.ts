@@ -1,36 +1,52 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { getStoredAdminLoginSessionId } from '../api';
 import { useAdminDialog } from '../context/admin-dialog-context';
-import { stillUnclear } from '../utils/update-sms';
+import { afterSms, type SmsDoubt } from '../utils/update-sms';
 
 /**
- * The drivers who may have an update SMS that we do not know about: one is under way, or its answer was lost. Every
- * action that sends one shares this list for the whole sign-in, also after its panel or its page is closed.
+ * The drivers with an update SMS that is under way, or whose answer was lost. Every action that sends one shares this
+ * for the whole sign-in, also after its panel or its page is closed.
  */
 export function useUpdateSmsDoubt() {
   const queryClient = useQueryClient();
   const dialog = useAdminDialog();
-  const queryKey = ['driverUpdateSmsUnclear', getStoredAdminLoginSessionId()];
-  const read = () => queryClient.getQueryData<string[]>(queryKey) ?? [];
-  const write = (driverIds: string[]) => {
+  const queryKey = ['driverUpdateSmsDoubt', getStoredAdminLoginSessionId()];
+  const read = () =>
+    queryClient.getQueryData<SmsDoubt>(queryKey) ?? {
+      underWay: [],
+      unclear: [],
+    };
+  const write = (doubt: SmsDoubt) => {
     queryClient.setQueryDefaults(queryKey, { gcTime: Infinity });
-    queryClient.setQueryData(queryKey, driverIds);
+    queryClient.setQueryData(queryKey, doubt);
   };
 
   return {
-    /** Asks first when one of these drivers could get a second SMS. */
-    maySend: async (driverIds: string[], hint = '') =>
-      !read().some((id) => driverIds.includes(id)) ||
-      (await dialog.confirm(
-        `We don't know whether the last update SMS arrived. The same driver can get a second one. Send it again?${hint}`,
-        { confirmLabel: 'Send again' },
-      )) === true,
+    /** No second SMS to a driver while one is under way, and only after a question while the last one is unclear. */
+    maySend: async (driverIds: string[], hint = ''): Promise<boolean> => {
+      const has = (field: keyof SmsDoubt) =>
+        read()[field].some((id) => driverIds.includes(id));
+      if (has('underWay')) {
+        await dialog.alert(
+          `An update SMS is still under way. Wait for its result before you send another one.${hint}`,
+        );
+        return false;
+      }
+      return (
+        !has('unclear') ||
+        ((await dialog.confirm(
+          `We don't know whether the last update SMS arrived. The same driver can get a second one. Send it again?${hint}`,
+          { confirmLabel: 'Send again' },
+        )) === true &&
+          !has('underWay'))
+      );
+    },
     /** Call this before the SMS goes out, and the function it returns with the result. */
     start: (driverIds: string[]) => {
       const before = read();
-      write([...new Set([...before, ...driverIds])]);
+      write({ ...before, underWay: [...before.underWay, ...driverIds] });
       return (outcome: { sentIds: string[]; unknownIds: string[] }) =>
-        write(stillUnclear(read(), before, driverIds, outcome));
+        write(afterSms(read(), driverIds, outcome));
     },
   };
 }

@@ -78,16 +78,24 @@ export function summarizeUpdateSms(
   };
 }
 
-/** The drivers in doubt after a try. An SMS that did not go out this time says nothing about an earlier one. */
-export const stillUnclear = (
-  now: string[],
-  before: string[],
+export interface SmsDoubt {
+  /** An SMS is on its way to them. Until its answer is there, no other one starts. */
+  underWay: string[];
+  /** We don't know whether their last SMS arrived. */
+  unclear: string[];
+}
+
+/** An SMS that did not go out this time says nothing about an earlier one, so that doubt stays. */
+export const afterSms = (
+  { underWay, unclear }: SmsDoubt,
   triedIds: string[],
   { sentIds, unknownIds }: { sentIds: string[]; unknownIds: string[] },
-) =>
-  now.filter(
-    (id) =>
-      !triedIds.includes(id) ||
-      unknownIds.includes(id) ||
-      (before.includes(id) && !sentIds.includes(id)),
-  );
+): SmsDoubt => ({
+  underWay: underWay.filter((id) => !triedIds.includes(id)),
+  unclear: [
+    ...new Set([
+      ...unclear.filter((id) => !sentIds.includes(id)),
+      ...unknownIds,
+    ]),
+  ],
+});

@@ -95,6 +95,7 @@ import {
   type ProcessedDocumentImage,
   type DriverDocumentCropPresetKey,
 } from '../../utils/driver-document-image';
+import { bindToLogin } from '../../utils/same-login';
 
 const DRIVER_REGISTRATION_DRAFT_KEY = 'ecoride_draft_driver_registration';
 const DRIVER_REGISTRATION_DRAFT_VERSION = 1;
@@ -638,6 +639,7 @@ export default function RegisterDriverPage() {
 
   const mutation = useMutation({
     mutationFn: async (data: RegisterDriverRequest) => {
+      const checkLogin = bindToLogin();
       const driver = await registerDriver(data);
       // Uploads are non-blocking because the driver is already registered, but every failure is shown.
       const uploadFailures: string[] = [];
@@ -647,6 +649,7 @@ export default function RegisterDriverPage() {
       // Upload profile picture if provided (nullable)
       if (profilePictureFile) {
         try {
+          checkLogin();
           await uploadAdminDriverProfilePicture(driver.id, profilePictureFile);
         } catch (err) {
           uploadFailures.push(uploadFailure('Profile picture', err));
@@ -656,6 +659,7 @@ export default function RegisterDriverPage() {
       // Upload license file if provided
       if (licenseFile) {
         try {
+          checkLogin();
           await uploadDriverLicense(driver.id, licenseFile);
         } catch (err) {
           uploadFailures.push(uploadFailure('License document', err));
@@ -673,6 +677,7 @@ export default function RegisterDriverPage() {
         } else {
           if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
             try {
+              checkLogin();
               await uploadVehicleComplianceDocument(vehicleId, {
                 documentType: 'cof',
                 file: cofFile,
@@ -691,6 +696,7 @@ export default function RegisterDriverPage() {
             insuranceData.insuranceExpiryDate
           ) {
             try {
+              checkLogin();
               await uploadVehicleComplianceDocument(vehicleId, {
                 documentType: 'insurance',
                 file: insuranceFile,
@@ -717,6 +723,7 @@ export default function RegisterDriverPage() {
       // Send welcome notification to driver if selected
       if (notifyViaPhone) {
         try {
+          checkLogin();
           await sendDriverAppUpdateSms({
             driverIds: [driver.id],
             messageText: `Welcome to Ecoride! Your driver account has been created. Download the Ecoride Driver app at https://ecoridemw.com/driver-download and sign in with your phone number using Login with OTP. To set a password, use Forgot Password? in the app.`,
