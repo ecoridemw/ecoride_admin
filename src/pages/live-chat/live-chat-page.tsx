@@ -52,7 +52,12 @@ export default function LiveChatPage() {
   const dismissNotice = useCallback(() => setNotice(null), []);
   const showSendNotice = (sent: ActionSnackbarMessage) => {
     setNotice(sent);
-    return () => setNotice((shown) => (shown === sent ? null : shown));
+    let own: ActionSnackbarMessage | null = sent;
+    return (next: ActionSnackbarMessage | null) => {
+      const before = own;
+      own = next;
+      setNotice((shown) => (shown === before || !shown ? next : shown));
+    };
   };
 
   // Browser notifications: off until the admin clicks the control below.
@@ -62,7 +67,8 @@ export default function LiveChatPage() {
     onNotice: setNotice,
   });
   // Blocked and unsupported browsers get an inline notice instead of the button.
-  const showPushControl = isEnabled && (push.state === 'on' || push.state === 'off');
+  const showPushControl =
+    isEnabled && (push.state === 'on' || push.state === 'off');
 
   const conversations = useLiveChatConversations();
   const directory = useQuery({
@@ -171,8 +177,8 @@ export default function LiveChatPage() {
           icon
           title="Notifications are not available in this browser"
         >
-          Use desktop Chrome, Edge or Firefox to get Live Chat notifications.
-          On iPhone and iPad they need the portal added to the Home Screen.
+          Use desktop Chrome, Edge or Firefox to get Live Chat notifications. On
+          iPhone and iPad they need the portal added to the Home Screen.
         </InlineNotice>
       ) : null}
 

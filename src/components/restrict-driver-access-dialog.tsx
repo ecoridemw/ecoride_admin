@@ -1,4 +1,4 @@
-import { useId, useSyncExternalStore } from 'react';
+import { useEffect, useId, useSyncExternalStore } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -25,6 +25,7 @@ import {
   isDriverVersionOutdated,
 } from '../utils/version-utils';
 import {
+  confirmedDriverAccess,
   runningDriverAccess,
   subscribeDriverAccess,
   trackDriverAccess,
@@ -116,11 +117,29 @@ export function RestrictDriverAccessDialog({
     action: DriverAccessAction,
     request: Promise<T>,
     fallback: string,
-  ) =>
-    withAnswerLimit(trackDriverAccess(driverId, action, request), (refusal) => {
+    onLateSuccess: () => void,
+  ) => {
+    let isConfirmed = false;
+    const tracked = trackDriverAccess(driverId, action, request);
+    tracked.then(
+      () => {
+        isConfirmed = true;
+      },
+      () => undefined,
+    );
+    return withAnswerLimit(tracked, (refusal) => {
       if (refusal) showFailure(refusal, fallback);
       else refresh();
+      if (isConfirmed) onLateSuccess();
     });
+  };
+
+  const showRestricted = (smsProblem: string | null) =>
+    smsProblem
+      ? onSmsProblem(`${driverName} is ${smsProblem}`)
+      : onSuccess?.('Driver access restricted successfully.');
+  const showLifted = () =>
+    onSuccess?.('Driver access restriction lifted successfully.');
 
   const shouldSendVersionSms =
     reasonType === 'outdated_app_version' &&
@@ -160,6 +179,7 @@ export function RestrictDriverAccessDialog({
           'restrict',
           restrictDriverAccess(driverId, payload),
           RESTRICT_FAILED,
+          () => showRestricted(shouldSendVersionSms ? SMS_NOT_SENT : null),
         );
       } catch (error) {
         settleDoubt?.(notSent);
@@ -201,8 +221,7 @@ export function RestrictDriverAccessDialog({
     },
     onSuccess: (smsProblem) => {
       refresh();
-      if (smsProblem) onSmsProblem(`${driverName} is ${smsProblem}`);
-      else onSuccess?.(`Driver access restricted successfully.`);
+      showRestricted(smsProblem);
       onClose();
     },
     onError: (err) => showFailure(err, RESTRICT_FAILED),
@@ -214,10 +233,11 @@ export function RestrictDriverAccessDialog({
         'lift',
         liftDriverRestriction(driverId, restrictionNotes.trim() || undefined),
         LIFT_FAILED,
+        showLifted,
       ),
     onSuccess: () => {
       refresh();
-      onSuccess?.('Driver access restriction lifted successfully.');
+      showLifted();
       onClose();
     },
     onError: (err) => showFailure(err, LIFT_FAILED),
@@ -249,6 +269,14 @@ export function RestrictDriverAccessDialog({
   };
 
   const busy = restrictMutation.isPending || liftMutation.isPending;
+  const confirmed = useSyncExternalStore(subscribeDriverAccess, () =>
+    confirmedDriverAccess(driverId),
+  );
+  const [confirmedBefore] = useState(confirmed);
+  // Our server confirmed a request after the limit, so this panel must not offer a second one.
+  useEffect(() => {
+    if (!busy && confirmed !== confirmedBefore) onClose();
+  }, [busy, confirmed, confirmedBefore, onClose]);
 
   return (
     <AdminSidePanel

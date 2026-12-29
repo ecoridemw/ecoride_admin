@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import {
+  confirmedDriverAccess,
   runningDriverAccess,
   subscribeDriverAccess,
   trackDriverAccess,
@@ -9,6 +10,7 @@ it.each(['an answer', 'a refusal'])(
   'locks only this driver until %s',
   async (kind) => {
     const listener = vi.fn();
+    const before = confirmedDriverAccess('driver-1');
     const stop = subscribeDriverAccess(listener);
     let finish = () => {};
     const request = trackDriverAccess(
@@ -23,6 +25,9 @@ it.each(['an answer', 'a refusal'])(
     finish();
     await request.catch(() => undefined);
     expect(runningDriverAccess('driver-1')).toBeUndefined();
+    expect(confirmedDriverAccess('driver-1') - before).toBe(
+      kind === 'an answer' ? 1 : 0,
+    );
     expect(listener).toHaveBeenCalledTimes(2);
     stop();
   },
