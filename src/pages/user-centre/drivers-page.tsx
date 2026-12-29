@@ -8,7 +8,12 @@ import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, SearchInputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
@@ -55,6 +60,12 @@ import {
   type ScrollableTabNavItem,
 } from '../../components';
 import { SendCustomMessageDialog } from '../../components/send-custom-message-dialog';
+import {
+  deactivatedDriverCount,
+  driverDirectoryLabels,
+  otherViewHint,
+  type DriverDirectoryView,
+} from '../../utils/driver-directory';
 import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
 import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import type { MessageDraftState } from '../../utils/message-draft';
@@ -122,9 +133,6 @@ const platformFilterOptions = [
   { value: 'android', label: 'Android' },
   { value: 'ios', label: 'Apple (iOS)' },
 ];
-
-type DriverDirectoryView =
-  'active' | 'deactivated' | 'flagged' | 'restricted' | 'unrestricted';
 
 function normalizeDriverPlatform(
   platform?: string,
@@ -252,6 +260,19 @@ export default function DriversPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  // The layout builds the page anew for every tab, so the tab hands the search over. It does not stand in
+  // the address, because it can be a phone number or an email address.
+  const location = useLocation();
+  const handedOver = (location.state as { search?: string } | null)?.search;
+  const [initialSearch] = useState(handedOver ?? '');
+  // Read it once: back, forward or a reload must not bring an old search back.
+  useEffect(() => {
+    if (handedOver !== undefined)
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+  }, [handedOver, navigate, location.pathname, location.search]);
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
   const corporateMenu = useDropdownMenu();
@@ -283,12 +304,13 @@ export default function DriversPage() {
     sortOrder: 'desc',
     isActive: true,
     approvalStatus: 'approved',
+    search: initialSearch || undefined,
   });
   const [statuses, setStatuses] = useState<string[]>([]);
   const [corporate, setCorporate] = useState<string[]>([]);
   const [versions, setVersions] = useState<string[]>([]);
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = useState(initialSearch);
   const debouncedSearch = useDebouncedValue(searchInput, 300);
 
   useEffect(() => {
@@ -460,6 +482,29 @@ export default function DriversPage() {
       : adminPollingTiers.frequent,
   });
 
+  // Only when the tab alone hides the driver: another filter could be the reason too.
+  const searchIsEmpty =
+    !!query.search &&
+    query.search === searchInput.trim() &&
+    data?.totalCount === 0 &&
+    [statuses, corporate, versions, platforms].every(
+      (filter) => filter.length === 0,
+    );
+  const otherViews = useQuery({
+    queryKey: adminQueryKeys.drivers.list({
+      search: query.search,
+      everyView: true,
+    }),
+    queryFn: () => getDrivers({ search: query.search, page: 1, pageSize: 200 }),
+    enabled: searchIsEmpty,
+  });
+  const searchHint = searchIsEmpty
+    ? otherViewHint(otherViews.data?.drivers ?? [], view)
+    : undefined;
+  // While somebody types, or the second answer is open, we cannot say yet what to do next.
+  const adviceIsOpen =
+    searchInput.trim() !== (query.search ?? '') || otherViews.isLoading;
+
   const sendOfflineMutation = useMutation({
     mutationFn: sendDriverOffline,
     onMutate: () => {
@@ -524,7 +569,7 @@ export default function DriversPage() {
   const activeDriversCount =
     stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
   const deactivatedDriversCount = stats
-    ? Math.max(stats.totalDrivers - stats.activeDrivers, 0)
+    ? deactivatedDriverCount(stats)
     : !isActiveView && !isFlaggedView
       ? data?.totalCount
       : undefined;
@@ -535,23 +580,23 @@ export default function DriversPage() {
   const tabs: ScrollableTabNavItem<DriverDirectoryView>[] = [
     {
       value: 'active',
-      label: 'Active Drivers',
+      label: driverDirectoryLabels.active,
       count: activeDriversCount,
     },
     {
       value: 'deactivated',
-      label: 'Deactivated/Removed',
+      label: driverDirectoryLabels.deactivated,
       count: deactivatedDriversCount,
     },
     {
       value: 'flagged',
-      label: 'Flagged Drivers',
+      label: driverDirectoryLabels.flagged,
       count: flaggedAccountsCount,
     },
-    { value: 'restricted', label: 'Restricted Access' },
+    { value: 'restricted', label: driverDirectoryLabels.restricted },
     {
       value: 'unrestricted',
-      label: 'Unrestricted Access',
+      label: driverDirectoryLabels.unrestricted,
     },
   ];
 
@@ -743,7 +788,10 @@ export default function DriversPage() {
           onChange={(nextView) => {
             const next = new URLSearchParams(searchParams);
             next.set('view', nextView);
-            setSearchParams(next, { replace: true });
+            setSearchParams(next, {
+              replace: true,
+              state: { search: searchInput.trim() },
+            });
           }}
         />
       </div>
@@ -1465,7 +1513,11 @@ export default function DriversPage() {
               <DataState
                 kind="empty"
                 title="No drivers found"
-                description="Adjust filters or register a new driver."
+                description={
+                  adviceIsOpen
+                    ? undefined
+                    : (searchHint ?? 'Adjust filters or register a new driver.')
+                }
               />
             ) : null}
 
