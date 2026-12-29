@@ -112,17 +112,22 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       };
     },
     get,
-    /** Brings back what this admin sent in this tab before a reload and got no yes for. */
-    restore: (key: string) => {
+    /**
+     * Opens the messages of this admin, with those that got no yes before a reload of the tab. Another admin, or
+     * null when we sign out, ends the messages before that. The same admin again changes nothing.
+     */
+    belongTo: (key: string | null) => {
+      if (key === storageKey) return;
+      inStorage((storage, before) => storage.removeItem(before));
+      messages.clear();
       storageKey = key;
       inStorage((storage) => {
         for (const [conversationId, open] of parseOpen(storage.getItem(key)))
-          if (!messages.has(conversationId))
-            messages.set(conversationId, {
-              text: open[open.length - 1].body,
-              open,
-              isSending: false,
-            });
+          messages.set(conversationId, {
+            text: open[open.length - 1].body,
+            open,
+            isSending: false,
+          });
       });
       changed();
     },
@@ -170,12 +175,6 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
     isLastTry: (conversationId: string, attempt: PendingSend): boolean =>
       get(conversationId).open.some((send) => send === attempt) &&
       !isUnderWay(conversationId, attempt.clientMessageId),
-    clear: () => {
-      inStorage((storage, key) => storage.removeItem(key));
-      storageKey = null;
-      messages.clear();
-      changed();
-    },
   };
 }
 
