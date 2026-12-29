@@ -17,10 +17,11 @@ import type { ServerEvent } from '../live-chat/contract';
 import type { LiveChatSocketStatus } from '../live-chat/socket';
 import {
   createUnsentMessages,
+  unsentMessagesKey,
   type UnsentMessages,
 } from '../live-chat/unsent-messages';
 import { useLiveChatSocket } from '../live-chat/use-live-chat-socket';
-import { isCorporatePortal, storagePrefix } from '../config/portal-scope';
+import { isCorporatePortal } from '../config/portal-scope';
 import { hasAnyAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
 import { useAuth } from './auth-context';
@@ -81,7 +82,7 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
 
   // The token is per admin. Explicit logout fires no event, so drop it here too.
   useEffect(() => {
-    unsent.belongTo(adminId && `${storagePrefix}:live-chat-unsent:${adminId}`);
+    unsent.belongTo(adminId && unsentMessagesKey(adminId));
     if (adminId === null) return;
     signedIn.current = adminId;
     return () => {

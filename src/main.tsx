@@ -6,7 +6,10 @@ import App from './app';
 import './index.css';
 import 'leaflet/dist/leaflet.css';
 import { portalScope } from './config/portal-scope';
-import { shouldRetryAdminQuery } from './utils/admin-query';
+import {
+  adminMutationDefaults,
+  shouldRetryAdminQuery,
+} from './utils/admin-query';
 
 // Apply theme before first paint to avoid flash.
 (() => {
@@ -33,9 +36,7 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
       refetchOnReconnect: true,
     },
-    // By default the library holds an action back while the browser is offline and sends it by itself when the
-    // network returns. Nobody expects a deactivation or a payout then, so an action fails at once instead.
-    mutations: { networkMode: 'always' },
+    mutations: adminMutationDefaults,
   },
 });
 

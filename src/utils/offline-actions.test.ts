@@ -1,4 +1,8 @@
-import { expect, it } from 'vitest';
+import { onlineManager, QueryClient } from '@tanstack/react-query';
+import { afterEach, expect, it, vi } from 'vitest';
+import { adminMutationDefaults } from './admin-query';
+
+afterEach(() => onlineManager.setOnline(true));
 
 const sources = import.meta.glob<string>('../**/*.{ts,tsx}', {
   query: '?raw',
@@ -31,10 +35,48 @@ const CHECKED_WAITS = [
   '../pages/user-centre/register-driver-page.tsx',
 ];
 
-it('sends no action by itself when the network returns', () => {
-  expect(sources['../main.tsx']).toContain(
-    "mutations: { networkMode: 'always' }",
+/** Presses while we are disconnected, then connects again and says what started when. */
+async function pressWhileDisconnected(
+  mutations: { networkMode?: 'always' } | undefined,
+) {
+  const client = new QueryClient({ defaultOptions: { mutations } });
+  client.mount();
+  onlineManager.setOnline(false);
+  const send = vi.fn(() =>
+    onlineManager.isOnline()
+      ? Promise.resolve('sent')
+      : Promise.reject(new Error('Network Error')),
   );
+  const end = client
+    .getMutationCache()
+    .build(client, { mutationFn: send })
+    .execute(undefined)
+    .catch((error: Error) => error.message);
+  await new Promise((done) => setTimeout(done, 20));
+  const whileDisconnected = send.mock.calls.length;
+  onlineManager.setOnline(true);
+  const result = await end;
+  await new Promise((done) => setTimeout(done, 20));
+  client.unmount();
+  return { whileDisconnected, total: send.mock.calls.length, result };
+}
+
+it('fails at once while we are disconnected, and sends nothing after we connect again', async () => {
+  expect(await pressWhileDisconnected(adminMutationDefaults)).toEqual({
+    whileDisconnected: 1,
+    total: 1,
+    result: 'Network Error',
+  });
+  // Without our setting the library does send it later. This shows that the test really disconnects.
+  expect(await pressWhileDisconnected(undefined)).toEqual({
+    whileDisconnected: 0,
+    total: 1,
+    result: 'sent',
+  });
+});
+
+it('sends no action by itself when the network returns', () => {
+  expect(sources['../main.tsx']).toContain('mutations: adminMutationDefaults');
   const waits = Object.keys(sources).filter(
     (file) =>
       !file.includes('.test.') &&

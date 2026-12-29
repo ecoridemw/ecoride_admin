@@ -3,7 +3,12 @@ import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { sendDriverAppUpdateSms, getUserFacingError } from '../api';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import {
@@ -17,7 +22,11 @@ import {
   TextAreaControl,
 } from './form-controls';
 import { mayHaveWorked } from '../utils/answer-limit';
-import { summarizeUpdateSms, type UpdateSmsBatch } from '../utils/update-sms';
+import {
+  stillUnclear,
+  summarizeUpdateSms,
+  type UpdateSmsBatch,
+} from '../utils/update-sms';
 import { InlineNotice } from './inline-notice';
 import { StatusPill } from './status-pill';
 
@@ -55,6 +64,8 @@ function insertPlatformDownloadUrl(
   const downloadUrl = getAppDownloadUrlForPlatform(platform);
   return messageText.replace(/\{DownloadUrl\}/gi, () => downloadUrl);
 }
+
+const UNCLEAR_SMS_KEY = ['driverUpdateSmsUnclear'] as const;
 
 export function SendDriverUpdateSmsDialog({
   driverId,
@@ -167,7 +178,13 @@ export function SendDriverUpdateSmsDialog({
       : '',
   );
   const [errorMsg, setErrorMsg] = useState('');
-  const [unknownIds, setUnknownIds] = useState<string[]>([]);
+  // Closing the panel does not answer whether an SMS arrived, so these drivers stay known until we sign out.
+  const { data: unknownIds = [] } = useQuery<string[]>({
+    queryKey: UNCLEAR_SMS_KEY,
+    queryFn: skipToken,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
   const dialog = useAdminDialog();
 
   const sendBatch = async (
@@ -261,6 +278,13 @@ export function SendDriverUpdateSmsDialog({
       return summarizeUpdateSms(batches, locallySkippedDriverIds);
     },
     onSuccess: (outcome) => {
+      queryClient.setQueryData<string[]>(UNCLEAR_SMS_KEY, (before = []) =>
+        stillUnclear(
+          before,
+          selectedDrivers.map((driver) => driver.id),
+          outcome,
+        ),
+      );
       queryClient.invalidateQueries({
         queryKey: ['driver'],
       });
@@ -274,7 +298,6 @@ export function SendDriverUpdateSmsDialog({
       }
       setErrorMsg(outcome.text);
       onRefused?.(outcome.text);
-      setUnknownIds(outcome.unknownIds);
       // Who got the SMS must not get it again with the next press.
       setSelectedDriverIds(
         new Set([...outcome.failedIds, ...outcome.unknownIds]),

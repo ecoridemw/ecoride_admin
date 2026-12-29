@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
 import type { SendDriverUpdateSmsResponse } from '../types';
-import { summarizeUpdateSms } from './update-sms';
+import { stillUnclear, summarizeUpdateSms } from './update-sms';
 
 const failure = (status?: number) =>
   new AxiosError(
@@ -86,4 +86,17 @@ describe('summarizeUpdateSms', () => {
       "The update SMS went to 1 driver. It failed for 1 driver. We don't know whether it reached 1 driver. Another one can arrive as a second SMS.",
     );
   });
+});
+
+it('keeps a driver unclear until an SMS to that driver has clearly gone out', () => {
+  const outcome = (failedIds: string[] = [], unknownIds: string[] = []) => ({
+    failedIds,
+    unknownIds,
+  });
+  expect(stillUnclear([], ['a', 'b'], outcome([], ['a']))).toEqual(['a']);
+  // The next try was for another driver, or our server refused it: the first SMS can still have arrived.
+  expect(stillUnclear(['a'], ['b'], outcome())).toEqual(['a']);
+  expect(stillUnclear(['a'], ['a'], outcome(['a']))).toEqual(['a']);
+  expect(stillUnclear(['a'], ['a'], outcome([], ['a']))).toEqual(['a']);
+  expect(stillUnclear(['a'], ['a'], outcome())).toEqual([]);
 });

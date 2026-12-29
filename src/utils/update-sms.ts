@@ -67,3 +67,15 @@ export function summarizeUpdateSms(
           .join(' '),
   };
 }
+
+/** The drivers whose SMS stays unclear after this try: only a clear yes for a driver ends the doubt. */
+export const stillUnclear = (
+  before: string[],
+  triedIds: string[],
+  { failedIds, unknownIds }: { failedIds: string[]; unknownIds: string[] },
+) => [
+  ...new Set([
+    ...before.filter((id) => !triedIds.includes(id) || failedIds.includes(id)),
+    ...unknownIds,
+  ]),
+];

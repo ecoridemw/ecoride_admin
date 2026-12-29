@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import type { ActionSnackbarMessage } from '../action-snackbar';
 import { DataState } from '../data-state';
@@ -143,25 +143,26 @@ export function ThreadPane({
     void messagesQuery.fetchNextPage();
   };
 
-  // The answer to a message can get lost, but the conversation shows whether it arrived.
-  useEffect(() => {
-    unsent.arrived(
-      conversation.id,
-      messages.filter((message) => message.senderId === currentAdminId),
-    );
-  }, [conversation.id, currentAdminId, messages, unsent]);
-
   // The answer goes to `unsent`, because this pane can be gone by then.
   const sendMessage = async (request: PendingSend) => {
     const { clientMessageId } = request;
+    const shownBefore = new Set(messages.map(({ id }) => id));
     const report = (error: unknown) => {
       const notice = sendErrorNotice(error);
       onSendError(notice);
       reportLate('Message to', `${notice.title}. ${notice.description}`);
     };
-    const answer = send
-      .mutateAsync(request)
-      .then(() => unsent.accepted(conversation.id, clientMessageId));
+    const answer = send.mutateAsync(request).then(({ message }) => {
+      unsent.accepted(conversation.id, clientMessageId);
+      // The Worker stored the earlier try and did not store a second message.
+      if (shownBefore.has(message.id))
+        onSendError({
+          tone: 'info',
+          title: 'Your message had already arrived',
+          description:
+            'We did not send it a second time. To say it again, write it again.',
+        });
+    });
     try {
       // After the limit we can send again. A late answer still counts, and a refusal replaces "We don't know".
       await withAnswerLimit(answer, (refusal) => {
@@ -304,7 +305,6 @@ export function ThreadPane({
       <MessageComposer
         conversationId={conversation.id}
         recipientName={title}
-        newestAt={pages ? (newest?.createdAt ?? '') : new Date().toISOString()}
         onSend={sendMessage}
       />
     </>

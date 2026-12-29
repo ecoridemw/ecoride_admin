@@ -914,7 +914,6 @@ export default function PendingDriversPage() {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.shell.all,
       });
-      setSelectedVehicleRequest(null);
     },
     onError: (error) => {
       void queryClient.invalidateQueries({
