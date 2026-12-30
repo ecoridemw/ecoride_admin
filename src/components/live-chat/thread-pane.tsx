@@ -185,18 +185,19 @@ export function ThreadPane({
       unsent.accepted(conversation.id, clientMessageId);
       const advice = adviceById.get(clientMessageId);
       adviceById.delete(clientMessageId);
-      advice?.change(null);
       advice?.dismissLate();
+      // A newer message can have a notice of its own by now.
+      const show = advice?.change ?? onSendError;
       // The Worker stored the earlier try and did not store a second message.
       if (shownBefore.has(message.id))
-        onSendError({
+        show({
           tone: 'info',
           title: 'Your message had already arrived',
           description:
             'It is in the conversation only once. To say it again, write it again.',
         });
       else if (advice && hasEnded) {
-        onSendError({
+        show({
           tone: 'success',
           title: `Your message to ${title} has arrived after all`,
           description: 'Do not send it again.',
@@ -205,7 +206,7 @@ export function ThreadPane({
           'Message to',
           'It has arrived after all. Do not send it again.',
         );
-      }
+      } else advice?.change(null);
     });
     try {
       // After the limit we can send again. A late answer still counts, and a refusal replaces "We don't know".

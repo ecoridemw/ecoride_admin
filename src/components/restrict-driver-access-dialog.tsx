@@ -269,6 +269,7 @@ export function RestrictDriverAccessDialog({
   };
 
   const busy = restrictMutation.isPending || liftMutation.isPending;
+  const isLocked = busy || !!running;
   const confirmed = useSyncExternalStore(subscribeDriverAccess, () =>
     confirmedDriverAccess(driverId),
   );
@@ -316,7 +317,7 @@ export function RestrictDriverAccessDialog({
           <div className="-mx-4 flex border-b border-border bg-muted">
             <button
               type="button"
-              disabled={busy}
+              disabled={isLocked}
               onClick={() => setMode('lift')}
               className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'lift'
@@ -328,7 +329,7 @@ export function RestrictDriverAccessDialog({
             </button>
             <button
               type="button"
-              disabled={busy}
+              disabled={isLocked}
               onClick={() => setMode('restrict')}
               className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'restrict'
@@ -341,9 +342,9 @@ export function RestrictDriverAccessDialog({
           </div>
         )}
 
-        {/* What we type while it saves would be lost when the panel closes. */}
+        {/* What we type while a request runs would be lost when the panel closes. */}
         <fieldset
-          disabled={busy}
+          disabled={isLocked}
           className="min-w-0 space-y-4 py-5"
         >
           {errorMsg ? (
@@ -574,7 +575,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => liftMutation.mutate()}
-              disabled={busy || !!running}
+              disabled={isLocked}
               className="btn-green"
             >
               {liftMutation.isPending || running === 'lift'
@@ -585,7 +586,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => void restrict()}
-              disabled={busy || !!running}
+              disabled={isLocked}
               className="btn-red"
             >
               {restrictMutation.isPending || running === 'restrict'
