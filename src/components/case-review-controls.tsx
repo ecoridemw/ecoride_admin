@@ -24,14 +24,12 @@ import {
 import { useLateRefusal } from '../hooks/use-late-refusal';
 import { mayHaveWorked, withAnswerLimit } from '../utils/answer-limit';
 import { UserFacingError } from '../utils/user-facing-error';
-import {
-  checkCaseBeforePayment,
-  checkSeenPhone,
-} from '../utils/case-payment-check';
+import { checkCaseBeforePayment } from '../utils/case-payment-check';
 import {
   getMoneyActionError,
   sendMoneyRequest,
   showsRefundOf,
+  startMoneyPress,
   type OpenMoneyRequest,
 } from '../utils/money-request';
 import { isFinalStatus } from '../utils/wallet-withdrawal';
@@ -261,8 +259,8 @@ export function CaseReviewControls({
   const owner = item.assignedTo === actorId;
   const dirty = !!(
     note ||
-    refundNote ||
-    amount != null ||
+    // The browser keeps an open refund, so leaving the page loses nothing of it.
+    (!openRefund && (refundNote || amount != null)) ||
     followUpAt ||
     progressAttempt
   );
@@ -283,8 +281,8 @@ export function CaseReviewControls({
       }),
     ]);
   };
-  /** Counts the presses, so a refusal after the limit shows only for the press that it answers. */
-  const press = useRef(0);
+  /** Counts the actions, so a refusal after the limit does not cover the error of a later action. */
+  const actions = useRef(0);
   const [lateRefusal, setLateRefusal] = useState<unknown>();
   const reportLate = useLateRefusal(`CR-${item.caseNumber}`);
   const refundError = (error: unknown) =>
@@ -334,7 +332,8 @@ export function CaseReviewControls({
         };
       }
       if (action === 'refund') {
-        const thisPress = press.current;
+        const thisAction = actions.current;
+        const press = startMoneyPress([`case:${item.id}`]);
         const request = refundAttempt ?? {
           amount: amount!,
           note: refundNote.trim(),
@@ -354,8 +353,6 @@ export function CaseReviewControls({
           throw new UserFacingError(
             `We did not send this. The case now has a refund (${formatStatus(fresh.refundStatus ?? 'unknown')}). Check it first.`,
           );
-        if (request.destination !== 'wallet')
-          checkSeenPhone(item.maskedPhone, fresh.maskedPhone);
         const operation =
           request.destination === 'wallet'
             ? refundCriticalityCaseToWallet
@@ -363,6 +360,7 @@ export function CaseReviewControls({
         const { result } = await withAnswerLimit(
           sendMoneyRequest(
             {
+              press,
               scope: refundScope,
               amount: request.amount,
               instruction: {
@@ -387,9 +385,9 @@ export function CaseReviewControls({
               ),
           ),
           (error) => {
-            if (error) {
-              // A later press has its own answer.
-              if (thisPress === press.current) setLateRefusal(error);
+            // A later press has its own answer.
+            if (error && press.isLatest()) {
+              if (thisAction === actions.current) setLateRefusal(error);
               setFeedback({
                 tone: 'error',
                 title: 'Case action could not be completed',
@@ -419,7 +417,7 @@ export function CaseReviewControls({
       };
     },
     onMutate: () => {
-      press.current += 1;
+      actions.current += 1;
       setLateRefusal(undefined);
     },
     onSuccess: async ({ action, result }) => {
@@ -492,6 +490,17 @@ export function CaseReviewControls({
     setRefundNote('');
     if (mutation.isError && mutation.variables === 'refund') mutation.reset();
   };
+  // After a refusal the fields must hold what we sent, also when the page was opened again in between.
+  const openRefundKey = openRefund?.key;
+  useEffect(() => {
+    if (!refundAttempt) return;
+    setAmount(refundAttempt.amount);
+    setRefundNote(refundAttempt.note);
+    setDestination(refundAttempt.destination);
+    setMethod(refundAttempt.method);
+    // Only once for each request: `refundAttempt` is a new object on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRefundKey]);
   /** The answer can be a refusal too, so amount and reason stay until the case shows the refund. */
   const [answered, setAnswered] = useState<{
     request: OpenMoneyRequest;

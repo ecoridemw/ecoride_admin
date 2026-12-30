@@ -82,6 +82,8 @@ import {
   getMoneyActionError,
   openMoneyRequest,
   sendMoneyRequest,
+  startMoneyPress,
+  type MoneyPress,
   type OpenMoneyRequest,
 } from '../../utils/money-request';
 import { UserFacingError } from '../../utils/user-facing-error';
@@ -384,24 +386,27 @@ export default function CriticalityCentrePage() {
       'Payment of case',
       getMoneyActionError(error, 'It was not accepted.'),
     );
-  /** Refusals that came after the limit, each with the press that it answers. */
-  const [lateRefusals, setLateRefusals] = useState<
-    { press: object; error: unknown }[]
-  >([]);
+  /** A refusal that came after the limit, with the action that it answers. */
+  const [lateRefusal, setLateRefusal] = useState<{
+    action: object;
+    error: unknown;
+  } | null>(null);
   /**
    * Checks the case and then sends. The key stays when the limit ends the wait, and a late answer still closes it.
-   * `press` is what the button gave, so a late refusal shows only for the press that it answers.
+   * `action` is what the button gave, so a late refusal shows only for the action that it answers.
    */
   const payAfterCheck = async <T,>(
-    press: object,
-    check: Promise<CriticalityCase>,
-    send: (item: CriticalityCase) => Promise<T>,
+    action: object,
+    names: string[],
+    check: () => Promise<CriticalityCase>,
+    send: (item: CriticalityCase, press: MoneyPress) => Promise<T>,
   ) => {
     try {
-      const item = await check;
-      return await withAnswerLimit(send(item), (error) => {
-        if (error) {
-          setLateRefusals((all) => [...all, { press, error }]);
+      const press = startMoneyPress(names);
+      const item = await check();
+      return await withAnswerLimit(send(item, press), (error) => {
+        if (error && press.isLatest()) {
+          setLateRefusal({ action, error });
           reportRefusal(error);
         }
         void refresh();
@@ -420,18 +425,20 @@ export default function CriticalityCentrePage() {
   };
 
   const refund = useMutation({
-    mutationFn: (press: {
+    mutationFn: (action: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
     }) => {
-      const { id, method, expectedKey } = press;
+      const { id, method, expectedKey } = action;
       return payAfterCheck(
-        press,
-        checkPayment(id, 'refund', expectedKey),
-        (item) =>
+        action,
+        [`case:${id}`],
+        () => checkPayment(id, 'refund', expectedKey),
+        (item, press) =>
           sendMoneyRequest(
             {
+              press,
               scope: `refund-wallet:${id}`,
               amount: null,
               before: item.refundId ?? undefined,
@@ -459,19 +466,20 @@ export default function CriticalityCentrePage() {
   });
 
   const sourceRefund = useMutation({
-    mutationFn: (press: {
+    mutationFn: (action: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
-      seenPhone?: string | null;
     }) => {
-      const { id, method, expectedKey, seenPhone } = press;
+      const { id, method, expectedKey } = action;
       return payAfterCheck(
-        press,
-        checkPayment(id, 'refund', expectedKey, { seen: seenPhone }),
-        (item) =>
+        action,
+        [`case:${id}`],
+        () => checkPayment(id, 'refund', expectedKey),
+        (item, press) =>
           sendMoneyRequest(
             {
+              press,
               scope: `refund-source:${id}`,
               amount: null,
               before: item.refundId ?? undefined,
@@ -502,27 +510,31 @@ export default function CriticalityCentrePage() {
   });
 
   const withdrawal = useMutation({
-    mutationFn: (press: {
+    mutationFn: (action: {
       id: string;
       amount: number;
       provider: string;
       expectedKey?: string;
       seenPhone?: string | null;
     }) => {
-      const { id, amount, provider, expectedKey, seenPhone } = press;
+      const { id, amount, provider, expectedKey, seenPhone } = action;
       return payAfterCheck(
-        press,
+        action,
+        // The wallet belongs to the rider, so a withdrawal for another case counts too.
+        [`case:${id}`, withdrawalScope],
         // The same withdrawal goes out again only to the same number, and `sendMoneyRequest` checks that.
-        checkPayment(
-          id,
-          'withdrawal',
-          expectedKey,
-          expectedKey ? undefined : { seen: seenPhone },
-        ),
-        (item) => {
+        () =>
+          checkPayment(
+            id,
+            'withdrawal',
+            expectedKey,
+            expectedKey ? undefined : { seen: seenPhone },
+          ),
+        (item, press) => {
           const instruction = withdrawalInstruction(item, provider);
           return sendMoneyRequest(
             {
+              press,
               scope: withdrawalScope,
               amount,
               instruction,
@@ -599,6 +611,8 @@ export default function CriticalityCentrePage() {
       closeMoneyRequest(withdrawalScope, openWithdrawal);
   }, [caseWithdrawals, money?.isOpenHere, openWithdrawal, withdrawalScope]);
   useAnsweredElsewhere(openWithdrawal, withdrawal.isPending, () => {
+    // It said that the provider has not confirmed the withdrawal, and the list says the result now.
+    setActionMessage(null);
     void refresh();
   });
 
@@ -692,7 +706,7 @@ export default function CriticalityCentrePage() {
     .map((action) => ({
       ...action,
       error:
-        lateRefusals.find(({ press }) => press === action.variables)?.error ??
+        (lateRefusal?.action === action.variables && lateRefusal?.error) ||
         action.error,
     }))
     .filter(
@@ -1673,7 +1687,6 @@ export default function CriticalityCentrePage() {
                             id: detail.data.id,
                             method: notificationMethod,
                             expectedKey: openSourceRefund?.key,
-                            seenPhone: detail.data.maskedPhone,
                           })
                         }
                         disabled={

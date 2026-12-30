@@ -48,6 +48,7 @@ export const CANNOT_KEEP =
   'We did not send this. This browser cannot save the payment, so we could lose track of it. Allow this page to store data, or use another browser.';
 
 const PREFIX = `${storagePrefix}:money-request:`;
+const PRESS_PREFIX = `${storagePrefix}:money-press:`;
 const listeners = new Set<() => void>();
 
 const nameOf = (scope: string) => `${PREFIX}${encodeURIComponent(scope)}`;
@@ -117,6 +118,25 @@ export function closeMoneyRequest(scope: string, request: OpenMoneyRequest) {
   if (openMoneyRequest(scope)?.key === request.key) write(nameOf(scope), null);
 }
 
+export interface MoneyPress {
+  /** False after a later press for the same rider or case, in this tab or in another one. */
+  isLatest: () => boolean;
+}
+
+/**
+ * Call this when the button is pressed, before the first check. The names say what the payment is for. A later press
+ * for one of them takes over, so an earlier check that ends late sends nothing, and an old refusal reports nothing.
+ */
+export function startMoneyPress(names: string[]): MoneyPress {
+  const id = createRequestId();
+  const places = names.map(
+    (name) => `${PRESS_PREFIX}${encodeURIComponent(name)}`,
+  );
+  if (places.map((place) => write(place, id)).includes(false))
+    throw new UserFacingError(CANNOT_KEEP);
+  return { isLatest: () => places.every((place) => read(place) === id) };
+}
+
 const isSame = (
   request: OpenMoneyRequest,
   amount: number | null,
@@ -139,10 +159,12 @@ const isClearRefusal = (error: unknown) =>
  * nothing new goes out while one is open in `blockedBy`. Nothing goes out at all when this browser cannot keep the
  * key. A refusal closes the request only when it was the only try; after more tries the view decides, once all of them
  * are refused. A result that is not final keeps the key too. `expectedKey` is the open request that we saw when we
- * pressed. If it got its answer since then, we send nothing, because this press was meant to continue it.
+ * pressed. If it got its answer since then, we send nothing, because this press was meant to continue it. The same
+ * holds after a later `press`.
  */
 export async function sendMoneyRequest<T>(
   {
+    press,
     scope,
     amount,
     instruction = {},
@@ -152,6 +174,7 @@ export async function sendMoneyRequest<T>(
     idOf,
     isFinal = () => true,
   }: {
+    press: MoneyPress;
     scope: string;
     amount: number | null;
     instruction?: MoneyInstruction;
@@ -167,6 +190,8 @@ export async function sendMoneyRequest<T>(
 ): Promise<{ result: T; isRepeat: boolean }> {
   const name = nameOf(scope);
   const earlier = openMoneyRequest(scope);
+  if (!press.isLatest())
+    throw new UserFacingError(earlier ? ANOTHER_IS_OPEN : ANSWERED_MEANWHILE);
   if (expectedKey && earlier?.key !== expectedKey)
     throw new UserFacingError(ANSWERED_MEANWHILE);
   if (
