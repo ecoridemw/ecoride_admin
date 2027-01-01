@@ -130,6 +130,7 @@ import type {
   Fleet,
   CreateFleetRequest,
   UpdateFleetRequest,
+  FleetDriverSummary,
   FleetVehicle,
   // Vehicle request types
   DriverVehicleRequest,
@@ -4963,8 +4964,12 @@ export async function getFleetVehicles(
   return response.data;
 }
 
-export async function getFleetDrivers(fleetId: string): Promise<Driver[]> {
-  const response = await api.get<Driver[]>(`/fleets/${fleetId}/drivers`);
+export async function getFleetDrivers(
+  fleetId: string,
+): Promise<FleetDriverSummary[]> {
+  const response = await api.get<FleetDriverSummary[]>(
+    `/fleets/${fleetId}/drivers`,
+  );
   return response.data;
 }
 
@@ -6437,7 +6442,7 @@ export interface SystemConfiguration {
   dataType: string;
   isActive: boolean;
   effectiveValue?: string;
-  effectiveSource?: 'database' | 'environment' | 'default';
+  effectiveSource?: 'database' | 'environment' | 'default' | 'unavailable';
   label?: string | null;
   category?: string | null;
   campaignManaged?: boolean;
@@ -6459,6 +6464,8 @@ export interface ConfigCatalogueEntry {
   description: string;
   dataType: string;
   defaultValue: string;
+  fallbackSource?: 'environment' | 'default';
+  deploymentValue?: string | null;
   layer: 'db' | 'appsettings';
   category: string;
   campaignManaged?: boolean;

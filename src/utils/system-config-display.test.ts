@@ -20,7 +20,7 @@ import {
   formatConfigName,
   getConfigDisplayDescription,
   getConfigDisplayLabel,
-  getDriverPromotionsConfigEdit,
+  getConfigEdit,
   isCatalogueConfig,
   isDriverPromotionCampaignConfig,
   isStagedConfigCreate,
@@ -293,22 +293,22 @@ describe('Driver Promotions settings revisions', () => {
     expect(isCatalogueConfig(stored)).toBe(false);
     expect(isStagedConfigCreate(pending)).toBe(true);
     expect(isStagedConfigCreate(catalogue)).toBe(false);
-    expect(getDriverPromotionsConfigEdit(catalogue, undefined)).toEqual({
+    expect(getConfigEdit(catalogue, undefined)).toEqual({
       operation: 'create',
     });
-    expect(getDriverPromotionsConfigEdit(pending, undefined)).toEqual({
+    expect(getConfigEdit(pending, undefined)).toEqual({
       operation: 'create',
     });
   });
 
   it('requires a fresh review if an absent or persisted row changed', () => {
-    expect(getDriverPromotionsConfigEdit(catalogue, stored)).toBeNull();
-    expect(getDriverPromotionsConfigEdit(pending, stored)).toBeNull();
+    expect(getConfigEdit(catalogue, stored)).toBeNull();
+    expect(getConfigEdit(pending, stored)).toBeNull();
     expect(
-      getDriverPromotionsConfigEdit(stored, { ...stored, updatedAt: 'new' }),
+      getConfigEdit(stored, { ...stored, updatedAt: 'new' }),
     ).toBeNull();
-    expect(getDriverPromotionsConfigEdit(stored, undefined)).toBeNull();
-    expect(getDriverPromotionsConfigEdit(stored, { ...stored })).toEqual({
+    expect(getConfigEdit(stored, undefined)).toBeNull();
+    expect(getConfigEdit(stored, { ...stored })).toEqual({
       operation: 'update',
       expectedUpdatedAt: 'reviewed',
     });

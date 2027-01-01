@@ -1,6 +1,11 @@
 import { storagePrefix } from '../config/portal-scope';
 import { clientMessageIdFor, type PendingSend } from './thread';
 
+/** A message without a yes, with the number of its tries that got no clear answer. */
+interface OpenSend extends PendingSend {
+  unanswered: number;
+}
+
 /** What the message box of one conversation holds. */
 export interface UnsentMessage {
   text: string;
@@ -9,7 +14,7 @@ export interface UnsentMessage {
    * also after other messages or a reload, because the Worker can have stored it. Only an answer with this id settles
    * a message. The conversation cannot: it does not name the ids, and another tab can have sent the same text.
    */
-  open: PendingSend[];
+  open: OpenSend[];
   isSending: boolean;
 }
 
@@ -30,19 +35,19 @@ export function forgetUnsentMessages(
     .forEach((key) => storage.removeItem(key!));
 }
 
-const isOpenSend = (value: unknown): value is PendingSend => {
-  const send = value as Partial<PendingSend> | null;
+const isOpenSend = (value: unknown): value is OpenSend => {
+  const send = value as Partial<OpenSend> | null;
   return (
     typeof send?.body === 'string' && typeof send.clientMessageId === 'string'
   );
 };
 
-function parseOpen(raw: string | null): Array<[string, PendingSend[]]> {
+function parseOpen(raw: string | null): Array<[string, OpenSend[]]> {
   try {
     const value: unknown = JSON.parse(raw ?? '[]');
     return Array.isArray(value)
       ? value.filter(
-          (entry): entry is [string, PendingSend[]] =>
+          (entry): entry is [string, OpenSend[]] =>
             Array.isArray(entry) &&
             typeof entry[0] === 'string' &&
             Array.isArray(entry[1]) &&
@@ -95,18 +100,20 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       isSending && open[open.length - 1]?.clientMessageId === clientMessageId
     );
   };
+  /** False when an earlier answer has already settled this message. */
   const accepted = (conversationId: string, clientMessageId: string) => {
     const { text, open, isSending } = get(conversationId);
     const message = open.find(
       (send) => send.clientMessageId === clientMessageId,
     );
-    if (!message) return;
+    if (!message) return false;
     set(conversationId, {
       // After a late answer the box can hold another text already.
       text: text.trim() === message.body ? '' : text,
       open: open.filter((send) => send !== message),
       isSending: isSending && !isUnderWay(conversationId, clientMessageId),
     });
+    return true;
   };
 
   return {
@@ -130,7 +137,11 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
         for (const [conversationId, open] of parseOpen(storage.getItem(name)))
           messages.set(conversationId, {
             text: open[open.length - 1].body,
-            open,
+            // An earlier version did not count the tries.
+            open: open.map((send) => ({
+              ...send,
+              unanswered: send.unanswered ?? 1,
+            })),
             isSending: false,
           });
       });
@@ -156,7 +167,10 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       };
       set(conversationId, {
         text,
-        open: [...open.filter((send) => send !== earlier), next],
+        open: [
+          ...open.filter((send) => send !== earlier),
+          { ...next, unanswered: (earlier?.unanswered ?? 0) + 1 },
+        ],
         isSending: true,
       });
       return next;
@@ -168,10 +182,24 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       set(conversationId, { ...get(conversationId), isSending: false });
       return true;
     },
-    /** True when this try has ended without a yes, and no newer try of the same message has started. */
-    isLastTry: (conversationId: string, attempt: PendingSend): boolean =>
-      get(conversationId).open.some((send) => send === attempt) &&
-      !isUnderWay(conversationId, attempt.clientMessageId),
+    /** One try got a refusal. The others of the same message keep their own answer. */
+    refused: (conversationId: string, clientMessageId: string) => {
+      const message = get(conversationId);
+      set(conversationId, {
+        ...message,
+        open: message.open.map((send) =>
+          send.clientMessageId === clientMessageId
+            ? { ...send, unanswered: send.unanswered - 1 }
+            : send,
+        ),
+      });
+    },
+    /** True when every try of this message got a refusal, so it did not arrive. */
+    isRefused: (conversationId: string, clientMessageId: string): boolean =>
+      get(conversationId).open.some(
+        (send) =>
+          send.clientMessageId === clientMessageId && send.unanswered === 0,
+      ),
   };
 }
 

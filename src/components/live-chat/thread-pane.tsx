@@ -24,8 +24,11 @@ import {
 /** Within this distance of the bottom, new messages keep the view pinned. */
 const PINNED_THRESHOLD_PX = 80;
 
-const sendErrorNotice = (error: unknown): ActionSnackbarMessage =>
-  canRepeat(error)
+const sendErrorNotice = (
+  error: unknown,
+  isRefused: boolean,
+): ActionSnackbarMessage =>
+  !isRefused
     ? {
         tone: 'error',
         title: "We don't know whether your message arrived",
@@ -41,11 +44,16 @@ const sendErrorNotice = (error: unknown): ActionSnackbarMessage =>
         ),
       };
 
+type ChangeNotice = (next: ActionSnackbarMessage | null) => void;
+
 /**
- * Takes away the message about a failed try, by the ID of the chat message. Any later try can bring the answer, also
- * after this pane was built again.
+ * The notice about a failed try, by the ID of the chat message. Any later try can bring the answer, also after this
+ * pane was built again.
  */
-const adviceById = new Map<string, () => void>();
+const adviceById = new Map<
+  string,
+  { change: ChangeNotice; dismissLate: () => void }
+>();
 
 /**
  * The open conversation: divided message blocks grouped by day, a control to
@@ -64,8 +72,8 @@ export function ThreadPane({
   title: string;
   currentAdminId: string | null;
   senderName: (adminId: string) => string;
-  /** The function it returns takes this notice away again, but not a newer one. */
-  onSendError: (notice: ActionSnackbarMessage) => () => void;
+  /** The function it returns replaces this notice or takes it away, but never a newer one. */
+  onSendError: (notice: ActionSnackbarMessage) => ChangeNotice;
 }) {
   const messagesQuery = useLiveChatMessages(conversation.id);
   const send = useSendLiveChatMessage(conversation.id);
@@ -156,34 +164,40 @@ export function ThreadPane({
     const shownBefore = new Set(messages.map(({ id }) => id));
     /** We have already said that this try failed or that we don't know. */
     let hasEnded = false;
-    const report = (error: unknown) => {
-      const notice = sendErrorNotice(error);
-      const dismissNotice = onSendError(notice);
-      adviceById.get(clientMessageId)?.();
+    const report = (error: unknown, isLate = false) => {
+      // A refusal says nothing about an earlier try that got no answer.
+      const notice = sendErrorNotice(
+        error,
+        unsent.isRefused(conversation.id, clientMessageId),
+      );
+      const earlier = adviceById.get(clientMessageId);
+      // After the limit, a newer message can have a notice of its own.
+      const change = (isLate && earlier?.change) || onSendError(notice);
+      earlier?.change(isLate ? notice : null);
+      earlier?.dismissLate();
       const dismissLate = reportLate(
         'Message to',
         `${notice.title}. ${notice.description}`,
       );
-      adviceById.set(clientMessageId, () => {
-        dismissNotice();
-        dismissLate();
-      });
+      adviceById.set(clientMessageId, { change, dismissLate });
     };
     const answer = send.mutateAsync(request).then(({ message }) => {
-      unsent.accepted(conversation.id, clientMessageId);
-      const dismissAdvice = adviceById.get(clientMessageId);
+      if (!unsent.accepted(conversation.id, clientMessageId)) return;
+      const advice = adviceById.get(clientMessageId);
       adviceById.delete(clientMessageId);
-      dismissAdvice?.();
+      advice?.dismissLate();
+      // A newer message can have a notice of its own by now.
+      const show = advice?.change ?? onSendError;
       // The Worker stored the earlier try and did not store a second message.
       if (shownBefore.has(message.id))
-        onSendError({
+        show({
           tone: 'info',
           title: 'Your message had already arrived',
           description:
             'It is in the conversation only once. To say it again, write it again.',
         });
-      else if (dismissAdvice && hasEnded) {
-        onSendError({
+      else if (advice && hasEnded) {
+        show({
           tone: 'success',
           title: `Your message to ${title} has arrived after all`,
           description: 'Do not send it again.',
@@ -192,20 +206,19 @@ export function ThreadPane({
           'Message to',
           'It has arrived after all. Do not send it again.',
         );
-      }
+      } else advice?.change(null);
     });
     try {
       // After the limit we can send again. A late answer still counts, and a refusal replaces "We don't know".
       await withAnswerLimit(answer, (refusal) => {
-        if (
-          refusal &&
-          !canRepeat(refusal) &&
-          unsent.isLastTry(conversation.id, request)
-        )
-          report(refusal);
+        if (!refusal || canRepeat(refusal)) return;
+        unsent.refused(conversation.id, clientMessageId);
+        if (unsent.isRefused(conversation.id, clientMessageId))
+          report(refusal, true);
       });
     } catch (error) {
       hasEnded = true;
+      if (!canRepeat(error)) unsent.refused(conversation.id, clientMessageId);
       if (unsent.failed(conversation.id, clientMessageId)) report(error);
     }
   };

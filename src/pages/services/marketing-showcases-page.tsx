@@ -1741,7 +1741,10 @@ export default function MarketingShowcasesPage() {
             >
               <div className="grid gap-0 lg:grid-cols-[1fr_380px]">
                 {/* Form Controls Column */}
-                <div className="space-y-4 px-4 pt-4 border-r border-border">
+                <fieldset
+                  disabled={save.isPending}
+                  className="min-w-0 space-y-4 px-4 pt-4 border-r border-border"
+                >
                   {/* Section 1: Copy & Text */}
                   <div className={INTERNAL_CARD_CLASS}>
                     <h3 className={SUBTITLE_STYLE_3}>1. Copy & Messaging</h3>
@@ -2415,6 +2418,7 @@ export default function MarketingShowcasesPage() {
                           <button
                             type="button"
                             onClick={persistDraftNow}
+                            disabled={save.isPending}
                             className="btn-secondary text-xs py-1.5 px-3"
                             title="Save current progress as draft"
                           >
@@ -2423,6 +2427,7 @@ export default function MarketingShowcasesPage() {
                           <button
                             type="button"
                             onClick={clearDraft}
+                            disabled={save.isPending}
                             className="btn-secondary text-xs py-1.5 px-3 text-destructive hover:bg-destructive/10"
                             title="Clear saved draft"
                           >
@@ -2450,7 +2455,7 @@ export default function MarketingShowcasesPage() {
                       </button>
                     </div>
                   </div>
-                </div>
+                </fieldset>
 
                 {/* Widget Live Preview Column */}
                 <aside
