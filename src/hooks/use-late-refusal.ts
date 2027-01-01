@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useAdminDialog } from '../../../context/admin-dialog-context';
+import { useAdminDialog } from '../context/admin-dialog-context';
 
 /**
  * An action shows its refusal next to its button. When the answer comes after we left that tab or that driver,

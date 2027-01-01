@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { deactivateDriver, getUserFacingError } from '../api';
@@ -6,6 +6,7 @@ import { AdminSidePanel } from './admin-side-panel';
 import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
 import { InlineNotice } from './inline-notice';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+import { useLateRefusal } from '../hooks/use-late-refusal';
 import { withAnswerLimit } from '../utils/answer-limit';
 
 const DEACTIVATE_FAILED = 'The account could not be deactivated. Try again.';
@@ -18,7 +19,6 @@ export function DeactivateDriverDialog({
   checkRide,
   onClose,
   onSuccess,
-  onRefused,
 }: {
   driverId: string;
   driverName: string;
@@ -29,8 +29,6 @@ export function DeactivateDriverDialog({
   checkRide: () => Promise<string | null>;
   onClose: () => void;
   onSuccess: (message: string) => void;
-  /** The text of a refusal, also when we have left the page. */
-  onRefused: (reason: string) => void;
 }) {
   const titleId = useId();
   const reasonId = useId();
@@ -41,8 +39,14 @@ export function DeactivateDriverDialog({
     for (const queryKey of [['driver', driverId], ['drivers'], ['stats']])
       void queryClient.invalidateQueries({ queryKey });
   };
+  const reportRefusal = useLateRefusal(driverName);
+  /** What our server said after we had stopped waiting. */
+  const [lateReason, setLateReason] = useState<string | null>(null);
+  const attempts = useRef(0);
   const mutation = useMutation({
     mutationFn: async () => {
+      const attempt = ++attempts.current;
+      setLateReason(null);
       // A ride can have started since the panel opened. The panel then shows the reason that blocks us.
       const ride = await withAnswerLimit(checkRide(), () => undefined).catch(
         () => {
@@ -51,7 +55,17 @@ export function DeactivateDriverDialog({
         },
       );
       if (ride) return false;
-      await withAnswerLimit(deactivateDriver(driverId, reason.trim()), refresh);
+      await withAnswerLimit(
+        deactivateDriver(driverId, reason.trim()),
+        (refusal) => {
+          refresh();
+          // A new try has its own answer.
+          if (!refusal || attempt !== attempts.current) return;
+          const text = getUserFacingError(refusal, DEACTIVATE_FAILED);
+          setLateReason(text);
+          reportRefusal('Deactivation of', text);
+        },
+      );
       return true;
     },
     onSuccess: (isDeactivated) => {
@@ -61,7 +75,10 @@ export function DeactivateDriverDialog({
       onClose();
     },
     onError: (error) => {
-      onRefused(getUserFacingError(error, DEACTIVATE_FAILED));
+      reportRefusal(
+        'Deactivation of',
+        getUserFacingError(error, DEACTIVATE_FAILED),
+      );
       // Without an answer the account may be deactivated.
       refresh();
       // Our server can refuse because of a ride that we did not see yet.
@@ -159,7 +176,8 @@ export function DeactivateDriverDialog({
           ) : null}
           {mutation.isError && (
             <InlineNotice tone="error">
-              {getUserFacingError(mutation.error, DEACTIVATE_FAILED)}
+              {lateReason ??
+                getUserFacingError(mutation.error, DEACTIVATE_FAILED)}
             </InlineNotice>
           )}
         </div>

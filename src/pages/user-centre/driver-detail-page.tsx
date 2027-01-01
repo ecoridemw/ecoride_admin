@@ -63,7 +63,7 @@ import {
 import { DriverStatsTab } from './driver-detail/driver-stats-tab';
 import { DriverVehiclesTab } from './driver-detail/driver-vehicles-tab';
 import { RejectDriverPanel } from './driver-detail/reject-driver-panel';
-import { useLateRefusal } from './driver-detail/use-late-refusal';
+import { useLateRefusal } from '../../hooks/use-late-refusal';
 
 /** Previous and next driver of the list we came from; the open tab stays. */
 function DriverPager({ driverId }: { driverId: string }) {
