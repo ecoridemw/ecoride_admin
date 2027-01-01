@@ -10,7 +10,7 @@ import {
 import { PANEL_BOTTOM_STYLE } from '../../../components/shared-classes-2';
 import type { Driver, DriverRegistrationCorrectionCode } from '../../../types';
 import { adminQueryKeys } from '../../../utils/admin-query';
-import { formatMK } from '../../../utils/formatters';
+import { refundAfterRejection } from '../../../utils/registration-refund';
 import { RED_OUTLINE_BUTTON } from './driver-detail-ui';
 
 const registrationCorrectionOptions = [
@@ -77,8 +77,7 @@ export function RejectDriverPanel({
           Reject Driver Registration
         </h2>
         <p className="text-xs text-muted-foreground">
-          Choose the correction portal and explain what the driver must fix. The
-          financial outcome below is applied immediately.
+          Choose the correction portal and explain what the driver must fix.
         </p>
         <div>
           <span className={`${FORM_LABEL_CLASS} mb-1`}>
@@ -109,10 +108,7 @@ export function RejectDriverPanel({
             </p>
           ) : (
             <p className="mt-1 text-red-700 dark:text-red-400">
-              {formatMK(driver.registrationFeeAmountMwk ?? 0)} will be disbursed
-              to the original payer phone, with the verified driver phone as
-              fallback. The driver must pay again after correcting and
-              resubmitting.
+              {refundAfterRejection(driver.registrationFeeAmountMwk)}
             </p>
           )}
         </div>
