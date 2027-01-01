@@ -107,7 +107,7 @@ export function RejectDriverPanel({
               replacement fee is required.
             </p>
           ) : (
-            <p className="mt-1 text-red-700 dark:text-red-400">
+            <p className="mt-1 text-foreground">
               {refundAfterRejection(driver.registrationFeeAmountMwk)}
             </p>
           )}
