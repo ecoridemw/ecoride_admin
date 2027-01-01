@@ -33,6 +33,9 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
       refetchOnReconnect: true,
     },
+    // By default the library holds an action back while the browser is offline and sends it by itself when the
+    // network returns. Nobody expects a deactivation or a payout then, so an action fails at once instead.
+    mutations: { networkMode: 'always' },
   },
 });
 

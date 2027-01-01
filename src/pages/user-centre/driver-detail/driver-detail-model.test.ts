@@ -5,6 +5,7 @@ import type {
   Driver,
   DriverAppVersionPolicy,
   DriverComplianceSummary,
+  DriverVehicleRequest,
   User,
   VehicleDocument,
 } from '../../../types';
@@ -518,6 +519,41 @@ describe('driver who is not eligible', () => {
         ]),
       ]),
     ).toContain('(rejected)');
+  });
+
+  it('says that a renewal waits for our review, not that the older document expired', () => {
+    const expired = paper('insurance', 'expired', -3);
+    const renewal = {
+      status: 'pending',
+      requestType: 'update',
+      driverId: driver().id,
+      vehicleId: driver().vehicles[0].id,
+      insurancePictureUrl: 'renewal.jpg',
+    } as DriverVehicleRequest;
+    const text = (
+      documents: VehicleDocument[],
+      requests: DriverVehicleRequest[] = [],
+    ) =>
+      rideBlock(blocked([vehicle(documents)]), summary(), NOW, requests)?.first;
+    const waits = 'Insurance of EX 0000 (waits for our review)';
+
+    // A renewal can come in a vehicle request. The older document then stays until we approve the request.
+    expect(text([valid[0], expired], [renewal])).toContain(waits);
+    expect(
+      text([valid[0], expired, paper('insurance', 'pending_review', 300)]),
+    ).toContain(waits);
+
+    const others: Partial<DriverVehicleRequest>[] = [
+      { status: 'rejected' },
+      { vehicleId: 'vehicle-2' },
+      { insurancePictureUrl: undefined, cofPictureUrl: 'other.jpg' },
+    ];
+    for (const other of others)
+      expect(text([valid[0], expired], [{ ...renewal, ...other }])).toContain(
+        'Insurance of EX 0000 (expired)',
+      );
+    // A waiting renewal does not lift the block, and does not hold back a document that is still valid.
+    expect(text(valid, [renewal])).toBeNull();
   });
 
   it('does not count an inactive vehicle', () => {

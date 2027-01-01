@@ -38,6 +38,7 @@ export function RestrictDriverAccessDialog({
   existingReason,
   onClose,
   onSuccess,
+  onRefused,
 }: {
   driverId: string;
   driverName: string;
@@ -49,6 +50,8 @@ export function RestrictDriverAccessDialog({
   existingReason?: string;
   onClose: () => void;
   onSuccess?: (msg: string) => void;
+  /** The text of a refusal, for a page that shows it when we have left this panel. */
+  onRefused?: (reason: string) => void;
 }) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
@@ -70,6 +73,10 @@ export function RestrictDriverAccessDialog({
   const [capabilities, setCapabilities] = useState<DriverCapability[]>(['all']);
   const [sendSmsNotice, setSendSmsNotice] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const showRefusal = (reason: string) => {
+    setErrorMsg(reason);
+    onRefused?.(reason);
+  };
 
   const restrictMutation = useMutation({
     mutationFn: async () => {
@@ -129,7 +136,9 @@ export function RestrictDriverAccessDialog({
       onClose();
     },
     onError: (err) =>
-      setErrorMsg(getUserFacingError(err, 'Failed to restrict driver access.')),
+      showRefusal(
+        getUserFacingError(err, 'Failed to restrict driver access.'),
+      ),
   });
 
   const liftMutation = useMutation({
@@ -149,7 +158,7 @@ export function RestrictDriverAccessDialog({
       onClose();
     },
     onError: (err) =>
-      setErrorMsg(
+      showRefusal(
         getUserFacingError(err, 'Failed to lift driver restriction.'),
       ),
   });

@@ -476,6 +476,7 @@ export function DriverAccessTab({
           existingReason={driver.restrictionReason}
           onClose={close}
           onSuccess={onDone}
+          onRefused={(reason) => reportRefusal('Access restriction of', reason)}
         />
       ) : null}
       {open === 'block' ? (
@@ -491,10 +492,12 @@ export function DriverAccessTab({
         <DeactivateDriverDialog
           driverId={driver.id}
           driverName={driver.fullName}
+          isActive={driver.isActive}
           blockedReason={deactivateBlocked}
           checkRide={checkRide}
           onClose={close}
           onSuccess={onDone}
+          onRefused={(reason) => reportRefusal('Deactivation of', reason)}
         />
       ) : null}
     </>

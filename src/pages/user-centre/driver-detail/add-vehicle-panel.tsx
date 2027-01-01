@@ -256,10 +256,13 @@ export function AddVehiclePanel({
   driverId,
   onClose,
   onSuccess,
+  onRefused,
 }: {
   driverId: string;
   onClose: () => void;
   onSuccess: () => void;
+  /** The text of a refusal, also when we have left the page. */
+  onRefused: (reason: string) => void;
 }) {
   const panelTitleId = useId();
   const dialog = useAdminDialog();
@@ -570,10 +573,14 @@ export function AddVehiclePanel({
 
       onSuccess();
     },
-    onError: (err) =>
-      setError(
-        getUserFacingError(err, 'The vehicle could not be added. Try again.'),
-      ),
+    onError: (err) => {
+      const reason = getUserFacingError(
+        err,
+        'The vehicle could not be added. Try again.',
+      );
+      setError(reason);
+      onRefused(reason);
+    },
   });
 
   const handleSubmit = (e: React.FormEvent) => {

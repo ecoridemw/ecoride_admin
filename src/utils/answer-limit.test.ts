@@ -1,0 +1,69 @@
+import { AxiosError, CanceledError, type AxiosResponse } from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OUTCOME_UNKNOWN, withAnswerLimit } from './answer-limit';
+import { getUserFacingError } from './user-facing-error';
+
+const answered = (status: number, data: unknown = {}) =>
+  new AxiosError('failed', undefined, undefined, undefined, {
+    status,
+    data,
+  } as AxiosResponse);
+const textOf = (request: Promise<unknown>) =>
+  withAnswerLimit(request, () => undefined).then(
+    () => 'done',
+    (error) => getUserFacingError(error, 'It was refused.'),
+  );
+
+describe('withAnswerLimit', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('gives the answer and stops its clock', async () => {
+    await expect(textOf(Promise.resolve())).resolves.toBe('done');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('keeps a refusal of our server a refusal', async () => {
+    await expect(
+      textOf(
+        Promise.reject(answered(400, { error: 'The driver has a ride.' })),
+      ),
+    ).resolves.toBe('The driver has a ride.');
+    await expect(textOf(Promise.reject(answered(500)))).resolves.toBe(
+      'It was refused.',
+    );
+    await expect(textOf(Promise.reject(new CanceledError()))).resolves.toBe(
+      'It was refused.',
+    );
+  });
+
+  it('never calls a missing answer a refusal', async () => {
+    await expect(
+      textOf(Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK'))),
+    ).resolves.toBe(OUTCOME_UNKNOWN);
+    // These two come from the server in between, while ours may still be at work.
+    for (const status of [502, 504])
+      await expect(textOf(Promise.reject(answered(status)))).resolves.toBe(
+        OUTCOME_UNKNOWN,
+      );
+  });
+
+  it('stops waiting after the limit, and tells us when the answer comes later', async () => {
+    for (const refused of [false, true]) {
+      let settle = () => {};
+      const request = new Promise<void>((resolve, reject) => {
+        settle = () => (refused ? reject(answered(400)) : resolve());
+      });
+      const onLateAnswer = vi.fn();
+      const text = withAnswerLimit(request, onLateAnswer).catch((error) =>
+        getUserFacingError(error, 'It was refused.'),
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      await expect(text).resolves.toBe(OUTCOME_UNKNOWN);
+      expect(onLateAnswer).not.toHaveBeenCalled();
+      settle();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(onLateAnswer).toHaveBeenCalledOnce();
+    }
+  });
+});

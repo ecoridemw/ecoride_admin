@@ -38,6 +38,7 @@ import {
   SectionTitle,
   SettingGroup,
 } from './driver-detail-ui';
+import { useLateRefusal } from './use-late-refusal';
 
 const UNKNOWN: StatePill = { label: 'Unknown', tone: 'neutral' };
 const NOT_APPLICABLE: StatePill = { label: 'N/A', tone: 'neutral' };
@@ -271,6 +272,7 @@ export function DriverDevicesTab({
   onDone: (message: string) => void;
 }) {
   const [showSms, setShowSms] = useState(false);
+  const reportRefusal = useLateRefusal(driver.fullName);
   const policy = useDriverAppVersionPolicy();
   const query = useDriverAppSettings(driver.id);
   const settings = query.data?.driverId === driver.id ? query.data : undefined;
@@ -401,6 +403,7 @@ export function DriverDevicesTab({
           defaultTargetVersion={currentVersion ?? undefined}
           onClose={() => setShowSms(false)}
           onSuccess={onDone}
+          onRefused={(reason) => reportRefusal('Update SMS to', reason)}
         />
       ) : null}
     </>

@@ -65,6 +65,8 @@ export function useDriverCurrentRides(driverId: string) {
   return useQuery({
     queryKey: [...adminQueryKeys.dashboard.liveRides, params],
     queryFn: () => getLiveRides(params),
+    // Deactivate waits for this answer, so without a network it has to fail and not wait for the network.
+    networkMode: 'always',
     retry: shouldRetryAdminQuery,
     staleTime: 0,
     refetchInterval: adminPollingTiers.standard,
