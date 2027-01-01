@@ -8,6 +8,7 @@ import {
   formatOsLabel,
   formatRegistrationOrigin,
 } from '../../utils/formatters';
+import { refundAfterRejection } from '../../utils/registration-refund';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import { RevokeAndBlockDriverDialog } from '../../components/revoke-and-block-driver-dialog';
@@ -1363,7 +1364,6 @@ export default function DriverDetailPage() {
             </h3>
             <p className="text-xs text-muted-foreground mb-4">
               Choose the correction portal and explain what the driver must fix.
-              The financial outcome below is applied immediately.
             </p>
             <div>
               <label className={`${FORM_LABEL_CLASS} mb-1`}>
@@ -1397,10 +1397,7 @@ export default function DriverDetailPage() {
                 </p>
               ) : (
                 <p className="mt-1 text-red-700">
-                  {formatMK(driver.registrationFeeAmountMwk ?? 0)} will be
-                  disbursed to the original payer phone, with the verified
-                  driver phone as fallback. The driver must pay again after
-                  correcting and resubmitting.
+                  {refundAfterRejection(driver.registrationFeeAmountMwk)}
                 </p>
               )}
             </div>

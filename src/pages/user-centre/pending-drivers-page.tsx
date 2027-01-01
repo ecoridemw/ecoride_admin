@@ -90,6 +90,10 @@ import {
   formatMoney,
   formatRegistrationOrigin,
 } from '../../utils/formatters';
+import {
+  needsRefundAfterRejection,
+  refundAfterRejection,
+} from '../../utils/registration-refund';
 import { EcorideSuccessIcon } from '@/icons-barrel';
 import {
   VehicleSharingQueue,
@@ -1836,7 +1840,7 @@ export default function PendingDriversPage() {
           ? 'No registration fee was paid; no refund will be created.'
           : driver.registrationFeeSettlementMode === 'ledger_deferred'
             ? 'The single owing ledger balance remains; no refund or second fee is required.'
-            : `Afterwards, open the Criticality Centre: if the fee of ${formatMK(driver.registrationFeeAmountMwk ?? 0)} has not gone back yet, refund it there. The corrected registration requires a new immediate payment.`}
+            : refundAfterRejection(driver.registrationFeeAmountMwk)}
       </p>
       <TextAreaControl
         value={rejectReason}
@@ -4110,9 +4114,9 @@ export default function PendingDriversPage() {
               options={registrationCorrectionOptions}
             />
             <p className="mb-3 text-xs text-muted-foreground">
-              Afterwards, open the Criticality Centre and refund each paid fee
-              that has not gone back yet. Ledger-deferred fees remain owing and
-              are not refunded.
+              {needsRefundAfterRejection(selectedDriverIds, driversList) &&
+                'Afterwards, open the Criticality Centre and refund each paid fee that has not gone back yet. '}
+              Ledger-deferred fees remain owing and are not refunded.
             </p>
             <TextAreaControl
               value={batchRejectReason}
