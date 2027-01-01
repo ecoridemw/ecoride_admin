@@ -182,7 +182,7 @@ export function ThreadPane({
       adviceById.set(clientMessageId, { change, dismissLate });
     };
     const answer = send.mutateAsync(request).then(({ message }) => {
-      unsent.accepted(conversation.id, clientMessageId);
+      if (!unsent.accepted(conversation.id, clientMessageId)) return;
       const advice = adviceById.get(clientMessageId);
       adviceById.delete(clientMessageId);
       advice?.dismissLate();

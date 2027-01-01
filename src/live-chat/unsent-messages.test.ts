@@ -40,8 +40,10 @@ describe('unsent messages', () => {
       isSending: true,
     });
     expect(unsent.get('b')).toMatchObject({ text: '', isSending: false });
-    unsent.accepted('a', 'id-1');
+    expect(unsent.accepted('a', 'id-1')).toBe(true);
     expect(unsent.get('a')).toMatchObject({ text: '', isSending: false });
+    // The answer of an earlier try can come later.
+    expect(unsent.accepted('a', 'id-1')).toBe(false);
   });
 
   it('keeps a failed text per conversation and reuses its id', () => {

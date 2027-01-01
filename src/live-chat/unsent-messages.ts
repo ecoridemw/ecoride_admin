@@ -100,18 +100,20 @@ export function createUnsentMessages(getStorage?: () => TabStorage) {
       isSending && open[open.length - 1]?.clientMessageId === clientMessageId
     );
   };
+  /** False when an earlier answer has already settled this message. */
   const accepted = (conversationId: string, clientMessageId: string) => {
     const { text, open, isSending } = get(conversationId);
     const message = open.find(
       (send) => send.clientMessageId === clientMessageId,
     );
-    if (!message) return;
+    if (!message) return false;
     set(conversationId, {
       // After a late answer the box can hold another text already.
       text: text.trim() === message.body ? '' : text,
       open: open.filter((send) => send !== message),
       isSending: isSending && !isUnderWay(conversationId, clientMessageId),
     });
+    return true;
   };
 
   return {
