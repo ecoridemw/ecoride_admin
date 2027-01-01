@@ -79,7 +79,8 @@ export function useRefundSettlement({
     if (isSending || !request || loadedAt <= request.triedAt) return;
     const isRecorded = showsRefundOf(request, refundId);
     if (!isRecorded && !isRefused(request)) return;
-    closeMoneyRequest(scope, request);
-    if (isRecorded) report.current();
+    void closeMoneyRequest(scope, request).then((isClosed) => {
+      if (isClosed && isRecorded) report.current();
+    });
   }, [isSending, loadedAt, refundId, request, scope]);
 }

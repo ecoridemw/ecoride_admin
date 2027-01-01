@@ -1,11 +1,14 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
+import * as api from '../api';
+import { storagePrefix } from '../config/portal-scope';
 import {
   ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
   CANNOT_KEEP,
   closeMoneyRequest,
   isRefused,
+  NOT_CHECKED,
   openMoneyRequest,
   sendMoneyRequest,
   showsRefundOf,
@@ -269,9 +272,9 @@ describe('the key of a money action', () => {
   it('does not close a newer request', async () => {
     await press('newer', 1000, answer());
     const [old] = open('newer');
-    closeMoneyRequest('newer', old);
+    await closeMoneyRequest('newer', old);
     await press('newer', 1000, answer());
-    closeMoneyRequest('newer', old);
+    await closeMoneyRequest('newer', old);
     expect(open('newer')).toHaveLength(1);
   });
 
@@ -324,6 +327,39 @@ it.each([
 ])('a case with %s', (_case, refundId, answerId, before, expected) => {
   const request = { answerId, before } as OpenMoneyRequest;
   expect(showsRefundOf(request, refundId)).toBe(expected);
+});
+
+it('does not close a request that another tab has sent again since', async () => {
+  await press('sent again', 1000, answer());
+  const [seen] = open('sent again');
+  await press('sent again', 1000, answer());
+  expect(await closeMoneyRequest('sent again', seen)).toBe(false);
+  expect(open('sent again')).toHaveLength(1);
+  const [latest] = open('sent again');
+  expect(await closeMoneyRequest('sent again', latest)).toBe(true);
+  expect(open('sent again')).toEqual([]);
+});
+
+it('sends nothing when somebody else signs in while it waits for another tab', async () => {
+  let free = () => undefined as void;
+  void navigator.locks.request(
+    `${storagePrefix}:money-request`,
+    () => new Promise<void>((resolve) => (free = resolve)),
+  );
+  const send = vi.fn(async () => 'example');
+  const login = vi.spyOn(api, 'getStoredAdminLoginSessionId');
+  login.mockReturnValue('first');
+  const started = startMoneyPress(['lock']);
+  const sending = sendMoneyRequest(
+    { press: started, scope: 'lock', amount: 1000 },
+    send,
+  );
+  login.mockReturnValue('next');
+  free();
+  await expect(sending).rejects.toThrow(NOT_CHECKED);
+  expect(send).not.toHaveBeenCalled();
+  expect(open('lock')).toEqual([]);
+  login.mockRestore();
 });
 
 describe('two presses whose checks run at the same time', () => {

@@ -1330,6 +1330,12 @@ export async function transitionCriticalityCase(
   return response.data;
 }
 
+/** A payment goes out with its key, and only under the sign-in that started it. */
+const paymentConfig = (
+  requestId: string,
+  adminLoginSessionId?: string | null,
+) => ({ headers: { 'Idempotency-Key': requestId }, adminLoginSessionId });
+
 export async function refundCriticalityCaseToWallet(
   id: string,
   amount?: number,
@@ -1337,6 +1343,7 @@ export async function refundCriticalityCaseToWallet(
   notificationMethod: RefundNotificationMethod = 'sms',
   reasonCode = 'service_not_honoured',
   requestId = createRequestId(),
+  adminLoginSessionId?: string | null,
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-wallet`,
@@ -1346,7 +1353,7 @@ export async function refundCriticalityCaseToWallet(
       note,
       notificationMethod,
     },
-    { headers: { 'Idempotency-Key': requestId } },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }
@@ -1358,6 +1365,7 @@ export async function refundCriticalityCaseToSource(
   notificationMethod: RefundNotificationMethod = 'sms',
   reasonCode = 'service_not_honoured',
   requestId = createRequestId(),
+  adminLoginSessionId?: string | null,
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-source`,
@@ -1367,7 +1375,7 @@ export async function refundCriticalityCaseToSource(
       note,
       notificationMethod,
     },
-    { headers: { 'Idempotency-Key': requestId } },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }
@@ -1448,11 +1456,12 @@ export async function withdrawCriticalityWallet(
   grossAmount: number,
   providerCode: string,
   requestId: string,
+  adminLoginSessionId?: string | null,
 ): Promise<WalletWithdrawal> {
   const response = await api.post<WalletWithdrawal>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/wallet-withdrawal`,
     { grossAmount, providerCode },
-    { headers: { 'Idempotency-Key': requestId } },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }

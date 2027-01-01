@@ -1,6 +1,7 @@
 import { getAdminTransactions, getCriticalityCase } from '../api';
 import type { AdminTransaction, CriticalityCase } from '../types';
 import { withAnswerLimit } from './answer-limit';
+import { NOT_CHECKED } from './money-request';
 import { bindToLogin } from './same-login';
 import { UserFacingError } from './user-facing-error';
 import { withdrawalsOfCase } from './wallet-withdrawal';
@@ -60,8 +61,6 @@ export async function checkCaseBeforePayment(
     checkLogin();
     return { item, withdrawals };
   } catch {
-    throw new UserFacingError(
-      'We did not send this. The case and its payments could not be checked first. Try again.',
-    );
+    throw new UserFacingError(NOT_CHECKED);
   }
 }

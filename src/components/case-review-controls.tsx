@@ -30,6 +30,7 @@ import {
   sendMoneyRequest,
   showsRefundOf,
   startMoneyPress,
+  type MoneyPress,
   type OpenMoneyRequest,
 } from '../utils/money-request';
 import { isFinalStatus } from '../utils/wallet-withdrawal';
@@ -281,9 +282,13 @@ export function CaseReviewControls({
       }),
     ]);
   };
-  /** Counts the actions, so a refusal after the limit does not cover the error of a later action. */
+  /** Counts the other actions, so a refusal after the limit does not cover the error of a later one. */
   const actions = useRef(0);
-  const [lateRefusal, setLateRefusal] = useState<unknown>();
+  /** It shows until a later press has sent something, so a repeat that we could not check does not hide it. */
+  const [lateRefusal, setLateRefusal] = useState<{
+    press: MoneyPress;
+    error: unknown;
+  }>();
   const reportLate = useLateRefusal(`CR-${item.caseNumber}`);
   const refundError = (error: unknown) =>
     getMoneyActionError(
@@ -374,7 +379,7 @@ export function CaseReviewControls({
               idOf: ({ refundId }: RefundToWalletResult) => refundId,
               isFinal: () => false,
             },
-            (key) =>
+            (key, login) =>
               operation(
                 item.id,
                 request.amount,
@@ -382,12 +387,14 @@ export function CaseReviewControls({
                 request.method,
                 'fare_dispute_adjustment',
                 key,
+                login,
               ),
           ),
           (error) => {
             // A later press that sent something has its own answer.
             if (error && press.isLastSent()) {
-              if (thisAction === actions.current) setLateRefusal(error);
+              if (thisAction === actions.current)
+                setLateRefusal({ press, error });
               setFeedback({
                 tone: 'error',
                 title: 'Case action could not be completed',
@@ -416,8 +423,8 @@ export function CaseReviewControls({
         ),
       };
     },
-    onMutate: () => {
-      actions.current += 1;
+    onMutate: (action) => {
+      if (action !== 'refund') actions.current += 1;
       setLateRefusal(undefined);
     },
     onSuccess: async ({ action, result }) => {
@@ -553,7 +560,9 @@ export function CaseReviewControls({
     });
     mutation.mutate(action);
   };
-  const actionError = lateRefusal ?? mutation.error;
+  const actionError = lateRefusal?.press.isLastSent()
+    ? lateRefusal.error
+    : mutation.error;
   const errorData = (
     actionError as {
       response?: {

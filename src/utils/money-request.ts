@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getStoredAdminLoginSessionId } from '../api';
 import { storagePrefix } from '../config/portal-scope';
 import { getActionError, RESULT_UNKNOWN } from './answer-limit';
 import { createRequestId } from './request-id';
@@ -46,6 +47,10 @@ export const ANOTHER_IS_OPEN =
 
 export const CANNOT_KEEP =
   'We did not send this. This browser cannot save the payment, so we could lose track of it. Allow this page to store data, or use another browser.';
+
+/** Our check of the case or of the sign-in failed, so nothing went out. */
+export const NOT_CHECKED =
+  'We did not send this. The case and its payments could not be checked first. Try again.';
 
 const PREFIX = `${storagePrefix}:money-request:`;
 const PRESS_PREFIX = `${storagePrefix}:money-press:`;
@@ -116,12 +121,29 @@ export const openMoneyRequest = (scope: string) => parse(read(nameOf(scope)));
 export const openMoneyRequestText = (scope: string): string =>
   JSON.stringify(openMoneyRequest(scope));
 
-/** Forgets the key after a clear answer, unless another tab has started a new request since. */
-export function closeMoneyRequest(scope: string, request: OpenMoneyRequest) {
-  if (openMoneyRequest(scope)?.key === request.key) write(nameOf(scope), null);
-}
+/** Every change of a kept request runs in here, so two tabs never change it at the same moment. */
+const locked = async <T>(change: () => T): Promise<T> =>
+  navigator.locks
+    ? await navigator.locks.request(LOCK, async () => change())
+    : change();
+
+/**
+ * Forgets the key after a clear answer. Not when another tab has started a new request since, or has sent this one
+ * again: then its answer is missing. Says whether the key is gone.
+ */
+export const closeMoneyRequest = (scope: string, request: OpenMoneyRequest) =>
+  locked(() => {
+    const latest = openMoneyRequest(scope);
+    return (
+      latest?.key === request.key &&
+      latest.tries === request.tries &&
+      write(nameOf(scope), null)
+    );
+  });
 
 export interface MoneyPress {
+  /** The sign-in that pressed. The payment goes out in its name or not at all. */
+  login: string | null;
   /**
    * False after a later press for the same rider or case, in this tab or in another one, and when another press has
    * sent something since this one began: its check of the case can be older than that.
@@ -149,6 +171,7 @@ export function startMoneyPress(names: string[]): MoneyPress {
   if (take(PRESS_PREFIX).includes(false))
     throw new UserFacingError(CANNOT_KEEP);
   return {
+    login: getStoredAdminLoginSessionId(),
     isLatest: () =>
       holds(PRESS_PREFIX) && holders(SENT_PREFIX).join() === sentBefore,
     markSent: () => void take(SENT_PREFIX),
@@ -166,6 +189,13 @@ const isSame = (
   Object.entries(instruction).every(
     ([field, value]) => request.instruction[field] === value,
   );
+
+const isConflict = (error: unknown) =>
+  axios.isAxiosError(error) && error.response?.status === 409;
+
+/** A conflict without a reason says nothing about this request, so its key stays. */
+export const isUnexplained = (error: unknown) =>
+  isConflict(error) && getActionError(error, RESULT_UNKNOWN) === RESULT_UNKNOWN;
 
 /** A refusal that our server gives before it saves anything. */
 const isClearRefusal = (error: unknown) =>
@@ -205,10 +235,14 @@ export async function sendMoneyRequest<T>(
     idOf?: (result: T) => string;
     isFinal?: (result: T) => boolean;
   },
-  send: (key: string) => Promise<T>,
+  send: (key: string, login: string | null) => Promise<T>,
 ): Promise<{ result: T; isRepeat: boolean }> {
   const name = nameOf(scope);
-  const save = () => {
+  // Two tabs can press at the same moment. The lock is free again before we wait for our server.
+  const { earlier, request } = await locked(() => {
+    // Somebody else can have signed in while we waited.
+    if (getStoredAdminLoginSessionId() !== press.login)
+      throw new UserFacingError(NOT_CHECKED);
     const earlier = openMoneyRequest(scope);
     if (!press.isLatest())
       throw new UserFacingError(earlier ? ANOTHER_IS_OPEN : ANSWERED_MEANWHILE);
@@ -239,46 +273,35 @@ export async function sendMoneyRequest<T>(
     }
     press.markSent();
     return { earlier, request };
-  };
-  // Two tabs can press at the same moment. The lock is free again before we wait for our server.
-  const { earlier, request } = navigator.locks
-    ? await navigator.locks.request(LOCK, async () => save())
-    : save();
+  });
   /** Another try can have changed the request since, so each answer changes only its own part. */
-  const update = (change: (latest: OpenMoneyRequest) => object) => {
-    const latest = openMoneyRequest(scope);
-    if (latest?.key === request.key)
+  const settle = (change: (latest: OpenMoneyRequest) => object | null) =>
+    locked(() => {
+      const latest = openMoneyRequest(scope);
+      if (latest?.key !== request.key) return;
+      const changed = change(latest);
       write(
         name,
-        JSON.stringify({ ...latest, triedAt: Date.now(), ...change(latest) }),
+        changed &&
+          JSON.stringify({ ...latest, triedAt: Date.now(), ...changed }),
       );
-  };
+    });
   try {
-    const result = await send(request.key);
-    if (isFinal(result)) closeMoneyRequest(scope, request);
-    else update(() => ({ answerId: idOf?.(result) }));
+    const result = await send(request.key, press.login);
+    await settle(() => (isFinal(result) ? null : { answerId: idOf?.(result) }));
     return { result, isRepeat: Boolean(earlier) };
   } catch (error) {
-    // A conflict without a reason says nothing about this request, so its key stays.
-    const isConflict =
-      axios.isAxiosError(error) &&
-      error.response?.status === 409 &&
-      getActionError(error, RESULT_UNKNOWN) !== RESULT_UNKNOWN;
-    if (isClearRefusal(error) && openMoneyRequest(scope)?.tries === 1)
-      closeMoneyRequest(scope, request);
-    else
-      update(({ refused }) =>
-        isConflict || isClearRefusal(error) ? { refused: refused + 1 } : {},
-      );
+    await settle(({ tries, refused }) => {
+      if (isClearRefusal(error) && tries === 1) return null;
+      return isClearRefusal(error) ||
+        (isConflict(error) && !isUnexplained(error))
+        ? { refused: refused + 1 }
+        : {};
+    });
     throw error;
   }
 }
 
 /** The text of a failed money action. A conflict without a reason is not a refusal: we do not know the result. */
 export const getMoneyActionError = (error: unknown, fallback: string) =>
-  getActionError(
-    error,
-    axios.isAxiosError(error) && error.response?.status === 409
-      ? RESULT_UNKNOWN
-      : fallback,
-  );
+  getActionError(error, isConflict(error) ? RESULT_UNKNOWN : fallback);

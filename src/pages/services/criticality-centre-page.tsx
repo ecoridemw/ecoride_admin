@@ -80,6 +80,7 @@ import {
   ANSWERED_MEANWHILE,
   closeMoneyRequest,
   getMoneyActionError,
+  isUnexplained,
   openMoneyRequest,
   sendMoneyRequest,
   startMoneyPress,
@@ -453,7 +454,7 @@ export default function CriticalityCentrePage() {
               idOf: ({ refundId }: RefundToWalletResult) => refundId,
               isFinal: () => false,
             },
-            (key) =>
+            (key, login) =>
               refundCriticalityCaseToWallet(
                 id,
                 undefined,
@@ -461,6 +462,7 @@ export default function CriticalityCentrePage() {
                 method,
                 undefined,
                 key,
+                login,
               ),
           ),
       );
@@ -495,7 +497,7 @@ export default function CriticalityCentrePage() {
               idOf: ({ refundId }: RefundToWalletResult) => refundId,
               isFinal: () => false,
             },
-            (key) =>
+            (key, login) =>
               refundCriticalityCaseToSource(
                 id,
                 undefined,
@@ -506,6 +508,7 @@ export default function CriticalityCentrePage() {
                 method,
                 undefined,
                 key,
+                login,
               ),
           ),
       );
@@ -550,12 +553,13 @@ export default function CriticalityCentrePage() {
               idOf: ({ id }: WalletWithdrawal) => id,
               isFinal: (result: WalletWithdrawal) => !isPayoutOpen(result),
             },
-            (key) =>
+            (key, login) =>
               withdrawCriticalityWallet(
                 item.id,
                 amount,
                 instruction.provider,
                 key,
+                login,
               ),
           );
         },
@@ -615,7 +619,7 @@ export default function CriticalityCentrePage() {
   useEffect(() => {
     if (!openWithdrawal || !money?.isOpenHere || !caseWithdrawals) return;
     if (hasFinalAnswer(openWithdrawal, caseWithdrawals))
-      closeMoneyRequest(withdrawalScope, openWithdrawal);
+      void closeMoneyRequest(withdrawalScope, openWithdrawal);
   }, [caseWithdrawals, money?.isOpenHere, openWithdrawal, withdrawalScope]);
   // What we sent from here can be final in the list before we see its key open.
   const sentWithdrawal = withdrawal.data?.result;
@@ -696,30 +700,35 @@ export default function CriticalityCentrePage() {
       ...refund,
       name: 'Refund to wallet',
       isMoney: true,
+      isOpen: !!openWalletRefund,
       text: 'The refund could not be submitted. Try again.',
     },
     {
       ...sourceRefund,
       name: 'Refund to source',
       isMoney: true,
+      isOpen: !!openSourceRefund,
       text: 'The refund could not be submitted. Try again.',
     },
     {
       ...withdrawal,
       name: 'Manual wallet withdrawal',
       isMoney: true,
+      isOpen: !!openWithdrawal,
       text: 'The withdrawal was not accepted. Try again.',
     },
     {
       ...claim,
       name: 'Claim',
       isMoney: false,
+      isOpen: false,
       text: 'The case could not be claimed. Try again.',
     },
     {
       ...resolve,
       name: 'Resolve',
       isMoney: false,
+      isOpen: false,
       text: 'The case could not be resolved. Try again.',
     },
   ]
@@ -733,11 +742,13 @@ export default function CriticalityCentrePage() {
           : action.error,
     }))
     .filter(
-      ({ isError, isMoney, error, variables }) =>
+      ({ isError, isMoney, isOpen, error, variables }) =>
         isError &&
         variables?.id === detail.data?.id &&
         // The notice of an open money request already says that we do not know the result.
-        !(isMoney && mayHaveWorked(error)),
+        !(isMoney && mayHaveWorked(error)) &&
+        // Once the list shows the result, a conflict without a reason leaves no doubt.
+        !(isMoney && !isOpen && isUnexplained(error)),
     );
 
   const notificationMethodAvailable =
