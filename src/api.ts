@@ -746,7 +746,12 @@ api.interceptors.response.use(
     const originalRequest = error.config as RetryableRequestConfig | undefined;
     if (originalRequest?.skipAuthRetry) return Promise.reject(error);
     if (originalRequest && isExpiredLoginRequest(originalRequest)) {
-      return Promise.reject(new axios.CanceledError());
+      // The next person sees nothing of the answer. Its status alone tells a payment whether it was refused.
+      return Promise.reject(
+        Object.assign(new axios.CanceledError(), {
+          status: error.response?.status,
+        }),
+      );
     }
 
     const storedToken = getStoredAdminToken();

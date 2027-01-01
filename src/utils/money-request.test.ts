@@ -1,7 +1,8 @@
-import { AxiosError, type AxiosResponse } from 'axios';
+import { AxiosError, CanceledError, type AxiosResponse } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 import * as api from '../api';
 import { storagePrefix } from '../config/portal-scope';
+import { mayHaveWorked } from './answer-limit';
 import {
   ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
@@ -136,6 +137,7 @@ describe('the key of a money action', () => {
           refuse = () => reject(answer(400));
         }),
     ).catch(() => undefined);
+    await vi.waitFor(() => expect(open('late')).toHaveLength(1));
     const { key } = open('late')[0];
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(await press('late', 1000, answer())).toBe(key);
@@ -409,4 +411,49 @@ describe('two presses whose checks run at the same time', () => {
     startMoneyPress(['case-5']);
     expect(await pay(first, 'other case')).toHaveBeenCalledOnce();
   });
+});
+
+it('sends nothing when another tab does not free the lock in time', async () => {
+  let free = () => undefined as void;
+  void navigator.locks.request(
+    `${storagePrefix}:money-request`,
+    () => new Promise<void>((resolve) => (free = resolve)),
+  );
+  const limit = new AbortController();
+  const timeout = vi
+    .spyOn(AbortSignal, 'timeout')
+    .mockReturnValue(limit.signal);
+  const send = vi.fn(async () => 'example');
+  const sending = sendMoneyRequest(
+    { press: startMoneyPress(['held']), scope: 'held', amount: 1000 },
+    send,
+  );
+  limit.abort(new DOMException('example', 'TimeoutError'));
+  setTimeout(() => free(), 50);
+  await expect(sending).rejects.toThrow(NOT_CHECKED);
+  timeout.mockRestore();
+  // The lock is free now, and the payment still does not go out.
+  await press('after held', 1000);
+  expect(send).not.toHaveBeenCalled();
+  expect(open('held')).toEqual([]);
+});
+
+it('does not know the result of a payment that was cancelled on its way', async () => {
+  const error = await sendMoneyRequest(
+    { press: startMoneyPress(['left']), scope: 'left', amount: 1000 },
+    async () => {
+      throw new CanceledError();
+    },
+  ).catch((reason: unknown) => reason);
+  expect(mayHaveWorked(error)).toBe(true);
+  expect(open('left')).toHaveLength(1);
+});
+
+it('knows a clear refusal that came after the sign-in had ended', async () => {
+  const ended = Object.assign(new CanceledError(), { status: 403 });
+  await press('ended', 1000, ended);
+  expect(open('ended')).toEqual([]);
+  await press('ended twice', 1000, answer());
+  await press('ended twice', 1000, ended);
+  expect(open('ended twice')).toMatchObject([{ tries: 2, refused: 1 }]);
 });

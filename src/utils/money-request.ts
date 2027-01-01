@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import { getStoredAdminLoginSessionId } from '../api';
 import { storagePrefix } from '../config/portal-scope';
 import { getActionError, RESULT_UNKNOWN } from './answer-limit';
@@ -121,11 +121,29 @@ export const openMoneyRequest = (scope: string) => parse(read(nameOf(scope)));
 export const openMoneyRequestText = (scope: string): string =>
   JSON.stringify(openMoneyRequest(scope));
 
-/** Every change of a kept request runs in here, so two tabs never change it at the same moment. */
-const locked = async <T>(change: () => T): Promise<T> =>
-  navigator.locks
-    ? await navigator.locks.request(LOCK, async () => change())
-    : change();
+/** Another tab holds the lock only to save. When it takes longer, the browser has paused that tab. */
+const LOCK_WAIT_MS = 5_000;
+
+/**
+ * Every change of a kept request runs in here, so two tabs never change it at the same moment. With a `limit` the
+ * wait ends in time, and then `change` never runs.
+ */
+const locked = async <T>(change: () => T, limit?: AbortSignal): Promise<T> => {
+  if (!navigator.locks) return change();
+  let hasStarted = false;
+  try {
+    return await navigator.locks.request(
+      LOCK,
+      limit ? { signal: limit } : {},
+      async () => {
+        hasStarted = true;
+        return change();
+      },
+    );
+  } catch (error) {
+    throw limit && !hasStarted ? new UserFacingError(NOT_CHECKED) : error;
+  }
+};
 
 /**
  * Forgets the key after a clear answer. Not when another tab has started a new request since, or has sent this one
@@ -197,10 +215,12 @@ const isConflict = (error: unknown) =>
 export const isUnexplained = (error: unknown) =>
   isConflict(error) && getActionError(error, RESULT_UNKNOWN) === RESULT_UNKNOWN;
 
-/** A refusal that our server gives before it saves anything. */
+/** A refusal that our server gives before it saves anything. After the sign-in has ended we know only its status. */
 const isClearRefusal = (error: unknown) =>
   axios.isAxiosError(error) &&
-  [400, 401, 403, 404, 422].includes(error.response?.status ?? 0);
+  [400, 401, 403, 404, 422].includes(
+    error.response?.status ?? error.status ?? 0,
+  );
 
 /**
  * Sends a money action with the key of the earlier try, if that try has no clear answer yet. The scope names the
@@ -273,7 +293,7 @@ export async function sendMoneyRequest<T>(
     }
     press.markSent();
     return { earlier, request };
-  });
+  }, AbortSignal.timeout(LOCK_WAIT_MS));
   /** Another try can have changed the request since, so each answer changes only its own part. */
   const settle = (change: (latest: OpenMoneyRequest) => object | null) =>
     locked(() => {
@@ -298,7 +318,10 @@ export async function sendMoneyRequest<T>(
         ? { refused: refused + 1 }
         : {};
     });
-    throw error;
+    // A payment that was cancelled can have left already. Without a clear refusal we do not know its result.
+    throw axios.isCancel(error) && !isClearRefusal(error)
+      ? new AxiosError(error.message)
+      : error;
   }
 }
 
