@@ -1581,13 +1581,12 @@ if (scenario === 'config-peer') {
       window.remountConfigPage = () => setMounted(true);
       return mounted ? configPage : null;
     }
-    page = React.createElement(AuthProvider, null, React.createElement(ConfigPageHost));
+    page = React.createElement(AuthProvider, null, React.createElement(AdminDialogProvider, null, React.createElement(ConfigPageHost)));
   } else {
     const auth = { user: adminUser, isAuthenticated: true };
-    page = React.createElement(AuthContext.Provider, { value: auth }, page);
+    page = React.createElement(AuthContext.Provider, { value: auth }, React.createElement(AdminDialogProvider, null, page));
   }
-  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client },
-    React.createElement(AdminDialogProvider, null, page)));
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, page));
 } else {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, allowSms: scenario !== 'bulk-driver-update', onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
 }

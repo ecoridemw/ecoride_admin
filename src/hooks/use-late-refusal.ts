@@ -6,7 +6,7 @@ import { useAdminDialog } from '../context/admin-dialog-context';
  * the button is gone, so this reports the refusal in a message with the driver's name.
  */
 export function useLateRefusal(driverName: string) {
-  const { alert } = useAdminDialog();
+  const { notify } = useAdminDialog();
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
@@ -14,7 +14,9 @@ export function useLateRefusal(driverName: string) {
       isOpen.current = false;
     };
   }, []);
-  return (what: string, reason: string) => {
-    if (!isOpen.current) void alert(`${what} ${driverName}: ${reason}`);
-  };
+  /** The function it returns takes the message away again. */
+  return (what: string, reason: string): (() => void) =>
+    isOpen.current
+      ? () => undefined
+      : notify(`${what} ${driverName}: ${reason}`);
 }

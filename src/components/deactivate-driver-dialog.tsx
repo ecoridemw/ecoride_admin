@@ -8,6 +8,7 @@ import { InlineNotice } from './inline-notice';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useLateRefusal } from '../hooks/use-late-refusal';
 import { withAnswerLimit } from '../utils/answer-limit';
+import { bindToLogin } from '../utils/same-login';
 
 const DEACTIVATE_FAILED = 'The account could not be deactivated. Try again.';
 
@@ -45,6 +46,7 @@ export function DeactivateDriverDialog({
   const attempts = useRef(0);
   const mutation = useMutation({
     mutationFn: async () => {
+      const checkLogin = bindToLogin();
       const attempt = ++attempts.current;
       setLateReason(null);
       // A ride can have started since the panel opened. The panel then shows the reason that blocks us.
@@ -55,6 +57,7 @@ export function DeactivateDriverDialog({
         },
       );
       if (ride) return false;
+      checkLogin();
       await withAnswerLimit(
         deactivateDriver(driverId, reason.trim()),
         (refusal) => {

@@ -69,10 +69,12 @@ import {
 import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
 import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import type { MessageDraftState } from '../../utils/message-draft';
+import { getActionError, RESULT_UNKNOWN } from '../../utils/answer-limit';
 import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
 import { listStatus, phoneState } from './driver-detail/driver-detail-model';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { useLateRefusal } from '../../hooks/use-late-refusal';
 import type {
   DeviceIdentity,
   DriverFinancialPositionCandidate,
@@ -337,6 +339,7 @@ export default function DriversPage() {
     null,
   );
   const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
+  const reportRefusal = useLateRefusal(smsTarget?.fullName ?? '');
   const [activityDriver, setActivityDriver] = useState<DriverSummary | null>(
     null,
   );
@@ -529,7 +532,15 @@ export default function DriversPage() {
 
   const activateMutation = useMutation({
     mutationFn: activateDriver,
-    onSuccess: () => {
+    onMutate: () => {
+      setToastMsg(null);
+      setStatusActionError(null);
+    },
+    onError: (error) =>
+      setStatusActionError(
+        getActionError(error, 'Could not activate this driver. Try again.'),
+      ),
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.drivers.all,
       });
@@ -1613,6 +1624,7 @@ export default function DriversPage() {
           currentAppVersion={smsTarget.appVersion}
           defaultTargetVersion={currentDriverAppVersion ?? undefined}
           onClose={() => setSmsTarget(null)}
+          onRefused={(reason) => reportRefusal('Update SMS to', reason)}
           onSuccess={(msg) => setToastMsg(msg)}
         />
       ) : null}
@@ -1638,7 +1650,11 @@ export default function DriversPage() {
       {statusActionError && (
         <ActionSnackbar
           tone="error"
-          title="Driver action failed"
+          title={
+            statusActionError === RESULT_UNKNOWN
+              ? 'Driver action not confirmed'
+              : 'Driver action failed'
+          }
           description={statusActionError}
           onDismiss={() => setStatusActionError(null)}
         />

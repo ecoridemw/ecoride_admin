@@ -24,6 +24,7 @@ import {
   DataCard,
   DataCardHeader,
   DataState,
+  InlineNotice,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
@@ -46,6 +47,7 @@ import type {
   CreateFleetRequest,
   UpdateFleetRequest,
 } from '../../types';
+import { getActionError } from '../../utils/answer-limit';
 import { formatDate, formatMK } from '../../utils/formatters';
 import {
   fleetDriverInitials,
@@ -107,6 +109,10 @@ export default function FleetsPage() {
       });
       closeModal();
     },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: ['fleets'],
+      }),
   });
 
   // Update mutation
@@ -119,19 +125,27 @@ export default function FleetsPage() {
       });
       closeModal();
     },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: ['fleets'],
+      }),
   });
 
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteFleet(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
+    onSettled: () =>
+      void queryClient.invalidateQueries({
         queryKey: ['fleets'],
-      });
-    },
+      }),
+    onError: (error) =>
+      void dialog.alert(
+        getActionError(error, 'The fleet could not be deleted. Try again.'),
+      ),
   });
 
   const openCreateModal = () => {
+    createMutation.reset();
     setFormData({
       fleetName: '',
       ownerName: '',
@@ -144,6 +158,7 @@ export default function FleetsPage() {
   };
 
   const openEditModal = (fleet: Fleet) => {
+    updateMutation.reset();
     setFormData({
       fleetName: fleet.fleetName,
       ownerName: fleet.ownerName || '',
@@ -171,6 +186,9 @@ export default function FleetsPage() {
       address: '',
     });
   };
+
+  const saveError =
+    modalMode === 'create' ? createMutation.error : updateMutation.error;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -564,6 +582,7 @@ export default function FleetsPage() {
       {(modalMode === 'create' || modalMode === 'edit') && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={createMutation.isPending || updateMutation.isPending}
           onClose={closeModal}
           size="sm"
         >
@@ -669,9 +688,21 @@ export default function FleetsPage() {
                 />
               </div>
 
+              {saveError ? (
+                <InlineNotice tone="error">
+                  {getActionError(
+                    saveError,
+                    'The fleet could not be saved. Try again.',
+                  )}
+                </InlineNotice>
+              ) : null}
+
               <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
                 <button
                   type="button"
+                  disabled={
+                    createMutation.isPending || updateMutation.isPending
+                  }
                   onClick={closeModal}
                   className="w-full btn-secondary inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >

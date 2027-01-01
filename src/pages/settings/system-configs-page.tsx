@@ -98,6 +98,7 @@ import {
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
+import { getActionError } from '../../utils/answer-limit';
 import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
@@ -2055,7 +2056,7 @@ function SettingsConfirmationForAdmin({
   const toggleProviderMutation = useMutation({
     mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) =>
       setPaymentProviderActive(code, isActive),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.configs.paymentProviders,
       });
@@ -4287,6 +4288,17 @@ function SettingsConfirmationForAdmin({
               Enable or disable supported mobile money operators used for rider
               payments and collections.
             </p>
+            {toggleProviderMutation.isError ? (
+              <InlineNotice
+                tone="error"
+                className="mt-2"
+              >
+                {getActionError(
+                  toggleProviderMutation.error,
+                  'The provider could not be changed. Try again.',
+                )}
+              </InlineNotice>
+            ) : null}
           </BorderedPageSection>
 
           <ResponsiveDataSurface
@@ -4321,6 +4333,7 @@ function SettingsConfirmationForAdmin({
                         <InputControl
                           type="checkbox"
                           checked={provider.isActive}
+                          disabled={toggleProviderMutation.isPending}
                           onChange={(event) =>
                             toggleProviderMutation.mutate({
                               code: provider.code,
@@ -4424,6 +4437,7 @@ function SettingsConfirmationForAdmin({
                               <InputControl
                                 type="checkbox"
                                 checked={provider.isActive}
+                                disabled={toggleProviderMutation.isPending}
                                 onChange={(event) =>
                                   toggleProviderMutation.mutate({
                                     code: provider.code,

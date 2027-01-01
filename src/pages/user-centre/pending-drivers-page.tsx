@@ -84,6 +84,7 @@ import type {
 } from '../../types';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../../utils/admin-access';
+import { getActionError } from '../../utils/answer-limit';
 import {
   formatDate as formatAdminDate,
   formatMK,
@@ -913,7 +914,17 @@ export default function PendingDriversPage() {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.shell.all,
       });
-      setSelectedVehicleRequest(null);
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
+      void dialog.alert(
+        getActionError(
+          error,
+          'The vehicle request could not be approved. Try again.',
+        ),
+      );
     },
   });
 
@@ -934,6 +945,10 @@ export default function PendingDriversPage() {
       setVehicleRejectionReason('');
       setSelectedVehicleRequest(null);
     },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      }),
   });
 
   const batchReviewVehicleMutation = useMutation({
@@ -986,6 +1001,7 @@ export default function PendingDriversPage() {
   };
 
   const openVehicleRejectModal = (request: DriverVehicleRequest) => {
+    rejectVehicleMutation.reset();
     setSelectedVehicleRequest(request);
     setShowVehicleRejectModal(true);
   };
@@ -4087,6 +4103,7 @@ export default function PendingDriversPage() {
       {showBatchRejectModal && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={batchRejectMutation.isPending}
           onClose={() => {
             setShowBatchRejectModal(false);
             setBatchRejectReason('');
@@ -4141,6 +4158,7 @@ export default function PendingDriversPage() {
             )}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
+                disabled={batchRejectMutation.isPending}
                 onClick={() => {
                   setShowBatchRejectModal(false);
                   setBatchRejectReason('');
@@ -4170,6 +4188,7 @@ export default function PendingDriversPage() {
       {showBatchDocRejectModal && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-2'}
+          closeDisabled={batchRejectDocumentsMutation.isPending}
           onClose={() => {
             setShowBatchDocRejectModal(false);
             setBatchDocRejectReason('');
@@ -4204,6 +4223,7 @@ export default function PendingDriversPage() {
             )}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
+                disabled={batchRejectDocumentsMutation.isPending}
                 onClick={() => {
                   setShowBatchDocRejectModal(false);
                   setBatchDocRejectReason('');
@@ -4233,6 +4253,7 @@ export default function PendingDriversPage() {
       {showBatchCorporateRejectModal && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-3'}
+          closeDisabled={batchRejectCorporateMutation.isPending}
           onClose={() => {
             setShowBatchCorporateRejectModal(false);
             setBatchCorporateRejectReason('');
@@ -4268,6 +4289,7 @@ export default function PendingDriversPage() {
             )}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
+                disabled={batchRejectCorporateMutation.isPending}
                 onClick={() => {
                   setShowBatchCorporateRejectModal(false);
                   setBatchCorporateRejectReason('');
@@ -4297,6 +4319,7 @@ export default function PendingDriversPage() {
       {showBatchVehicleRejectModal && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-4'}
+          closeDisabled={batchReviewVehicleMutation.isPending}
           onClose={() => {
             setShowBatchVehicleRejectModal(false);
             setBatchVehicleRejectionReason('');
@@ -4330,6 +4353,7 @@ export default function PendingDriversPage() {
             )}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
+                disabled={batchReviewVehicleMutation.isPending}
                 onClick={() => {
                   setShowBatchVehicleRejectModal(false);
                   setBatchVehicleRejectionReason('');
@@ -4359,6 +4383,7 @@ export default function PendingDriversPage() {
       {showVehicleRejectModal && selectedVehicleRequest && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-5'}
+          closeDisabled={rejectVehicleMutation.isPending}
           onClose={() => {
             setShowVehicleRejectModal(false);
             setVehicleRejectionReason('');
@@ -4383,8 +4408,20 @@ export default function PendingDriversPage() {
               className="input mb-3 h-24 w-full resize-none"
               placeholder="Rejection reason…"
             />
+            {rejectVehicleMutation.isError ? (
+              <InlineNotice
+                tone="error"
+                className="mb-3"
+              >
+                {getActionError(
+                  rejectVehicleMutation.error,
+                  'The vehicle request could not be rejected. Try again.',
+                )}
+              </InlineNotice>
+            ) : null}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
+                disabled={rejectVehicleMutation.isPending}
                 onClick={() => {
                   setShowVehicleRejectModal(false);
                   setVehicleRejectionReason('');

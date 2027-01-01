@@ -14,12 +14,14 @@ import type {
 } from '../live-chat/contract';
 import {
   applyMessageToConversations,
+  canRepeat,
   insertMessage,
   setConversationUnread,
   shouldMarkRead,
   upsertConversation,
 } from '../live-chat/thread';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import { UserFacingError } from '../utils/user-facing-error';
 
 type MessageData = InfiniteData<ListMessagesResponse, string | undefined>;
 
@@ -95,14 +97,16 @@ function useRecordMessage() {
  * reload, in case no realtime event follows.
  */
 export function useSendLiveChatMessage(conversationId: string) {
-  const { client } = useLiveChat();
+  const { client, adminId, isSignedIn } = useLiveChat();
   const queryClient = useQueryClient();
   const recordMessage = useRecordMessage();
 
   return useMutation({
+    onMutate: () => adminId,
     mutationFn: (request: Required<PostMessageRequest>) =>
       client.postMessage(conversationId, request),
-    onSuccess: ({ message }) => {
+    onSuccess: ({ message }, _, sender) => {
+      if (sender === null || !isSignedIn(sender)) return;
       recordMessage(message);
       void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.liveChat.messages(conversationId),
@@ -137,15 +141,23 @@ export function useMarkLiveChatRead(
   unreadCount: number,
   newestMessageId: string | null,
 ) {
-  const { client } = useLiveChat();
+  const { client, adminId, isSignedIn } = useLiveChat();
   const queryClient = useQueryClient();
   const visible = useDocumentVisible();
   const lastMarked = useRef<string | null>(null);
 
   const { mutate, isPending } = useMutation({
-    mutationFn: (messageId: string) =>
-      client.markRead(conversationId, messageId),
-    onSuccess: (result) => {
+    mutationFn: async (mark: { messageId: string; adminId: string }) => {
+      // A repeat can come after we signed out. It must not go out in the name of the next admin on this tab.
+      if (!isSignedIn(mark.adminId))
+        throw new UserFacingError(
+          'Your session expired. Please sign in again.',
+          401,
+        );
+      return client.markRead(conversationId, mark.messageId);
+    },
+    onSuccess: (result, mark) => {
+      if (!isSignedIn(mark.adminId)) return;
       queryClient.setQueryData<ListConversationsResponse>(
         adminQueryKeys.liveChat.conversations,
         (data) =>
@@ -159,12 +171,13 @@ export function useMarkLiveChatRead(
         queryKey: adminQueryKeys.liveChat.conversations,
       });
     },
-    // A failed mark leaves the conversation unread, which the list already
-    // shows. It is not retried in a loop: the next new message tries again.
+    // Marking twice changes nothing, so a mark without an answer repeats by itself, up to 30 seconds apart.
+    // After ten tries the conversation stays unread in the list until the next new message.
+    retry: (failures, error) => failures < 10 && canRepeat(error),
   });
 
   useEffect(() => {
-    if (!visible || isPending) return;
+    if (!visible || isPending || adminId === null) return;
     if (
       !shouldMarkRead({
         unreadCount,
@@ -175,8 +188,9 @@ export function useMarkLiveChatRead(
       return;
     }
     lastMarked.current = newestMessageId;
-    if (newestMessageId !== null) mutate(newestMessageId);
-  }, [visible, isPending, unreadCount, newestMessageId, mutate]);
+    if (newestMessageId !== null)
+      mutate({ messageId: newestMessageId, adminId });
+  }, [adminId, visible, isPending, unreadCount, newestMessageId, mutate]);
 }
 
 /**

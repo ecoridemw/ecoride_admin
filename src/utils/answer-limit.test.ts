@@ -1,6 +1,12 @@
 import { AxiosError, CanceledError, type AxiosResponse } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OUTCOME_UNKNOWN, withAnswerLimit } from './answer-limit';
+import {
+  getActionError,
+  mayHaveWorked,
+  OUTCOME_UNKNOWN,
+  RESULT_UNKNOWN,
+  withAnswerLimit,
+} from './answer-limit';
 import { getUserFacingError } from './user-facing-error';
 
 const answered = (status: number, data: unknown = {}) =>
@@ -46,6 +52,30 @@ describe('withAnswerLimit', () => {
       await expect(textOf(Promise.reject(answered(status)))).resolves.toBe(
         OUTCOME_UNKNOWN,
       );
+  });
+
+  it('does not call an action failed when our server may have done it', () => {
+    const text = (error: unknown) => getActionError(error, 'It was refused.');
+    expect(text(answered(400, { error: 'The driver has a ride.' }))).toBe(
+      'The driver has a ride.',
+    );
+    expect(text(answered(403))).toBe('It was refused.');
+    for (const error of [
+      answered(500, { error: 'An unexpected error occurred' }),
+      answered(504),
+      new AxiosError('Network Error', 'ERR_NETWORK'),
+    ]) {
+      expect(text(error)).toBe(RESULT_UNKNOWN);
+    }
+  });
+
+  it('still counts as a missing answer for the code that waits for it', async () => {
+    const error = await withAnswerLimit(
+      Promise.reject(answered(504)),
+      () => undefined,
+    ).catch((reason: unknown) => reason);
+    expect(mayHaveWorked(error)).toBe(true);
+    expect(mayHaveWorked(answered(400))).toBe(false);
   });
 
   it('stops waiting after the limit, and tells us when the answer comes later', async () => {

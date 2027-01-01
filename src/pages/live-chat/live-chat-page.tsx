@@ -20,7 +20,7 @@ import {
 import { NewConversationPanel } from '../../components/live-chat/new-conversation-panel';
 import { ThreadPane } from '../../components/live-chat/thread-pane';
 import { EcorideArrowLeftIcon } from '@/icons-barrel';
-import { getLiveChatDirectory, getUserFacingError } from '../../api';
+import { getLiveChatDirectory } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { useLiveChat } from '../../context/live-chat-context';
 import { useLiveChatConversations } from '../../hooks/use-live-chat-conversations';
@@ -50,6 +50,15 @@ export default function LiveChatPage() {
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState<ActionSnackbarMessage | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
+  const showSendNotice = (sent: ActionSnackbarMessage) => {
+    setNotice(sent);
+    let own: ActionSnackbarMessage | null = sent;
+    return (next: ActionSnackbarMessage | null) => {
+      const before = own;
+      own = next;
+      setNotice((shown) => (shown === before || !shown ? next : shown));
+    };
+  };
 
   // Browser notifications: off until the admin clicks the control below.
   const push = useBrowserPush({
@@ -58,7 +67,8 @@ export default function LiveChatPage() {
     onNotice: setNotice,
   });
   // Blocked and unsupported browsers get an inline notice instead of the button.
-  const showPushControl = isEnabled && (push.state === 'on' || push.state === 'off');
+  const showPushControl =
+    isEnabled && (push.state === 'on' || push.state === 'off');
 
   const conversations = useLiveChatConversations();
   const directory = useQuery({
@@ -167,8 +177,8 @@ export default function LiveChatPage() {
           icon
           title="Notifications are not available in this browser"
         >
-          Use desktop Chrome, Edge or Firefox to get Live Chat notifications.
-          On iPhone and iPad they need the portal added to the Home Screen.
+          Use desktop Chrome, Edge or Firefox to get Live Chat notifications. On
+          iPhone and iPad they need the portal added to the Home Screen.
         </InlineNotice>
       ) : null}
 
@@ -255,16 +265,7 @@ export default function LiveChatPage() {
                   senderName={(adminId) =>
                     names.get(adminId) ?? UNKNOWN_ADMIN_NAME
                   }
-                  onSendError={(error) =>
-                    setNotice({
-                      tone: 'error',
-                      title: 'Message not sent',
-                      description: getUserFacingError(
-                        error,
-                        'Your message was kept. Try sending it again.',
-                      ),
-                    })
-                  }
+                  onSendError={showSendNotice}
                 />
               ) : (
                 <div className="flex flex-1 items-center justify-center px-gutter py-12">
@@ -303,6 +304,7 @@ export default function LiveChatPage() {
 
       {notice ? (
         <ActionSnackbar
+          key={`${notice.title} ${notice.description}`}
           {...notice}
           onDismiss={dismissNotice}
         />

@@ -36,6 +36,7 @@ import {
   VEHICLE_TYPE_OPTIONS,
 } from '../../../utils/selector-options';
 import { VEHICLE_COLORS } from '../../../utils/vehicle-colors';
+import { bindToLogin } from '../../../utils/same-login';
 
 const ADD_VEHICLE_DRAFT_VERSION = 1;
 
@@ -520,12 +521,14 @@ export function AddVehiclePanel({
 
   const mutation = useMutation({
     mutationFn: async (data: VehicleRequest) => {
+      const checkLogin = bindToLogin();
       const vehicle = await addVehicle(driverId, data);
       const uploadFailures: string[] = [];
 
       if (includeComplianceDocs) {
         if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
           try {
+            checkLogin();
             await uploadVehicleComplianceDocument(vehicle.id, {
               documentType: 'cof',
               file: cofFile,
@@ -545,6 +548,7 @@ export function AddVehiclePanel({
           insuranceData.insuranceExpiryDate
         ) {
           try {
+            checkLogin();
             await uploadVehicleComplianceDocument(vehicle.id, {
               documentType: 'insurance',
               file: insuranceFile,

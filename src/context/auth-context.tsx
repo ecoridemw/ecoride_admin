@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect, ReactNode } from 'react';
+import { useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   clearAdminSessionStorage,
@@ -17,6 +17,7 @@ import {
   verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
 } from '../api';
 import type { AuthResponse, LoginResult, User } from '../types';
+import { forgetUnsentMessages } from '../live-chat/unsent-messages';
 import { isAdminPortalUser } from '../utils/admin-access';
 import { isPortalCompatibleUser } from '../config/portal-scope';
 
@@ -25,6 +26,8 @@ import { AuthContext } from './auth-context-state';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  /** The person whose answers our query cache holds. */
+  const cachedFor = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,6 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdminPortalUser(storedUser) &&
         isPortalCompatibleUser(storedUser)
       ) {
+        // Another tab can sign a different person in. The answers we kept are not for that person.
+        if (cachedFor.current && cachedFor.current !== storedUser?.id)
+          queryClient.clear();
         setToken(storedToken);
         setUser(storedUser);
         return;
@@ -111,6 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('admin-auth-expired', handleSessionExpired);
     };
   }, []);
+
+  useEffect(() => {
+    if (user) cachedFor.current = user.id;
+  }, [user]);
 
   const applyAuthenticatedSession = async (response: AuthResponse) => {
     if (
@@ -210,13 +220,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void persistAdminUser(updatedUser).catch(() => undefined);
   };
 
+  const isAuthenticated =
+    !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user);
+  // Live Chat is not on the page when a session has expired during a reload, so its texts end here.
+  useEffect(() => {
+    if (isLoading || isAuthenticated) return;
+    try {
+      forgetUnsentMessages(window.sessionStorage);
+    } catch {
+      // Without storage there is nothing to forget.
+    }
+  }, [isLoading, isAuthenticated]);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         token,
-        isAuthenticated:
-          !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
+        isAuthenticated,
         isLoading,
         login,
         verifyLoginOtp,

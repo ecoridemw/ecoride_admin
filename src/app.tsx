@@ -246,7 +246,7 @@ function MessagesRedirect() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -265,8 +265,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Another tab can change who is signed in. Nothing that was open may stay for the next person.
   return (
-    <SignalRProvider>
+    <SignalRProvider key={user?.id}>
       <LiveChatProvider>{children}</LiveChatProvider>
     </SignalRProvider>
   );
