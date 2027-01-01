@@ -21,13 +21,13 @@ vi.stubGlobal('localStorage', {
   removeItem: (name: string) => void stored.delete(name),
 });
 
-const answer = (status?: number) =>
+const answer = (status?: number, data?: object) =>
   new AxiosError(
     'example',
     undefined,
     undefined,
     undefined,
-    status ? ({ status } as AxiosResponse) : undefined,
+    status ? ({ status, data } as AxiosResponse) : undefined,
   );
 /** The open request of a scope as a list, so that none is an empty one. */
 const open = (scope: string) => {
@@ -144,15 +144,18 @@ describe('the key of a money action', () => {
 
   it('is refused when the late answers of all tries are refusals', async () => {
     const refuse: (() => void)[] = [];
-    const tries = [1, 2].map(() =>
+    const send = () =>
       sendMoneyRequest(
         { press: startMoneyPress(['example']), scope: 'both', amount: 1000 },
         () =>
           new Promise((_, reject) => {
             refuse.push(() => reject(answer(400)));
           }),
-      ).catch(() => undefined),
-    );
+      ).catch(() => undefined);
+    const tries = [send()];
+    await vi.waitFor(() => expect(refuse).toHaveLength(1));
+    tries.push(send());
+    await vi.waitFor(() => expect(refuse).toHaveLength(2));
     refuse[1]();
     await tries[1];
     expect(isRefused(open('both')[0])).toBe(false);
@@ -226,7 +229,7 @@ describe('the key of a money action', () => {
         amount: null,
         before: 'refund-1',
       },
-      () => Promise.reject(answer(409)),
+      () => Promise.reject(answer(409, { error: 'Example conflict.' })),
     ).catch(() => undefined);
     expect(isRefused(open(scope)[0])).toBe(true);
     expect(open(scope)[0].before).toBe('refund-1');
@@ -234,8 +237,13 @@ describe('the key of a money action', () => {
     expect(isRefused(open(scope)[0])).toBe(true);
     // Without an answer this try can still be at work, whatever a later one says.
     await press(scope, null, answer());
-    await press(scope, null, answer(409));
+    await press(scope, null, answer(409, { error: 'Example conflict.' }));
     expect(isRefused(open(scope)[0])).toBe(false);
+  });
+
+  it('does not count a conflict without a reason as a refusal', async () => {
+    await press('bare conflict', 1000, answer(409));
+    expect(isRefused(open('bare conflict')[0])).toBe(false);
   });
 
   it('sends nothing when this browser does not keep the key', async () => {
@@ -290,16 +298,16 @@ describe('the key of a money action', () => {
 
   it('says whether an earlier try was open', async () => {
     const send = () => Promise.resolve('example');
-    const request = {
+    const request = () => ({
       press: startMoneyPress(['repeat']),
       scope: 'repeat',
       amount: 1000,
-    };
-    expect(await sendMoneyRequest(request, send)).toMatchObject({
+    });
+    expect(await sendMoneyRequest(request(), send)).toMatchObject({
       isRepeat: false,
     });
     await press('repeat', 1000, answer());
-    expect(await sendMoneyRequest(request, send)).toEqual({
+    expect(await sendMoneyRequest(request(), send)).toEqual({
       result: 'example',
       isRepeat: true,
     });
@@ -336,7 +344,7 @@ describe('two presses whose checks run at the same time', () => {
     expect(await pay(second, 'checks')).toHaveBeenCalledOnce();
     expect(open('checks')).toEqual([]);
     expect(await pay(first, 'checks')).toBe(ANSWERED_MEANWHILE);
-    expect([first.isLatest(), second.isLatest()]).toEqual([false, true]);
+    expect([first.isLastSent(), second.isLastSent()]).toEqual([false, true]);
   });
 
   it('says that another one is open while it is', async () => {
@@ -344,6 +352,20 @@ describe('two presses whose checks run at the same time', () => {
     await press('checks open', 1000, answer(502));
     startMoneyPress(['case-3']);
     expect(await pay(first, 'checks open')).toBe(ANOTHER_IS_OPEN);
+  });
+
+  it('sends nothing after a check that began before another press sent something', async () => {
+    const first = startMoneyPress(['rider-6', 'case-6']);
+    const second = startMoneyPress(['rider-6', 'case-7']);
+    first.markSent();
+    expect(await pay(second, 'old check')).toBe(ANSWERED_MEANWHILE);
+  });
+
+  it('keeps the last one that sent something when a later press sends nothing', async () => {
+    const first = startMoneyPress(['case-8']);
+    expect(await pay(first, 'repeat unchecked')).toHaveBeenCalledOnce();
+    startMoneyPress(['case-8']);
+    expect(first.isLastSent()).toBe(true);
   });
 
   it('leaves another case alone', async () => {

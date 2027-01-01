@@ -385,8 +385,8 @@ export function CaseReviewControls({
               ),
           ),
           (error) => {
-            // A later press has its own answer.
-            if (error && press.isLatest()) {
+            // A later press that sent something has its own answer.
+            if (error && press.isLastSent()) {
               if (thisAction === actions.current) setLateRefusal(error);
               setFeedback({
                 tone: 'error',

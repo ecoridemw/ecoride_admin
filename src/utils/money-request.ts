@@ -49,6 +49,9 @@ export const CANNOT_KEEP =
 
 const PREFIX = `${storagePrefix}:money-request:`;
 const PRESS_PREFIX = `${storagePrefix}:money-press:`;
+const SENT_PREFIX = `${storagePrefix}:money-sent:`;
+/** One lock for all payments, because a withdrawal belongs to a case and to a rider. We hold it only to save. */
+const LOCK = `${storagePrefix}:money-request`;
 const listeners = new Set<() => void>();
 
 const nameOf = (scope: string) => `${PREFIX}${encodeURIComponent(scope)}`;
@@ -119,8 +122,15 @@ export function closeMoneyRequest(scope: string, request: OpenMoneyRequest) {
 }
 
 export interface MoneyPress {
-  /** False after a later press for the same rider or case, in this tab or in another one. */
+  /**
+   * False after a later press for the same rider or case, in this tab or in another one, and when another press has
+   * sent something since this one began: its check of the case can be older than that.
+   */
   isLatest: () => boolean;
+  /** Notes that this press really sends something. */
+  markSent: () => void;
+  /** False once a later press has really sent something. */
+  isLastSent: () => boolean;
 }
 
 /**
@@ -129,12 +139,21 @@ export interface MoneyPress {
  */
 export function startMoneyPress(names: string[]): MoneyPress {
   const id = createRequestId();
-  const places = names.map(
-    (name) => `${PRESS_PREFIX}${encodeURIComponent(name)}`,
-  );
-  if (places.map((place) => write(place, id)).includes(false))
+  const take = (prefix: string) =>
+    names.map((name) => write(`${prefix}${encodeURIComponent(name)}`, id));
+  const holders = (prefix: string) =>
+    names.map((name) => read(`${prefix}${encodeURIComponent(name)}`));
+  const holds = (prefix: string) =>
+    holders(prefix).every((holder) => holder === id);
+  const sentBefore = holders(SENT_PREFIX).join();
+  if (take(PRESS_PREFIX).includes(false))
     throw new UserFacingError(CANNOT_KEEP);
-  return { isLatest: () => places.every((place) => read(place) === id) };
+  return {
+    isLatest: () =>
+      holds(PRESS_PREFIX) && holders(SENT_PREFIX).join() === sentBefore,
+    markSent: () => void take(SENT_PREFIX),
+    isLastSent: () => holds(SENT_PREFIX),
+  };
 }
 
 const isSame = (
@@ -189,34 +208,42 @@ export async function sendMoneyRequest<T>(
   send: (key: string) => Promise<T>,
 ): Promise<{ result: T; isRepeat: boolean }> {
   const name = nameOf(scope);
-  const earlier = openMoneyRequest(scope);
-  if (!press.isLatest())
-    throw new UserFacingError(earlier ? ANOTHER_IS_OPEN : ANSWERED_MEANWHILE);
-  if (expectedKey && earlier?.key !== expectedKey)
-    throw new UserFacingError(ANSWERED_MEANWHILE);
-  if (
-    earlier
-      ? !isSame(earlier, amount, instruction)
-      : blockedBy.some((other) => openMoneyRequest(other))
-  )
-    throw new UserFacingError(ANOTHER_IS_OPEN);
-  const now = Date.now();
-  const request: OpenMoneyRequest = {
-    ...(earlier ?? {
-      key: createRequestId(),
-      amount,
-      instruction,
-      startedAt: now,
-      refused: 0,
-      before,
-    }),
-    tries: (earlier?.tries ?? 0) + 1,
-    triedAt: now,
+  const save = () => {
+    const earlier = openMoneyRequest(scope);
+    if (!press.isLatest())
+      throw new UserFacingError(earlier ? ANOTHER_IS_OPEN : ANSWERED_MEANWHILE);
+    if (expectedKey && earlier?.key !== expectedKey)
+      throw new UserFacingError(ANSWERED_MEANWHILE);
+    if (
+      earlier
+        ? !isSame(earlier, amount, instruction)
+        : blockedBy.some((other) => openMoneyRequest(other))
+    )
+      throw new UserFacingError(ANOTHER_IS_OPEN);
+    const now = Date.now();
+    const request: OpenMoneyRequest = {
+      ...(earlier ?? {
+        key: createRequestId(),
+        amount,
+        instruction,
+        startedAt: now,
+        refused: 0,
+        before,
+      }),
+      tries: (earlier?.tries ?? 0) + 1,
+      triedAt: now,
+    };
+    if (!write(name, JSON.stringify(request))) {
+      if (!earlier) write(name, null);
+      throw new UserFacingError(CANNOT_KEEP);
+    }
+    press.markSent();
+    return { earlier, request };
   };
-  if (!write(name, JSON.stringify(request))) {
-    if (!earlier) write(name, null);
-    throw new UserFacingError(CANNOT_KEEP);
-  }
+  // Two tabs can press at the same moment. The lock is free again before we wait for our server.
+  const { earlier, request } = navigator.locks
+    ? await navigator.locks.request(LOCK, async () => save())
+    : save();
   /** Another try can have changed the request since, so each answer changes only its own part. */
   const update = (change: (latest: OpenMoneyRequest) => object) => {
     const latest = openMoneyRequest(scope);
@@ -232,8 +259,11 @@ export async function sendMoneyRequest<T>(
     else update(() => ({ answerId: idOf?.(result) }));
     return { result, isRepeat: Boolean(earlier) };
   } catch (error) {
+    // A conflict without a reason says nothing about this request, so its key stays.
     const isConflict =
-      axios.isAxiosError(error) && error.response?.status === 409;
+      axios.isAxiosError(error) &&
+      error.response?.status === 409 &&
+      getActionError(error, RESULT_UNKNOWN) !== RESULT_UNKNOWN;
     if (isClearRefusal(error) && openMoneyRequest(scope)?.tries === 1)
       closeMoneyRequest(scope, request);
     else

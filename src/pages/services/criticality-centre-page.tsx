@@ -386,27 +386,31 @@ export default function CriticalityCentrePage() {
       'Payment of case',
       getMoneyActionError(error, 'It was not accepted.'),
     );
-  /** A refusal that came after the limit, with the action that it answers. */
+  /** A refusal that came after the limit. It shows until a later press of the same button has sent something. */
   const [lateRefusal, setLateRefusal] = useState<{
-    action: object;
+    name: string;
+    id: string;
+    press: MoneyPress;
     error: unknown;
   } | null>(null);
   /**
    * Checks the case and then sends. The key stays when the limit ends the wait, and a late answer still closes it.
-   * `action` is what the button gave, so a late refusal shows only for the action that it answers.
+   * `name` is the button, so a late refusal shows only for the action that it answers.
    */
   const payAfterCheck = async <T,>(
-    action: object,
+    name: string,
+    { id }: { id: string },
     names: string[],
     check: () => Promise<CriticalityCase>,
     send: (item: CriticalityCase, press: MoneyPress) => Promise<T>,
   ) => {
+    setLateRefusal((shown) => (shown?.name === name ? null : shown));
     try {
-      const press = startMoneyPress(names);
+      const press = startMoneyPress([`case:${id}`, ...names]);
       const item = await check();
       return await withAnswerLimit(send(item, press), (error) => {
-        if (error && press.isLatest()) {
-          setLateRefusal({ action, error });
+        if (error && press.isLastSent()) {
+          setLateRefusal({ name, id, press, error });
           reportRefusal(error);
         }
         void refresh();
@@ -432,8 +436,9 @@ export default function CriticalityCentrePage() {
     }) => {
       const { id, method, expectedKey } = action;
       return payAfterCheck(
+        'Refund to wallet',
         action,
-        [`case:${id}`],
+        [],
         () => checkPayment(id, 'refund', expectedKey),
         (item, press) =>
           sendMoneyRequest(
@@ -473,8 +478,9 @@ export default function CriticalityCentrePage() {
     }) => {
       const { id, method, expectedKey } = action;
       return payAfterCheck(
+        'Refund to source',
         action,
-        [`case:${id}`],
+        [],
         () => checkPayment(id, 'refund', expectedKey),
         (item, press) =>
           sendMoneyRequest(
@@ -519,9 +525,10 @@ export default function CriticalityCentrePage() {
     }) => {
       const { id, amount, provider, expectedKey, seenPhone } = action;
       return payAfterCheck(
+        'Manual wallet withdrawal',
         action,
         // The wallet belongs to the rider, so a withdrawal for another case counts too.
-        [`case:${id}`, withdrawalScope],
+        [withdrawalScope],
         // The same withdrawal goes out again only to the same number, and `sendMoneyRequest` checks that.
         () =>
           checkPayment(
@@ -610,6 +617,19 @@ export default function CriticalityCentrePage() {
     if (hasFinalAnswer(openWithdrawal, caseWithdrawals))
       closeMoneyRequest(withdrawalScope, openWithdrawal);
   }, [caseWithdrawals, money?.isOpenHere, openWithdrawal, withdrawalScope]);
+  // What we sent from here can be final in the list before we see its key open.
+  const sentWithdrawal = withdrawal.data?.result;
+  const isSentFinal =
+    !!sentWithdrawal &&
+    isPayoutOpen(sentWithdrawal) &&
+    !!caseWithdrawals?.some(
+      (listed) =>
+        listed.id === `withdrawal:${sentWithdrawal.id}` &&
+        !isPayoutOpen(listed),
+    );
+  useEffect(() => {
+    if (isSentFinal) setActionMessage(null);
+  }, [isSentFinal]);
   useAnsweredElsewhere(openWithdrawal, withdrawal.isPending, () => {
     // It said that the provider has not confirmed the withdrawal, and the list says the result now.
     setActionMessage(null);
@@ -706,8 +726,11 @@ export default function CriticalityCentrePage() {
     .map((action) => ({
       ...action,
       error:
-        (lateRefusal?.action === action.variables && lateRefusal?.error) ||
-        action.error,
+        lateRefusal?.name === action.name &&
+        lateRefusal.id === action.variables?.id &&
+        lateRefusal.press.isLastSent()
+          ? lateRefusal.error
+          : action.error,
     }))
     .filter(
       ({ isError, isMoney, error, variables }) =>
