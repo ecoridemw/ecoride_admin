@@ -2809,8 +2809,13 @@ export async function sendDriverOffline(id: string): Promise<void> {
   await api.post(`/admin/drivers/${encodeURIComponent(id)}/send-offline`);
 }
 
-export async function deactivateDriver(id: string): Promise<void> {
-  await api.delete(`/admin/drivers/${id}`);
+export async function deactivateDriver(
+  id: string,
+  reason: string,
+): Promise<void> {
+  await api.delete(`/admin/drivers/${encodeURIComponent(id)}`, {
+    data: { reason },
+  });
 }
 
 export async function activateDriver(id: string): Promise<void> {
@@ -6421,7 +6426,7 @@ export interface SystemConfiguration {
   dataType: string;
   isActive: boolean;
   effectiveValue?: string;
-  effectiveSource?: 'database' | 'environment' | 'default';
+  effectiveSource?: 'database' | 'environment' | 'default' | 'unavailable';
   label?: string | null;
   category?: string | null;
   campaignManaged?: boolean;
@@ -6443,6 +6448,8 @@ export interface ConfigCatalogueEntry {
   description: string;
   dataType: string;
   defaultValue: string;
+  fallbackSource?: 'environment' | 'default';
+  deploymentValue?: string | null;
   layer: 'db' | 'appsettings';
   category: string;
   campaignManaged?: boolean;
@@ -8441,6 +8448,8 @@ export interface BatchApprovalRequest {
 export interface BatchApprovalFailure {
   driverId: string;
   error: string;
+  /** Set when one of our own rules refused the driver. Absent on an older API. */
+  code?: string | null;
 }
 
 export interface BatchApprovalResponse {

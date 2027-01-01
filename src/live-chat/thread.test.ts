@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { UserFacingError } from '../utils/user-facing-error';
 import type { ConversationDto, MessageDto } from './contract';
 import {
   applyMessageToConversations,
+  canRepeat,
   clientMessageIdFor,
   findDirectConversation,
   flattenMessagePages,
@@ -38,6 +40,19 @@ const conversation = (
   lastMessage: null,
   unreadCount,
   updatedAt: at(20, 8, 0),
+});
+
+describe('canRepeat', () => {
+  it('repeats without an answer or after an error of the Worker, not after a refusal', () => {
+    expect(canRepeat(new TypeError('Failed to fetch'))).toBe(true);
+    expect(canRepeat(new UserFacingError('Not reachable.'))).toBe(true);
+    expect(canRepeat(new UserFacingError('Broken off.', 503))).toBe(true);
+    expect(canRepeat(new UserFacingError('Not allowed.', 403))).toBe(false);
+  });
+
+  it('does not call a yes that we could not read a refusal', () => {
+    expect(canRepeat(new UserFacingError('Not reachable.', 201))).toBe(true);
+  });
 });
 
 describe('flattenMessagePages', () => {

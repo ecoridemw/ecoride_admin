@@ -448,6 +448,7 @@ export function CorporateDriverAssignmentsCard({
       {assignmentDraft ? (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={assignmentMutation.isPending}
           onClose={() => setAssignmentDraft(null)}
           size="md"
         >
@@ -523,6 +524,7 @@ export function CorporateDriverAssignmentsCard({
               <button
                 type="button"
                 className="btn-secondary"
+                disabled={assignmentMutation.isPending}
                 onClick={() => setAssignmentDraft(null)}
               >
                 Cancel
@@ -543,6 +545,7 @@ export function CorporateDriverAssignmentsCard({
       {accessDraft ? (
         <AdminSidePanel
           labelledBy={panelTitleId + '-2'}
+          closeDisabled={accessMutation.isPending}
           onClose={() => setAccessDraft(null)}
           size="md"
         >
@@ -624,6 +627,7 @@ export function CorporateDriverAssignmentsCard({
               <button
                 type="button"
                 className="btn-secondary"
+                disabled={accessMutation.isPending}
                 onClick={() => setAccessDraft(null)}
               >
                 Cancel

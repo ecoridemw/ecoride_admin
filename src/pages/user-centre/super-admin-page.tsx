@@ -794,6 +794,7 @@ export default function SuperAdminPage() {
       {editingAdminUser && typeof document !== 'undefined' && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={updateMutation.isPending}
           onClose={() => setEditingAdminUser(null)}
           size="sm"
         >
@@ -865,6 +866,7 @@ export default function SuperAdminPage() {
             <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
               <button
                 type="button"
+                disabled={updateMutation.isPending}
                 onClick={() => setEditingAdminUser(null)}
                 className="flex-1 btn-secondary text-xs"
               >

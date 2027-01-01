@@ -22,7 +22,11 @@ import { useAuth } from '../context/auth-context';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import { hasAdminTier, hasAnyAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
-import { vehicleActionError, vehicleEditRequest } from '../utils/admin-vehicle';
+import {
+  requestBringsDocument,
+  vehicleActionError,
+  vehicleEditRequest,
+} from '../utils/admin-vehicle';
 import {
   findModelSpec,
   getCarMakes,
@@ -200,22 +204,8 @@ export function VehicleDetailDialog({
       )
     : undefined;
   const pendingRequest = isDocumentView
-    ? vehicleRequests.data?.find(
-        (request) =>
-          request.status === 'pending' &&
-          // An add for the same driver and plate reuses this vehicle on approval.
-          (request.requestType === 'update'
-            ? request.vehicleId === vehicle.id
-            : request.requestType === 'add' &&
-              Boolean(driverId) &&
-              request.driverId === driverId &&
-              (request.licensePlate ?? '').trim().toUpperCase() ===
-                vehicle.licensePlate.trim().toUpperCase()) &&
-          Boolean(
-            view === 'cof'
-              ? request.cofPictureUrl
-              : request.insurancePictureUrl,
-          ),
+    ? vehicleRequests.data?.find((request) =>
+        requestBringsDocument(request, vehicle, view, driverId),
       )
     : undefined;
   const pendingUpload: PendingDocumentUpload | undefined = pendingDocument

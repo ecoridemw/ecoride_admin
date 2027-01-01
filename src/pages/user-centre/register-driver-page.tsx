@@ -95,6 +95,13 @@ import {
   type ProcessedDocumentImage,
   type DriverDocumentCropPresetKey,
 } from '../../utils/driver-document-image';
+import { bindToLogin, followLogin } from '../../utils/same-login';
+import { withAnswerLimit } from '../../utils/answer-limit';
+import {
+  summarizeUpdateSms,
+  type UpdateSmsBatch,
+} from '../../utils/update-sms';
+import { useUpdateSmsDoubt } from '../../hooks/use-update-sms-doubt';
 
 const DRIVER_REGISTRATION_DRAFT_KEY = 'ecoride_draft_driver_registration';
 const DRIVER_REGISTRATION_DRAFT_VERSION = 1;
@@ -636,8 +643,19 @@ export default function RegisterDriverPage() {
       (option) => option.value === (insuranceData.insuranceProvider || ''),
     )?.label ?? 'Select Provider';
 
+  const welcomeSmsDoubt = useUpdateSmsDoubt();
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
   const mutation = useMutation({
+    onMutate: () => followLogin(),
     mutationFn: async (data: RegisterDriverRequest) => {
+      const checkLogin = bindToLogin();
       const driver = await registerDriver(data);
       // Uploads are non-blocking because the driver is already registered, but every failure is shown.
       const uploadFailures: string[] = [];
@@ -647,6 +665,7 @@ export default function RegisterDriverPage() {
       // Upload profile picture if provided (nullable)
       if (profilePictureFile) {
         try {
+          checkLogin();
           await uploadAdminDriverProfilePicture(driver.id, profilePictureFile);
         } catch (err) {
           uploadFailures.push(uploadFailure('Profile picture', err));
@@ -656,6 +675,7 @@ export default function RegisterDriverPage() {
       // Upload license file if provided
       if (licenseFile) {
         try {
+          checkLogin();
           await uploadDriverLicense(driver.id, licenseFile);
         } catch (err) {
           uploadFailures.push(uploadFailure('License document', err));
@@ -673,6 +693,7 @@ export default function RegisterDriverPage() {
         } else {
           if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
             try {
+              checkLogin();
               await uploadVehicleComplianceDocument(vehicleId, {
                 documentType: 'cof',
                 file: cofFile,
@@ -691,6 +712,7 @@ export default function RegisterDriverPage() {
             insuranceData.insuranceExpiryDate
           ) {
             try {
+              checkLogin();
               await uploadVehicleComplianceDocument(vehicleId, {
                 documentType: 'insurance',
                 file: insuranceFile,
@@ -716,22 +738,34 @@ export default function RegisterDriverPage() {
 
       // Send welcome notification to driver if selected
       if (notifyViaPhone) {
+        const driverIds = [driver.id];
+        const settleDoubt = welcomeSmsDoubt.start(driverIds);
+        const batch: UpdateSmsBatch = { driverIds };
         try {
-          await sendDriverAppUpdateSms({
-            driverIds: [driver.id],
+          checkLogin();
+          const request = sendDriverAppUpdateSms({
+            driverIds,
             messageText: `Welcome to Ecoride! Your driver account has been created. Download the Ecoride Driver app at https://ecoridemw.com/driver-download and sign in with your phone number using Login with OTP. To set a password, use Forgot Password? in the app.`,
           });
-        } catch (notifyErr) {
-          console.warn(
-            'Driver welcome notification dispatch failed:',
-            notifyErr,
-          );
+          batch.response = await withAnswerLimit(request, () => undefined);
+        } catch (error) {
+          batch.error = error;
         }
+        const outcome = summarizeUpdateSms([batch]);
+        settleDoubt(outcome);
+        if (!outcome.isComplete)
+          await dialog.alert(
+            outcome.unknownIds.length
+              ? "We don't know whether the SMS was sent."
+              : outcome.text,
+          );
       }
 
       return driver;
     },
-    onSuccess: (driver) => {
+    onSuccess: (driver, _, isSameLogin) => {
+      // The draft and the page can belong to the next person by now.
+      if (!isOpen.current && !isSameLogin()) return;
       removeDriverRegistrationDraft();
       void evictDriverRegistrationFiles(draftId);
       void queryClient.invalidateQueries({ queryKey: DRIVER_DRAFTS_QUERY_KEY });
@@ -1511,6 +1545,7 @@ export default function RegisterDriverPage() {
               {isModal && (
                 <button
                   type="button"
+                  disabled={mutation.isPending}
                   onClick={handleClose}
                   className="btn-secondary text-xs py-1.5 px-3"
                 >
@@ -2798,6 +2833,7 @@ export default function RegisterDriverPage() {
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
           onClose={handleClose}
+          closeDisabled={mutation.isPending}
           size="xl"
         >
           <h2

@@ -67,12 +67,14 @@ import type {
   SaveMarketingShowcaseRequest,
 } from '../../types';
 import { formatDate, showcasePlacementLabel } from '../../utils/formatters';
+import { getActionError } from '../../utils/answer-limit';
 import {
   formatMarketingImageBytes,
   prepareMarketingImageSource,
   type MarketingImageSource,
   type ProcessedMarketingImage,
 } from '../../utils/marketing-showcase-image';
+import { bindToLogin, followLogin } from '../../utils/same-login';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { MarketingShowcaseDeleteDialog } from '../../components/marketing-showcase-delete-dialog';
 import { EcorideAddIcon, EcorideCloseIcon } from '@/icons-barrel';
@@ -572,6 +574,7 @@ export default function MarketingShowcasesPage() {
   };
 
   const save = useMutation({
+    onMutate: () => followLogin(),
     mutationFn: async () => {
       if (form.action?.type === 'internalRoute') {
         if (!routeCatalog.data || routeCatalog.isError) {
@@ -588,6 +591,8 @@ export default function MarketingShowcasesPage() {
         }
       }
       if (form.isEmergency && conflict) throw new UserFacingError(conflict, 409);
+      const isSameLogin = followLogin();
+      const checkLogin = bindToLogin();
       const requestedActive = form.isActive;
       const publication = {
         ...form,
@@ -605,31 +610,40 @@ export default function MarketingShowcasesPage() {
               image || removeImage ? { ...form, isActive: false } : publication,
             );
 
-      if (removeImage && editing !== 'new') {
-        await removeMarketingShowcaseImage(card.id);
-      }
-      if (image) {
-        card = await uploadMarketingShowcaseImage(card.id, image);
-      }
-      if (requestedActive && !card.isActive) {
-        try {
+      let imageSaved = false;
+      try {
+        if (removeImage && editing !== 'new') {
+          checkLogin();
+          await removeMarketingShowcaseImage(card.id);
+        }
+        if (image) {
+          checkLogin();
+          card = await uploadMarketingShowcaseImage(card.id, image);
+        }
+        imageSaved = true;
+        if (requestedActive && !card.isActive) {
+          checkLogin();
           card = await updateMarketingShowcase(card.id, publication);
-        } catch (reason) {
-          // The inactive card and any uploaded image already exist. Retry by ID.
-          if (editing === 'new') removeCreateMarketingShowcaseDraft();
-          setEditing(card);
+        }
+      } catch (reason) {
+        // The inactive card and any uploaded image already exist. Retry by ID.
+        if (editing === 'new' && isSameLogin())
+          removeCreateMarketingShowcaseDraft();
+        setEditing(card);
+        if (imageSaved) {
           setImage(null);
           setImageDetails(null);
           setRemoveImage(false);
           if (imageInputRef.current) imageInputRef.current.value = '';
-          refresh();
-          throw reason;
         }
+        refresh();
+        throw reason;
       }
       return card;
     },
-    onSuccess: () => {
-      if (editing === 'new') {
+    onSuccess: (_card, _variables, isSameLogin) => {
+      // The draft can belong to the next person by now.
+      if (editing === 'new' && isSameLogin()) {
         removeCreateMarketingShowcaseDraft();
       }
       refresh();
@@ -650,7 +664,7 @@ export default function MarketingShowcasesPage() {
 
   const deactivate = useMutation({
     mutationFn: deactivateMarketingShowcase,
-    onSuccess: refresh,
+    onSettled: refresh,
   });
   const permanentlyDelete = useMutation({
     mutationFn: deleteMarketingShowcase,
@@ -891,6 +905,17 @@ export default function MarketingShowcasesPage() {
           Received measurements include archived showcases. Background uploads
           can arrive later; older Rider releases are unmeasured.
         </p>
+        {deactivate.isError ? (
+          <InlineNotice
+            tone="error"
+            className="mt-2"
+          >
+            {getActionError(
+              deactivate.error,
+              'The showcase could not be deactivated. Try again.',
+            )}
+          </InlineNotice>
+        ) : null}
         {measurements.isError ? (
           <InlineNotice
             tone="error"
@@ -1246,6 +1271,7 @@ export default function MarketingShowcasesPage() {
                                 ? {
                                     label: 'Deactivate',
                                     tone: 'danger',
+                                    disabled: deactivate.isPending,
                                     onSelect: () => deactivate.mutate(card.id),
                                   }
                                 : {
@@ -1447,6 +1473,7 @@ export default function MarketingShowcasesPage() {
                                     ? {
                                         label: 'Deactivate',
                                         tone: 'danger',
+                                        disabled: deactivate.isPending,
                                         onSelect: () =>
                                           deactivate.mutate(card.id),
                                       }
@@ -1628,6 +1655,7 @@ export default function MarketingShowcasesPage() {
       {editing && (
         <AdminSidePanel
           labelledBy="showcase-title"
+          closeDisabled={save.isPending}
           onClose={closeModal}
           size="xl"
         >
@@ -1656,6 +1684,7 @@ export default function MarketingShowcasesPage() {
                     type="button"
                     className="btn-secondary-round transition"
                     aria-label="Close showcase editor"
+                    disabled={save.isPending}
                     onClick={closeModal}
                   >
                     <EcorideCloseIcon sx={{ fontSize: 16 }} />
@@ -1689,6 +1718,7 @@ export default function MarketingShowcasesPage() {
               <button
                 type="button"
                 className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                disabled={save.isPending}
                 onClick={closeModal}
               >
                 <EcorideCloseIcon sx={{ fontSize: 20 }} />
@@ -1711,7 +1741,10 @@ export default function MarketingShowcasesPage() {
             >
               <div className="grid gap-0 lg:grid-cols-[1fr_380px]">
                 {/* Form Controls Column */}
-                <div className="space-y-4 px-4 pt-4 border-r border-border">
+                <fieldset
+                  disabled={save.isPending}
+                  className="min-w-0 space-y-4 px-4 pt-4 border-r border-border"
+                >
                   {/* Section 1: Copy & Text */}
                   <div className={INTERNAL_CARD_CLASS}>
                     <h3 className={SUBTITLE_STYLE_3}>1. Copy & Messaging</h3>
@@ -2385,6 +2418,7 @@ export default function MarketingShowcasesPage() {
                           <button
                             type="button"
                             onClick={persistDraftNow}
+                            disabled={save.isPending}
                             className="btn-secondary text-xs py-1.5 px-3"
                             title="Save current progress as draft"
                           >
@@ -2393,6 +2427,7 @@ export default function MarketingShowcasesPage() {
                           <button
                             type="button"
                             onClick={clearDraft}
+                            disabled={save.isPending}
                             className="btn-secondary text-xs py-1.5 px-3 text-destructive hover:bg-destructive/10"
                             title="Clear saved draft"
                           >
@@ -2405,6 +2440,7 @@ export default function MarketingShowcasesPage() {
                       <button
                         type="button"
                         className="btn-secondary text-sm max-sm:text-xs"
+                        disabled={save.isPending}
                         onClick={closeModal}
                       >
                         Cancel
@@ -2419,7 +2455,7 @@ export default function MarketingShowcasesPage() {
                       </button>
                     </div>
                   </div>
-                </div>
+                </fieldset>
 
                 {/* Widget Live Preview Column */}
                 <aside

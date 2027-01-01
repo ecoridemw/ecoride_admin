@@ -69,9 +69,12 @@ import {
 import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
 import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import type { MessageDraftState } from '../../utils/message-draft';
+import { getActionError, RESULT_UNKNOWN } from '../../utils/answer-limit';
 import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
+import { listStatus, phoneState } from './driver-detail/driver-detail-model';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { useLateRefusal } from '../../hooks/use-late-refusal';
 import type {
   DeviceIdentity,
   DriverFinancialPositionCandidate,
@@ -336,6 +339,7 @@ export default function DriversPage() {
     null,
   );
   const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
+  const reportRefusal = useLateRefusal(smsTarget?.fullName ?? '');
   const [activityDriver, setActivityDriver] = useState<DriverSummary | null>(
     null,
   );
@@ -528,7 +532,15 @@ export default function DriversPage() {
 
   const activateMutation = useMutation({
     mutationFn: activateDriver,
-    onSuccess: () => {
+    onMutate: () => {
+      setToastMsg(null);
+      setStatusActionError(null);
+    },
+    onError: (error) =>
+      setStatusActionError(
+        getActionError(error, 'Could not activate this driver. Try again.'),
+      ),
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.drivers.all,
       });
@@ -1048,6 +1060,7 @@ export default function DriversPage() {
               id="table-drivers-directory"
               mobile={displayedDrivers.map((driver) => {
                 const position = driverFinancialPosition(driver);
+                const phone = phoneState(driver);
                 const initials = driver.fullName
                   .split(' ')
                   .map((part) => part[0])
@@ -1138,12 +1151,9 @@ export default function DriversPage() {
                       {renderRowActions(driver)}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <StatusPill
-                        status={driver.isActive ? driver.status : 'inactive'}
-                      >
-                        {driver.isActive
-                          ? titleCase(driver.status)
-                          : 'Inactive'}
+                      <StatusPill status={listStatus(driver)} />
+                      <StatusPill tone={phone.tone}>
+                        Phone: {phone.label}
                       </StatusPill>
                       {driver.isAccessRestricted ? (
                         <span title={driver.restrictionReason || 'Restricted'}>
@@ -1254,8 +1264,11 @@ export default function DriversPage() {
                         </span> */}
                           </span>
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[96px] text-left">
+                        <StandardHeadCell className="w-[136px] text-left">
                           Status
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px] text-left">
+                          Phone
                         </StandardHeadCell>
                         <StandardHeadCell
                           className="w-[112px] cursor-pointer select-none hover:text-foreground"
@@ -1419,13 +1432,17 @@ export default function DriversPage() {
                             </div>
                           </td>
                           <td className="px-4 py-2">
-                            <StatusPill
-                              status={driver.isActive ? driver.status : 'inactive'}
-                            >
-                              {driver.isActive
-                                ? titleCase(driver.status)
-                                : 'Inactive'}
-                            </StatusPill>
+                            <StatusPill status={listStatus(driver)} />
+                          </td>
+                          <td className="px-4 py-2">
+                            {(() => {
+                              const phone = phoneState(driver);
+                              return (
+                                <StatusPill tone={phone.tone}>
+                                  {phone.label}
+                                </StatusPill>
+                              );
+                            })()}
                           </td>
                           {/* App Version Cell */}
                           <td className="px-4 py-2">
@@ -1595,6 +1612,7 @@ export default function DriversPage() {
           existingReason={restrictTarget.restrictionReason}
           onClose={() => setRestrictTarget(null)}
           onSuccess={(msg) => setToastMsg(msg)}
+          onSmsProblem={(message) => void dialog.alert(message)}
         />
       ) : null}
       {smsTarget ? (
@@ -1606,6 +1624,7 @@ export default function DriversPage() {
           currentAppVersion={smsTarget.appVersion}
           defaultTargetVersion={currentDriverAppVersion ?? undefined}
           onClose={() => setSmsTarget(null)}
+          onRefused={(reason) => reportRefusal('Update SMS to', reason)}
           onSuccess={(msg) => setToastMsg(msg)}
         />
       ) : null}
@@ -1631,7 +1650,11 @@ export default function DriversPage() {
       {statusActionError && (
         <ActionSnackbar
           tone="error"
-          title="Driver action failed"
+          title={
+            statusActionError === RESULT_UNKNOWN
+              ? 'Driver action not confirmed'
+              : 'Driver action failed'
+          }
           description={statusActionError}
           onDismiss={() => setStatusActionError(null)}
         />
@@ -1652,12 +1675,6 @@ export default function DriversPage() {
 //     </div>
 //   );
 // }
-
-function titleCase(value: string) {
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 function DriverPlatformValue({
   platform,
