@@ -265,7 +265,7 @@ Lets a rider switch between Fast, Luxury and Corporate while still waiting for a
 Sets how drivers go online and how long they stay online in the background.
 
 - **Persist**: the driver goes online automatically when the app opens or resumes.
-- **Normal**: the driver goes online manually and stays online in the background for the hours in `DriverPresence:OnlineDurationHours`, like in Persist.
+- **Normal**: the driver goes online manually and is set offline when the app has been in the background for the hours in `DriverPresence:OnlineDurationHours`.
 - **Strict**: the driver goes online manually, is set offline after 2 hours idle in the background, and only online drivers receive offers. Strict also turns off secondary dispatch.
 
 Drivers on an active ride are never taken offline. Normal and Strict need driver app 1.0.42+94 or later.
@@ -274,7 +274,7 @@ Drivers on an active ride are never taken offline. Normal and Strict need driver
 
 ### 4.2 `DriverPresence:OnlineDurationHours`
 
-How long a driver stays available without any activity, in the foreground or the background. It applies to Persist and Normal. It does not apply to Strict, which keeps its own limit of 2 hours. The driver app receives it as an inactivity timeout in seconds. Changes apply at the next presence check and the next configuration refresh.
+How long a driver stays available without any activity. In Persist, this counts in the foreground and the background. In Normal, it counts in the background, or when the app no longer reports; while the app is open and connected, the driver stays online. It does not apply to Strict, which keeps its own limit of 2 hours. The driver app receives it as an inactivity timeout in seconds. Changes apply at the next presence check and the next configuration refresh.
 
 **Type** `int` · **Default** `12` · **Range** 1–168 hours · **Applies to** Driver app
 
