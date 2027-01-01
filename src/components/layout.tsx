@@ -30,6 +30,7 @@ import {
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 import { toSidebarBadgeCount } from '../utils/admin-message-counters';
+import { pageTransitionKey } from '../utils/page-transition-key';
 import { useLiveChatUnreadTotal } from '../hooks/use-live-chat-conversations';
 import './layout.css';
 import logo from '../assets/ecoride-logo.webp';
@@ -144,7 +145,6 @@ export default function Layout() {
   } = useSignalR();
   const navigate = useNavigate();
   const location = useLocation();
-  const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
   const primaryAdminRole = getPrimaryAdminRole(user);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
@@ -1247,7 +1247,7 @@ export default function Layout() {
           <div className="min-w-0 max-w-full">
             <Suspense fallback={<RouteLoadingFallback />}>
               <div
-                key={pageTransitionKey}
+                key={pageTransitionKey(location)}
                 className="admin-page-transition"
               >
                 <Outlet />

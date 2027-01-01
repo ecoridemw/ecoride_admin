@@ -687,6 +687,16 @@ export interface Driver {
   registeredAtSast: string; // UTC+2 formatted timestamp
   totalKilometres: number;
   totalHours: number;
+  /** Absent until our live API sends them (ecoridemw/ecoride#837): show "Not known", never guess. */
+  phoneVerifiedAt?: string | null;
+  emailVerifiedAt?: string | null;
+  /** Why our server refuses this number for approval; null when it accepts the number. */
+  phoneApprovalIssue?: string | null;
+  approvedByName?: string | null;
+  approvalNotes?: string | null;
+  isEligible?: boolean;
+  /** Also carries the reason a super admin gave when deactivating the driver. */
+  ineligibilityReason?: string | null;
   // Corporate driver specific fields
   registrationFeeAmountMwk?: number;
   registrationFeePaidAt?: string;
@@ -869,6 +879,11 @@ export interface DriverSummary {
   registeredAtSast: string;
   totalKilometres: number;
   totalHours: number;
+  /** Absent until our live API sends them (ecoridemw/ecoride#837): show "Not known", never guess. */
+  phoneVerifiedAt?: string | null;
+  emailVerifiedAt?: string | null;
+  /** Why our server refuses this number for approval; null when it accepts the number. */
+  phoneApprovalIssue?: string | null;
   isCorporateDriver: boolean;
   registrationFeeStatus?: 'paid' | 'unpaid';
   registrationFeeAmountMwk?: number;

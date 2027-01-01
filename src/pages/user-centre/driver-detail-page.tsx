@@ -1,4355 +1,569 @@
-import { ActiveContactDetails, ContactEmail, ContactPhone } from '../../components/active-contact-details';
-import { LicensePlateDisplay } from '../../components/license-plate-display';
-import { useVehicleCatalog } from '../../hooks/use-vehicle-catalog';
-import { PayoutAccountNumber } from '../../components/payout-account-number';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  formatMK,
-  formatMKDecimal,
-  formatOsLabel,
-  formatRegistrationOrigin,
-} from '../../utils/formatters';
-import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
-import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
-import { RevokeAndBlockDriverDialog } from '../../components/revoke-and-block-driver-dialog';
-import type {
-  DriverPerformanceMetric,
-  DriverPerformancePeriod,
-} from '../../types';
-import { PhoneInputControl } from '@/components/phone-input-control';
-import { AdminSidePanel } from '../../components/admin-side-panel';
-import { useId } from 'react';
-import { useAdminDialog } from '../../context/admin-dialog-context';
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
+import axios from 'axios';
+import { EcorideBackButtonIcon, EcorideForwardIcon } from '@/icons-barrel';
 import {
-  FORM_LABEL_CLASS,
-  InputControl,
-  TextAreaControl,
-} from '../../components/form-controls';
-import { ActionSnackbar } from '../../components/action-snackbar';
-import { ProfilePicturePortal } from '../../components/profile-picture-portal';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  DataSelector,
-  DateInputField,
-  DocumentPreviewPortal,
-  InlineNotice,
-  PageHeader,
-  StatusPill,
-  type StatusPillTone,
-  TargetedDisbursementDialog,
-  RestrictDriverAccessDialog,
-  SendDriverUpdateSmsDialog,
-} from '../../components';
-import {
-  statusPill,
-  percentile,
-} from '../../components/driver-activity-drawer';
-import {
-  getAdminDriverAppSettings,
-  type AdminDriverAppSettingsDevice,
-  type DriverOemConfirmation,
-  type DriverSettingState,
-  downloadDriverReportPdf,
-  getDriver,
-  getDriverPerformance,
-  updateDriver,
-  sendDriverOffline,
-  activateDriver,
-  addVehicle,
-  deactivateVehicle,
-  activateVehicle,
   approveDriver,
-  reverseDriverRejection,
-  rejectDriver,
-  approveDocument,
-  getDriverAppVersionPolicy,
-  getInsuranceCompanies,
-  uploadVehicleComplianceDocument,
-  getVehicleRequests,
-  reviewVehicleRequest,
+  getDriver,
   getUserFacingError,
+  getVehicleRequests,
+  reverseDriverRejection,
 } from '../../api';
-import { SelectorMenu } from '../../components/selector-menu';
-import type {
-  DeviceIdentity,
-  DriverVehicleRequest,
-  DriverRegistrationCorrectionCode,
-  UpdateDriverRequest,
-  Vehicle,
-  VehicleRequest,
-  VehicleDocument,
-  VehicleDocumentRequest,
-  InsuranceCompany,
-} from '../../types';
+import { InlineNotice, PageHeader } from '../../components';
+import { ActionSnackbar } from '../../components/action-snackbar';
+import { DataState } from '../../components/data-state';
+import { ProfilePicturePortal } from '../../components/profile-picture-portal';
+import { ScrollableTabNav } from '../../components/scrollable-tab-nav';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+} from '../../components/shared-classes-2';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { useAuth } from '../../context/auth-context';
-import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
+import type { Driver } from '../../types';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { DriverAccessTab } from './driver-detail/driver-access-tab';
 import {
-  getCarMakes,
-  getModelsForMake,
-  findModelSpec,
-} from '../../utils/car-makes-loader';
+  DRIVER_TABS,
+  approvalConditions,
+  canApproveNow,
+  dateOnly,
+  driverProblems,
+  driverRights,
+  driverTabFrom,
+  failedChecks,
+  keepSavedDriver,
+  problemCount,
+  rideBlock,
+  withDriverTab,
+  type DriverTab,
+} from './driver-detail/driver-detail-model';
 import {
-  getInsuranceDisplayName,
-  getLocalInsuranceCompanies,
-} from '../../utils/insurance-companies-loader';
-import { toUpperCase } from '../../utils/input-formatters';
+  useDriverAppSettings,
+  useDriverAppVersionPolicy,
+  useDriverCompliance,
+} from './driver-detail/driver-detail-queries';
+import { RED_OUTLINE_BUTTON } from './driver-detail/driver-detail-ui';
+import { DriverDevicesTab } from './driver-detail/driver-devices-tab';
+import { DriverInfoTab } from './driver-detail/driver-info-tab';
+import { DriverMoneyTab } from './driver-detail/driver-money-tab';
 import {
-  LICENSE_PLATE_COLOR_OPTIONS,
-  PASSENGER_CAPACITY_OPTIONS,
-  VEHICLE_TYPE_OPTIONS,
-} from '../../utils/selector-options';
-import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
-import { formatDate } from '../../utils/formatters';
-import {
-  isDriverVersionOutdated,
-  formatAppVersion,
-  getAppDownloadUrlForPlatform,
-} from '../../utils/version-utils';
-import {
-  VehicleDetailDialog,
-  type VehicleDialogView,
-} from '../../components/vehicle-detail-dialog';
-import { RowActionsMenu } from '../../components/row-actions-menu';
-import { driverVehicleCards, vehicleActionError } from '../../utils/admin-vehicle';
-import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
-import {
-  EcorideBackButtonIcon,
-  EcorideForwardIcon,
-  EcorideStarIcon,
-  EcorideSuccessIcon,
-} from '@/icons-barrel';
-import { DriverPerformanceCards } from '../../components/driver-performance-cards';
-import { toTitleCase } from '../../components/data-page-primitives';
-import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
+  ApprovalConditions,
+  DriverStateRow,
+  OpenProblems,
+  RegistrationRejection,
+} from './driver-detail/driver-overview';
+import { DriverStatsTab } from './driver-detail/driver-stats-tab';
+import { DriverVehiclesTab } from './driver-detail/driver-vehicles-tab';
+import { RejectDriverPanel } from './driver-detail/reject-driver-panel';
+import { useLateRefusal } from './driver-detail/use-late-refusal';
 
-const registrationCorrectionOptions = [
-  { value: 'licence', label: "Driver's licence" },
-  { value: 'profile', label: 'Driver profile' },
-  { value: 'vehicle', label: 'Vehicle information' },
-  {
-    value: 'support',
-    label: 'Support-assisted correction',
-  },
-];
-
-type SettingPill = { label: string; tone: StatusPillTone };
-const PILL_UNKNOWN: SettingPill = {
-  label: 'Unknown',
-  tone: 'neutral',
-};
-const PILL_NA: SettingPill = {
-  label: 'N/A',
-  tone: 'neutral',
-};
-/** A preference the reporting app build did not send (null). */
-const PILL_NOT_REPORTED: SettingPill = {
-  label: 'Not reported',
-  tone: 'neutral',
-};
-
-function preferencePill(value: boolean | null | undefined): SettingPill {
-  if (value == null) return PILL_NOT_REPORTED;
-  return value
-    ? { label: 'On', tone: 'success' }
-    : { label: 'Off', tone: 'neutral' };
-}
-
-/** `good` is the state value that is healthy for dispatch; the other definite value is a problem. */
-function statePill(
-  value: DriverSettingState | null | undefined,
-  good: 'enabled' | 'disabled' = 'enabled',
-  labels: { on: string; off: string } = {
-    on: 'On',
-    off: 'Off',
-  },
-  problemTone: StatusPillTone = 'danger',
-): SettingPill {
-  if (value === 'notApplicable') return PILL_NA;
-  if (value !== 'enabled' && value !== 'disabled') return PILL_UNKNOWN;
-  const label = value === 'enabled' ? labels.on : labels.off;
-  return {
-    label,
-    tone: value === good ? 'success' : problemTone,
-  };
-}
-
-function oemPill(value: DriverOemConfirmation | null | undefined): SettingPill {
-  if (value === 'userConfirmed') return { label: 'Confirmed', tone: 'success' };
-  if (value === 'notApplicable') return PILL_NA;
-  return { label: 'Not confirmed', tone: 'neutral' };
-}
-
-function choicePill(
-  value: string | null | undefined,
-  map: Record<string, SettingPill>,
-): SettingPill {
-  return (value && map[value]) || PILL_UNKNOWN;
-}
-
-const READINESS_LABELS: Record<string, string> = {
-  LOCATION_SERVICE_DISABLED: 'Location services off',
-  LOCATION_PERMISSION_REQUIRED: 'Location permission needed',
-  LOCATION_PRECISE_REQUIRED: 'Precise location needed',
-  LOCATION_BACKGROUND_REQUIRED: 'Background location needed',
-  LOCATION_FIX_UNAVAILABLE: 'No recent GPS fix',
-  NOTIFICATIONS_REQUIRED: 'Notifications needed',
-  RIDE_OFFER_CHANNEL_REQUIRED: 'Ride-offer channel needed',
-  FULL_SCREEN_ACCESS_REQUIRED: 'Full-screen access needed',
-};
-
-function readinessPill(device: AdminDriverAppSettingsDevice): SettingPill {
-  if (!device.isFresh) return { label: 'Stale report', tone: 'neutral' };
-  if (device.issueCode === 'ready') return { label: 'Ready', tone: 'success' };
-  const label = READINESS_LABELS[device.issueCode];
-  return label
-    ? { label, tone: 'danger' }
-    : { label: 'Settings unknown', tone: 'neutral' };
-}
-
-function SettingRow({ label, pill }: { label: string; pill: SettingPill }) {
+/** Previous and next driver of the list we came from; the open tab stays. */
+function DriverPager({ driverId }: { driverId: string }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const driverIds =
+    (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
+  const index = driverIds.indexOf(driverId);
+  if (driverIds.length < 2) return null;
+  const open = (next: number) =>
+    navigate(
+      { pathname: `/drivers/${driverIds[next]}`, search: location.search },
+      { state: { driverIds } },
+    );
   return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5">
-        <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
-      </dd>
+    <div className="mb-3 flex items-center gap-2 border-y border-border py-1 text-xs">
+      <button
+        type="button"
+        onClick={() => open(index - 1)}
+        disabled={index <= 0}
+        className="admin-icon-button"
+        aria-label="Previous driver"
+      >
+        <EcorideBackButtonIcon
+          aria-hidden="true"
+          sx={{ fontSize: 16 }}
+        />
+      </button>
+      <span className="flex-1 text-center text-muted-foreground">
+        Driver {index + 1} of {driverIds.length}
+      </span>
+      <button
+        type="button"
+        onClick={() => open(index + 1)}
+        disabled={index === -1 || index === driverIds.length - 1}
+        className="admin-icon-button"
+        aria-label="Next driver"
+      >
+        <EcorideForwardIcon
+          aria-hidden="true"
+          sx={{ fontSize: 16 }}
+        />
+      </button>
     </div>
   );
 }
 
-/** Read-only device settings reported by the driver app (GET /api/admin/drivers/{id}/app-settings). */
-/** One shared poll of the driver's app settings for both device cards. */
-function useDriverAppSettings(driverId: string | undefined) {
-  return useQuery({
-    queryKey: adminQueryKeys.drivers.appSettings(driverId),
-    queryFn: ({ signal }) => getAdminDriverAppSettings(driverId!, signal),
-    enabled: Boolean(driverId),
-    refetchInterval: adminPollingTiers.standard,
-    refetchIntervalInBackground: false,
-    staleTime: adminPollingTiers.standard,
-    retry: false,
-  });
-}
-
-/** Model only: enough to tell reported devices apart (identity lives in the Intelligence card). */
-function reportedDeviceName(device: AdminDriverAppSettingsDevice): string {
+function DriverPicture({ driver }: { driver: Driver }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const size = 'h-16 w-16 rounded-full max-sm:h-11 max-sm:w-11';
+  if (!driver.profilePictureUrl)
+    return (
+      <span
+        aria-hidden="true"
+        className={`flex shrink-0 items-center justify-center bg-muted text-xs font-medium text-muted-foreground ${size}`}
+      >
+        {driver.fullName
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0])
+          .join('')}
+      </span>
+    );
   return (
-    device.device.identity?.displayName ??
-    (device.device.model || device.device.manufacturer || 'Unknown device')
+    <>
+      <button
+        type="button"
+        className={`shrink-0 overflow-hidden ${size}`}
+        onClick={() => setIsOpen(true)}
+        aria-label={`View ${driver.fullName}'s profile picture`}
+      >
+        <img
+          src={driver.profilePictureUrl}
+          alt=""
+          className={`object-cover ${size}`}
+        />
+      </button>
+      <ProfilePicturePortal
+        imageUrl={isOpen ? driver.profilePictureUrl : null}
+        alt={driver.fullName}
+        onClose={() => setIsOpen(false)}
+      />
+    </>
   );
 }
 
-/** Raw model code, shown only when the catalogue renamed it. */
-function renamedRawModel(identity?: DeviceIdentity | null): string | null {
-  return identity?.nameSource === 'catalogue' &&
-    identity.rawModel &&
-    identity.rawModel !== identity.displayName
-    ? identity.rawModel
-    : null;
-}
+const APPROVE_FAILED = 'The driver could not be approved. Try again.';
+const REVERSE_FAILED = 'The rejection could not be reversed. Try again.';
 
-function DriverAppSettingsCard({ driverId }: { driverId: string }) {
-  const query = useDriverAppSettings(driverId);
-  const settings = query.data?.driverId === driverId ? query.data : undefined;
-  const advisory = settings?.enforcementEnabled === false;
-
-  return (
-    <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
-      <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
-        App & Device Settings
-      </h2>
-      {query.isPending ? (
-        <p
-          role="status"
-          className="text-xs text-muted-foreground"
-        >
-          Loading…
-        </p>
-      ) : query.isError && !settings ? (
-        <p
-          role="alert"
-          className="text-xs font-medium"
-        >
-          <button
-            type="button"
-            className="text-primary-600 underline"
-            onClick={() => void query.refetch()}
-            aria-label="Retry loading app and device settings"
-          >
-            Unavailable · Retry
-          </button>
-        </p>
-      ) : (
-        <>
-          {settings?.account.dailyGoalMwk != null ? (
-            <dl className="space-y-2 mb-3">
-              <div>
-                <dt className="text-xs text-muted-foreground">Daily Goal</dt>
-                <dd className="text-xs font-medium text-foreground">
-                  {formatMK(settings.account.dailyGoalMwk)}
-                </dd>
-              </div>
-            </dl>
-          ) : null}
-          {!settings?.devices.length ? (
-            <p className="text-xs text-muted-foreground">
-              No settings reported by the driver app yet.
-            </p>
-          ) : (
-            settings.devices.map((device, index) => {
-              const readiness = readinessPill(device);
-              const deviceName = reportedDeviceName(device);
-              const preferences = device.preferences;
-              return (
-                <section
-                  key={device.sessionId}
-                  aria-label={`Settings reported by ${deviceName}`}
-                  className={
-                    index > 0 ? 'mt-3 border-t border-border pt-3' : ''
-                  }
-                >
-                  <div className="mb-2 flex flex-wrap items-center gap-1">
-                    <h3 className="text-xs font-medium text-foreground">
-                      {deviceName}
-                    </h3>
-                    {renamedRawModel(device.device.identity) ? (
-                      <span className="text-xs text-muted-foreground">
-                        {renamedRawModel(device.device.identity)}
-                      </span>
-                    ) : null}
-                    {device.isCurrent ? (
-                      <StatusPill tone="info">Latest</StatusPill>
-                    ) : null}
-                    <StatusPill tone={readiness.tone}>
-                      {readiness.label}
-                    </StatusPill>
-                    {advisory && readiness.tone !== 'success' ? (
-                      <span title="Device readiness is not enforced: issues are advisory and do not block dispatch.">
-                        <StatusPill tone="neutral">Advisory</StatusPill>
-                      </span>
-                    ) : null}
-                  </div>
-                  <dl className="space-y-2">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Last Reported
-                      </dt>
-                      <dd className="text-xs font-mono text-foreground">
-                        {formatDate(device.receivedAtUtc)}
-                      </dd>
-                    </div>
-                  </dl>
-                  <dl className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-2">
-                    <SettingRow
-                      label="Location Permission"
-                      pill={choicePill(device.location?.authorization, {
-                        always: {
-                          label: 'Always',
-                          tone: 'success',
-                        },
-                        whileInUse: {
-                          label: 'While in use',
-                          tone: 'warning',
-                        },
-                        denied: {
-                          label: 'Denied',
-                          tone: 'danger',
-                        },
-                        deniedForever: {
-                          label: 'Denied',
-                          tone: 'danger',
-                        },
-                      })}
-                    />
-                    <SettingRow
-                      label="Precision"
-                      pill={choicePill(device.location?.precision, {
-                        precise: {
-                          label: 'Precise',
-                          tone: 'success',
-                        },
-                        reduced: {
-                          label: 'Approximate',
-                          tone: 'danger',
-                        },
-                      })}
-                    />
-                    <SettingRow
-                      label="Background Location"
-                      pill={statePill(
-                        device.location?.backgroundGrant,
-                        'enabled',
-                        {
-                          on: 'Allowed',
-                          off: 'Not allowed',
-                        },
-                      )}
-                    />
-                    <SettingRow
-                      label="Tracking"
-                      pill={choicePill(device.tracking?.stream, {
-                        running: {
-                          label: 'Running',
-                          tone: 'success',
-                        },
-                        stopped: {
-                          label: 'Stopped',
-                          tone: 'danger',
-                        },
-                      })}
-                    />
-                    <SettingRow
-                      label="Notifications"
-                      pill={statePill(device.notifications?.permission)}
-                    />
-                    <SettingRow
-                      label="Ride-Offer Channel"
-                      pill={statePill(device.notifications?.channel)}
-                    />
-                    <SettingRow
-                      label="Full-Screen Intent"
-                      pill={statePill(
-                        device.notifications?.fullScreen,
-                        'enabled',
-                        {
-                          on: 'Allowed',
-                          off: 'Not allowed',
-                        },
-                      )}
-                    />
-                    <SettingRow
-                      label="Autostart"
-                      pill={oemPill(
-                        preferences?.oemAutostart ??
-                          device.notifications?.oemBackground,
-                      )}
-                    />
-                    <SettingRow
-                      label="Battery Optimisation"
-                      pill={statePill(
-                        device.diagnostics?.ignoringBatteryOptimizations,
-                        'enabled',
-                        { on: 'Exempt', off: 'Optimised' },
-                      )}
-                    />
-                    <SettingRow
-                      label="Background Restriction"
-                      pill={statePill(
-                        device.diagnostics?.backgroundRestricted,
-                        'disabled',
-                        {
-                          on: 'Restricted',
-                          off: 'Not restricted',
-                        },
-                      )}
-                    />
-                    <SettingRow
-                      label="Power Save"
-                      pill={statePill(
-                        device.diagnostics?.powerSaveMode,
-                        'disabled',
-                        { on: 'On', off: 'Off' },
-                        'warning',
-                      )}
-                    />
-                  </dl>
-                  {preferences ? (
-                    <dl className="mt-3 grid grid-cols-1 gap-2 border-t border-border pt-3 xl:grid-cols-2">
-                      <div className="xl:col-span-2">
-                        <dt className="text-xs font-medium text-foreground">
-                          App Preferences
-                        </dt>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">Theme</dt>
-                        <dd className="text-xs text-foreground capitalize">
-                          {preferences.themeMode ?? 'Not reported'}
-                        </dd>
-                      </div>
-                      <SettingRow
-                        label="Ride Sound Alerts"
-                        pill={preferencePill(
-                          preferences.pendingRideSoundAlerts,
-                        )}
-                      />
-                      <SettingRow
-                        label="Favourite Riders & Chat"
-                        pill={preferencePill(preferences.favoriteRidersAndChat)}
-                      />
-                      <SettingRow
-                        label="Battery Saver (OEM)"
-                        pill={
-                          preferences.oemBatterySaver == null
-                            ? PILL_NOT_REPORTED
-                            : oemPill(preferences.oemBatterySaver)
-                        }
-                      />
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          Manual Payouts
-                        </dt>
-                        <dd className="text-xs text-muted-foreground">
-                          {preferences.manualPayouts == null
-                            ? 'Not reported'
-                            : 'Feature not enabled'}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          External Map Apps
-                        </dt>
-                        <dd className="text-xs text-muted-foreground">
-                          {preferences.externalMapClients == null
-                            ? 'Not reported'
-                            : 'Feature not enabled'}
-                        </dd>
-                      </div>
-                    </dl>
-                  ) : null}
-                </section>
-              );
-            })
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-export default function DriverDetailPage() {
+function DriverDetail({ driver }: { driver: Driver }) {
   const dialog = useAdminDialog();
-  const panelTitleId = useId();
-  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const rights = driverRights(user);
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canTriggerDisbursement = isSuperAdmin || hasAdminTier(user, 'admin');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [toast, setToast] = useState<string | null>(null);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const navRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  const driverIds =
-    (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
-  const currentIndex = driverIds.indexOf(id ?? '');
-  const hasPrev = currentIndex > 0;
-  const hasNext = currentIndex !== -1 && currentIndex < driverIds.length - 1;
-
-  const navigateToIndex = (index: number) => {
-    navigate(`/drivers/${driverIds[index]}`, {
-      state: { driverIds },
+  const activeTab = driverTabFrom(searchParams.get('tab'));
+  const setTab = (tab: DriverTab) =>
+    setSearchParams((current) => withDriverTab(current, tab), {
+      replace: true,
+      // The pager lives in the navigation state.
+      state: location.state,
     });
+  /** From a problem or a link: the button we came from leaves the page, so the tab takes the focus. */
+  const openTab = (tab: DriverTab) => {
+    setTab(tab);
+    requestAnimationFrame(() => panelRef.current?.focus());
   };
-  const [profilePicture, setProfilePicture] = useState<{
-    url: string;
-    name: string;
-  } | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const [showAddVehicle, setShowAddVehicle] = useState(false);
-  const [hasVehicleDraft, setHasVehicleDraft] = useState(false);
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [rejectReason, setRejectReason] = useState('');
-  const [rejectionCorrectionCode, setRejectionCorrectionCode] =
-    useState<DriverRegistrationCorrectionCode>('support');
-  const [error, setError] = useState('');
-  const [isDownloadingReport, setIsDownloadingReport] = useState(false);
-  const [activityView, setActivityView] = useState<{
-    metric: DriverPerformanceMetric;
-    period: DriverPerformancePeriod;
-  } | null>(null);
-  const [showSuspension, setShowSuspension] = useState(false);
-  const [licensePreviewFailed, setLicensePreviewFailed] = useState(false);
-  const [showLicensePortal, setShowLicensePortal] = useState(false);
-  const [showDisbursementDialog, setShowDisbursementDialog] = useState(false);
-  const [showRestrictDialog, setShowRestrictDialog] = useState(false);
-  const [showRevokeBlockDialog, setShowRevokeBlockDialog] = useState(false);
-  const [showSmsDialog, setShowSmsDialog] = useState(false);
-  const [showPendingVehiclePanel, setShowPendingVehiclePanel] = useState(false);
-  const [toast, setToastMsg] = useState<
-    string | { profileId: string; message: string } | null
-  >(null);
-  const toastMsg =
-    typeof toast === 'string'
-      ? toast
-      : toast && toast.profileId === id
-        ? toast.message
-        : null;
+  useEffect(() => {
+    // On a phone the open tab can lie outside the strip. We scroll the strip, never the page.
+    const tab = navRef.current?.querySelector(
+      '[role="tab"][aria-selected="true"]',
+    );
+    const strip = tab?.closest('.admin-scroll-fade');
+    if (!tab || !strip) return;
+    const tabBox = tab.getBoundingClientRect();
+    const stripBox = strip.getBoundingClientRect();
+    strip.scrollLeft +=
+      tabBox.left + tabBox.width / 2 - stripBox.left - stripBox.width / 2;
+  }, [activeTab]);
 
-  const {
-    data: driver,
-    isLoading,
-    error: loadError,
-  } = useQuery({
-    queryKey: ['driver', id],
-    queryFn: () => getDriver(id!),
-    enabled: !!id,
-  });
-
-  const cancelledTripsQuery = useQuery({
-    queryKey: ['driverPerformance', id, 'all'],
-    queryFn: ({ signal }) => getDriverPerformance(id!, 'all', signal),
-    enabled: !!id,
-    staleTime: 30_000,
-  });
-  const ranks = cancelledTripsQuery.data?.ranks;
-
-  const { data: driverAppVersionPolicy } = useQuery({
-    queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
-    queryFn: getDriverAppVersionPolicy,
-  });
-  const currentDriverAppVersion =
-    driverAppVersionPolicy?.currentVersion.trim() || null;
-
-  // Single source for device identity and version (Intelligence card). The app's own
-  // readiness report wins when it is newer than the sign-in session metadata, so the
-  // page never shows two different versions for the same device.
-  const appSettingsQuery = useDriverAppSettings(id);
-  const appSettings = appSettingsQuery.data;
-  const reportedDevice =
-    appSettings && appSettings.driverId === id
-      ? appSettings.devices.find((device) => device.isCurrent)
-      : undefined;
-  const reportedAt = reportedDevice?.receivedAtUtc
-    ? Date.parse(reportedDevice.receivedAtUtc)
-    : Number.NaN;
-  const signInSeenAt = driver?.lastSeenAt
-    ? Date.parse(driver.lastSeenAt)
-    : Number.NaN;
-  const useReportedIdentity =
-    Boolean(reportedDevice) &&
-    Number.isFinite(reportedAt) &&
-    (!Number.isFinite(signInSeenAt) || reportedAt > signInSeenAt);
-  const deviceIdentity =
-    useReportedIdentity && reportedDevice
-      ? {
-          appVersion: reportedDevice.appVersion,
-          buildNumber: reportedDevice.buildNumber,
-          platform: reportedDevice.device.platform ?? driver?.platform,
-          deviceModel: reportedDevice.device.model ?? driver?.deviceModel,
-          operatingSystem:
-            formatOsLabel(
-              reportedDevice.device.platform,
-              reportedDevice.device.osVersion,
-            ) || driver?.operatingSystem,
-          asOf: reportedDevice.receivedAtUtc,
-        }
-      : {
-          appVersion: driver?.appVersion,
-          buildNumber: null,
-          platform: driver?.platform,
-          deviceModel: driver?.deviceModel,
-          operatingSystem: driver?.operatingSystem,
-          asOf: null,
-        };
-
-  // Same approval rule as the vehicle approvals page.
-  const canApproveVehicleRequests =
-    isSuperAdmin ||
-    hasAdminTier(user, 'fleet_manager') ||
-    user?.approvalPrivileges?.canApproveVehicleRequests === true;
-  // Shares the approvals page cache; newest-first.
-  const { data: vehicleRequests } = useQuery({
+  const policy = useDriverAppVersionPolicy();
+  const settings = useDriverAppSettings(driver.id);
+  // Shares the approvals page cache; newest first.
+  const requests = useQuery({
     queryKey: adminQueryKeys.vehicles.requestsByScope('all'),
     queryFn: () => getVehicleRequests(),
-    enabled: !!id && canApproveVehicleRequests,
+    enabled: rights.reviewVehicleRequests,
     staleTime: 30_000,
   });
-  const pendingVehicleRequest = vehicleRequests?.find(
-    (request) => request.driverId === id && request.status === 'pending',
+  const vehicleRequest = requests.data?.find(
+    (request) => request.driverId === driver.id && request.status === 'pending',
   );
 
-  const approvePendingVehicleMutation = useMutation({
-    mutationFn: (requestId: string) =>
-      reviewVehicleRequest(requestId, { approved: true }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['driver', id],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.vehicles.requests,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.shell.all,
-      });
-      setShowPendingVehiclePanel(false);
-      setError('');
-      setToastMsg(
-        'Pending vehicle request approved. Vehicle details and uploaded documents were applied.',
-      );
-    },
+  const compliance = useDriverCompliance(
+    driver.id,
+    rights.manage && driver.approvalStatus === 'approved',
+  );
+  const block = rideBlock(driver, compliance.data);
+  const failed = failedChecks({ policy, settings, requests, compliance });
+
+  const isPending = driver.approvalStatus === 'pending_approval';
+  const isRejected = driver.approvalStatus === 'rejected';
+  const conditions = isPending ? approvalConditions(driver) : [];
+  const problems = driverProblems(driver, {
+    policy: policy.data,
+    settings: settings.data?.driverId === driver.id ? settings.data : undefined,
+    compliance: compliance.data,
+    failed,
+    hasVehicleRequest: Boolean(vehicleRequest),
   });
 
-  useEffect(() => {
-    setLicensePreviewFailed(false);
-    setShowLicensePortal(false);
-  }, [driver?.licenseUrl]);
-
-  useEffect(() => {
-    if (!id) return;
-    setHasVehicleDraft(Boolean(readAddVehicleDraft(id)));
-  }, [id, showAddVehicle]);
-
-  const [editForm, setEditForm] = useState<UpdateDriverRequest>({});
-
-  const updateMutation = useMutation({
-    mutationFn: (data: UpdateDriverRequest) => updateDriver(id!, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', id],
-      });
-      setIsEditing(false);
-      setError('');
+  const refreshRegistration = () => {
+    for (const queryKey of [
+      ['driver', driver.id],
+      adminQueryKeys.drivers.all,
+      adminQueryKeys.drivers.pending,
+      adminQueryKeys.stats.all,
+      adminQueryKeys.shell.all,
+    ])
+      void queryClient.invalidateQueries({ queryKey });
+  };
+  const reportRefusal = useLateRefusal(driver.fullName);
+  const approve = useMutation({
+    mutationFn: () => approveDriver(driver.id),
+    onSuccess: (saved) => {
+      keepSavedDriver(queryClient, saved);
+      setToast('Driver approved.');
     },
-    onError: (err) =>
-      setError(
-        getUserFacingError(
-          err,
-          'The driver details could not be updated. Try again.',
-        ),
+    onError: (error) =>
+      reportRefusal(
+        'We could not approve',
+        getUserFacingError(error, APPROVE_FAILED),
       ),
+    // A refusal can mean that the phone or the fee changed since we loaded the page.
+    onSettled: refreshRegistration,
   });
-
-  const corporateEnrollmentMutation = useMutation({
-    mutationFn: (isCorporateDriver: boolean) =>
-      updateDriver(id!, { isCorporateDriver }),
-    onSuccess: (updatedDriver, isCorporateDriver) => {
-      queryClient.setQueryData(['driver', id], updatedDriver);
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.drivers.all,
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.corporate.requests,
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.shell.all,
-      });
-      setError('');
-      setToastMsg(
-        isCorporateDriver
-          ? 'Corporate enrolment enabled. The driver can now receive eligible corporate ride requests.'
-          : 'Corporate enrolment disabled. The driver has been removed from corporate ride eligibility.',
-      );
-    },
-    onError: (err) =>
-      setError(
-        getUserFacingError(
-          err,
-          'Corporate enrolment could not be changed. Try again.',
-        ),
-      ),
-  });
-
-  const sendOfflineMutation = useMutation({
-    mutationFn: () => sendDriverOffline(id!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.drivers.all,
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.stats.all,
-      });
-      setError('');
-      setToastMsg('Driver sent Offline.');
-    },
-    onError: () =>
-      setError(
-        'Could not send the driver offline. Check whether they have an active ride and try again.',
-      ),
-  });
-
-  const activateMutation = useMutation({
-    mutationFn: () => activateDriver(id!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', id],
-      });
-    },
-  });
-
-  const approveMutation = useMutation({
-    mutationFn: () => approveDriver(id!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['pendingDrivers'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.shell.all,
-      });
-      setError('');
-    },
-    onError: (err) =>
-      setError(
-        getUserFacingError(err, 'The driver could not be approved. Try again.'),
-      ),
-  });
-
-  const reverseRejectionMutation = useMutation({
-    mutationFn: () => reverseDriverRejection(id!),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['driver', id],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.drivers.all,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.drivers.pending,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.stats.all,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.shell.all,
-      });
-      setError('');
-      setToastMsg(
+  const reverse = useMutation({
+    mutationFn: () => reverseDriverRejection(driver.id),
+    onSuccess: (saved) => {
+      keepSavedDriver(queryClient, saved);
+      refreshRegistration();
+      setToast(
         'Driver is pending review again. Registration fee and ledger records were preserved.',
       );
     },
     onError: (error) =>
-      setError(
-        getUserFacingError(
-          error,
-          'The rejection could not be reversed. Try again.',
-        ),
+      reportRefusal(
+        'We could not reverse the rejection of',
+        getUserFacingError(error, REVERSE_FAILED),
       ),
   });
 
-  const rejectMutation = useMutation({
-    mutationFn: (reason: string) =>
-      rejectDriver(id!, reason, rejectionCorrectionCode),
-    onSuccess: (updatedDriver) => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['pendingDrivers'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.shell.all,
-      });
-      setShowRejectModal(false);
-      setRejectReason('');
-      setRejectionCorrectionCode('support');
-      setError('');
-      setToastMsg(
-        updatedDriver.registrationFeeSettlementMode === 'ledger_deferred'
-          ? 'Driver rejected. The existing ledger owing remains and no refund was created.'
-          : updatedDriver.registrationFeeStatus !== 'paid' &&
-              updatedDriver.registrationFeeRefundStatus === 'not_required'
-            ? 'Driver rejected. No paid registration fee required a refund.'
-            : `Driver rejected. Registration fee refund status: ${(updatedDriver.registrationFeeRefundStatus ?? 'action pending').replace(/_/g, ' ')}.`,
-      );
-    },
-    onError: (err) =>
-      setError(
-        getUserFacingError(err, 'The driver could not be rejected. Try again.'),
-      ),
-  });
-
-  const handleReject = () => {
-    if (!rejectReason.trim()) {
-      setError('Please provide a reason for rejection');
-      return;
-    }
-    rejectMutation.mutate(rejectReason);
-  };
-
-  const startEditing = () => {
-    setEditForm({
-      email: driver?.email,
-      phone: driver?.phone || '',
-      firstName: driver?.firstName,
-      lastName: driver?.lastName,
-      licenseNumber: driver?.licenseNumber,
-      licenseExpiry: driver?.licenseExpiry
-        ? new Date(driver.licenseExpiry).toISOString().split('T')[0]
-        : '',
-      isCorporateDriver: Boolean(driver?.isCorporateDriver),
-    });
-    setIsEditing(true);
-  };
-
-  const handleUpdate = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateMutation.mutate(editForm);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
-
-  if (loadError || !driver) {
-    return (
-      <div className="text-center py-12">
-        <h2 className="text-xl font-medium text-foreground">
-          Driver not found
-        </h2>
-        <Link
-          to="/drivers"
-          className="text-primary-600 hover:text-primary-800 mt-2 inline-block"
-        >
-          ← Back to drivers
-        </Link>
-      </div>
-    );
-  }
-
-  const vehicleCards = driverVehicleCards(driver);
-  const isRegistrationFeePaid = driver.registrationFeeStatus === 'paid';
-  const activeCorporatePreferences = (driver.corporatePreferences ?? []).filter(
-    (preference) => preference.status.toLowerCase() === 'approved',
-  );
-  const disbursementCandidate = targetedDriverDisbursementCandidate(
-    driver,
-    !driver.defaultPayoutMethodMasked,
-  );
+  const vehicle = driver.vehicles[0];
+  const since =
+    driver.approvalStatus === 'approved' && driver.approvedAt
+      ? `Driver since ${dateOnly(driver.approvedAt)}`
+      : `Applied on ${dateOnly(driver.createdAt)}`;
 
   return (
-    <div className="mx-auto">
-      {/* Multi-driver navigation bar */}
-      {driverIds.length > 1 && (
-        <div className="mb-3 flex items-center gap-2 border-y border-border py-1 text-xs">
-          <button
-            type="button"
-            onClick={() => navigateToIndex(currentIndex - 1)}
-            disabled={!hasPrev}
-            className="admin-icon-button"
-            aria-label="Previous driver"
-          >
-            <EcorideBackButtonIcon
-              aria-hidden="true"
-              sx={{ fontSize: 16 }}
-            />
-          </button>
-          <span className="flex-1 text-center text-muted-foreground">
-            Driver {currentIndex + 1} of {driverIds.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => navigateToIndex(currentIndex + 1)}
-            disabled={!hasNext}
-            className="admin-icon-button"
-            aria-label="Next driver"
-          >
-            <EcorideForwardIcon
-              aria-hidden="true"
-              sx={{ fontSize: 16 }}
-            />
-          </button>
-        </div>
-      )}
-      {/* Header */}
-      <div className="mb-4 flex min-w-0 items-center gap-2 max-sm:items-start">
-        {driver.profilePictureUrl ? (
-          <button
-            type="button"
-            className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full max-sm:h-11 max-sm:w-11"
-            onClick={() =>
-              setProfilePicture({
-                url: driver.profilePictureUrl!,
-                name: driver.fullName,
-              })
-            }
-            aria-label={`View ${driver.fullName}'s profile picture`}
-          >
-            <img
-              src={driver.profilePictureUrl}
-              alt=""
-              className="h-16 w-16 rounded-full object-cover max-sm:h-11 max-sm:w-11"
-            />
-          </button>
-        ) : (
-          <Link
-            to={`/drivers/${driver.id}`}
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground max-sm:h-11 max-sm:w-11"
-            aria-label={`View ${driver.fullName}`}
-          >
-            <span className="text-xs font-medium text-muted-foreground hover:underline">
-              {driver.fullName
-                .split(' ')
-                .map((part) => part[0])
-                .join('')}
-            </span>
-          </Link>
-        )}
+    <>
+      <div className="mb-4 flex min-w-0 items-start gap-3">
+        <DriverPicture driver={driver} />
         <div className="min-w-0 flex-1">
           <PageHeader
-            title={driver.fullName}
+            title={
+              <span className="[overflow-wrap:anywhere]">
+                {driver.fullName}
+              </span>
+            }
             subtitle={
-              <>
-                <p>
-                  Driver profile, verification status, and operational controls.
-                </p>
-                <ActiveContactDetails
-                  inline
-                  email={driver.email}
-                  phone={driver.phone}
-                  showEmail={Boolean(driver.email)}
-                  showPhone={Boolean(driver.phone)}
-                />
-                {/* Status and Approval Pills */}
-                <div className="flex flex-wrap items-center gap-2 mt-1">
-                  {ranks?.overallPercentile != null && (
-                    <span className={statusPill(ranks.overallPercentile)}>
-                      {percentile({
-                        percentile: ranks.overallPercentile,
-                        cohortSize: ranks.cohortSize,
-                      })}
-                    </span>
-                  )}
-                  <StatusPill status={driver.status} />
-                  <StatusPill status={driver.approvalStatus} />
-                  <StatusPill
-                    tone={isRegistrationFeePaid ? 'success' : 'warning'}
-                  >
-                    {isRegistrationFeePaid ? 'Fee Paid' : 'Fee Unpaid'}
-                  </StatusPill>
-                  {!driver.isActive && (
-                    <StatusPill tone="danger">Inactive</StatusPill>
-                  )}
-                  <StatusPill
-                    tone={
-                      activeCorporatePreferences.length > 0 ? 'info' : 'neutral'
-                    }
-                  >
-                    {activeCorporatePreferences.length > 0
-                      ? `Preferred by ${activeCorporatePreferences.length} corporate${activeCorporatePreferences.length === 1 ? '' : 's'}`
-                      : 'No Corporate Priority'}
-                  </StatusPill>
-                  {/* App version pill */}
-                  {(() => {
-                    const isOutdated = currentDriverAppVersion
-                      ? isDriverVersionOutdated(
-                          driver.appVersion,
-                          currentDriverAppVersion,
-                        )
-                      : null;
-                    return (
-                      <StatusPill
-                        className="font-mono"
-                        tone={
-                          isOutdated === null
-                            ? 'neutral'
-                            : isOutdated
-                              ? 'danger'
-                              : 'success'
-                        }
-                      >
-                        App {formatAppVersion(driver.appVersion)}{' '}
-                        {isOutdated === null
-                          ? '(Policy unavailable)'
-                          : isOutdated
-                            ? `(Outdated < v${currentDriverAppVersion})`
-                            : '(Current)'}
-                      </StatusPill>
-                    );
-                  })()}
-                  {/* Restriction pill */}
-                  {driver.isAccessRestricted && (
-                    <span
-                      title={driver.restrictionReason || 'Access Restricted'}
-                    >
-                      <StatusPill tone="danger">Restricted Access</StatusPill>
-                    </span>
-                  )}
-                </div>
-              </>
+              <span className="text-muted-foreground">
+                {since}
+                {vehicle
+                  ? ` · ${vehicle.make} ${vehicle.model}, ${vehicle.licensePlate}`
+                  : ''}
+              </span>
             }
             right={
-              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                {canTriggerDisbursement ? (
+              (isPending || isRejected) && !rights.decide ? (
+                <span className="text-xs text-muted-foreground">
+                  Needs the right to approve drivers
+                </span>
+              ) : isPending ? (
+                <div className="flex flex-wrap items-center gap-2 max-sm:-ml-14">
                   <button
                     type="button"
                     className="btn-green"
-                    onClick={() => setShowDisbursementDialog(true)}
+                    disabled={approve.isPending || !canApproveNow(conditions)}
+                    onClick={async () => {
+                      if (
+                        await dialog.confirm(
+                          'Approve this driver? They will be able to log in and accept rides.',
+                        )
+                      )
+                        approve.mutate();
+                    }}
                   >
-                    Trigger Disbursement
+                    {approve.isPending ? 'Approving…' : 'Approve'}
                   </button>
-                ) : null}
+                  <button
+                    type="button"
+                    className={RED_OUTLINE_BUTTON}
+                    disabled={approve.isPending}
+                    onClick={() => setIsRejecting(true)}
+                  >
+                    Reject
+                  </button>
+                  {rights.scheduleBatch ? (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() =>
+                        navigate('/pending-drivers', {
+                          state: { addToBatch: driver.id },
+                        })
+                      }
+                    >
+                      Add to Schedule Batch
+                    </button>
+                  ) : null}
+                </div>
+              ) : isRejected ? (
                 <button
                   type="button"
-                  className="btn-secondary"
-                  onClick={() =>
-                    navigate(
-                      `/drivers/${encodeURIComponent(driver.id)}/live-tracking`,
+                  className="btn-secondary max-sm:-ml-14"
+                  disabled={reverse.isPending}
+                  onClick={async () => {
+                    if (
+                      await dialog.confirm(
+                        `Return ${driver.fullName} to pending review? Their fee, refund status and ledger owing will be preserved. Approval remains a separate action.`,
+                      )
                     )
-                  }
+                      reverse.mutate();
+                  }}
                 >
-                  View Live Map
+                  {reverse.isPending ? 'Reversing…' : 'Reverse rejection'}
                 </button>
-                <RowActionsMenu
-                  triggerLabel="View More Details"
-                  ariaLabel="View More Details"
-                  triggerClassName="btn-secondary inline-flex items-center gap-2"
-                  items={[
-                    {
-                      label: 'Replay last rides',
-                      onSelect: () =>
-                        navigate(
-                          `/drivers/${encodeURIComponent(driver.id)}/live-tracking?replay=5`,
-                        ),
-                    },
-                    {
-                      label: 'View Activity',
-                      onSelect: () =>
-                        setActivityView({
-                          metric: 'activity',
-                          period: 'all',
-                        }),
-                    },
-                    {
-                      label: isDownloadingReport
-                        ? 'Downloading…'
-                        : 'Download PDF',
-                      disabled: !id || isDownloadingReport,
-                      onSelect: async () => {
-                        if (!id) return;
-                        try {
-                          setIsDownloadingReport(true);
-                          await downloadDriverReportPdf(id, driver.fullName);
-                        } finally {
-                          setIsDownloadingReport(false);
-                        }
-                      },
-                    },
-                    ...(driver.approvalStatus === 'approved' && !isEditing
-                      ? [{ label: 'Edit', onSelect: startEditing }]
-                      : []),
-                  ]}
-                />
-
-                {driver.approvalStatus === 'rejected' &&
-                  (isSuperAdmin ||
-                    user?.approvalPrivileges?.canApproveDriverRequests) && (
-                    <button
-                      className="btn-secondary"
-                      disabled={reverseRejectionMutation.isPending}
-                      onClick={async () => {
-                        if (
-                          await dialog.confirm(
-                            `Return ${driver.fullName} to pending review? Their fee, refund status and ledger owing will be preserved. Approval remains a separate action.`,
-                          )
-                        ) {
-                          reverseRejectionMutation.mutate();
-                        }
-                      }}
-                    >
-                      Reverse rejection
-                    </button>
-                  )}
-
-                {/* Approval actions for pending drivers */}
-                {driver.approvalStatus === 'pending_approval' && (
-                  <>
-                    {isSuperAdmin ? (
-                      <>
-                        <button
-                          onClick={() => {
-                            navigate('/pending-drivers', {
-                              state: { addToBatch: driver.id },
-                            });
-                          }}
-                          className="btn-secondary"
-                        >
-                          Add to Schedule Batch
-                        </button>
-                        <button
-                          onClick={async () => {
-                            if (!isRegistrationFeePaid) {
-                              setError(
-                                'Registration fee must be paid before approval.',
-                              );
-                              return;
-                            }
-
-                            if (
-                              await dialog.confirm(
-                                'Approve this driver? They will be able to log in and accept rides.',
-                              )
-                            ) {
-                              approveMutation.mutate();
-                            }
-                          }}
-                          className="btn-green"
-                          disabled={
-                            approveMutation.isPending || !isRegistrationFeePaid
-                          }
-                        >
-                          {approveMutation.isPending
-                            ? 'Approving...'
-                            : 'Approve'}
-                        </button>
-                        <button
-                          onClick={() => setShowRejectModal(true)}
-                          className="btn-danger"
-                          disabled={rejectMutation.isPending}
-                        >
-                          Reject
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">
-                        Super admin approval required
-                      </span>
-                    )}
-                  </>
-                )}
-
-                {/* {driver.approvalStatus === 'approved' &&
-          driver.isActive &&
-          isSuperAdmin ? (
-            <button
-              onClick={async () => {
-                if (
-                  await dialog.confirm(
-                    'Send this driver offline? Their account remains active and the selected presence policy controls when they can return online.',
-                  )
-                ) {
-                  sendOfflineMutation.mutate();
-                }
-              }}
-              className="btn-danger"
-              disabled={sendOfflineMutation.isPending}
-            >
-              {sendOfflineMutation.isPending
-                ? 'Sending Offline…'
-                : 'Send Offline'}
-            </button>
-          ) : driver.approvalStatus === 'approved' &&
-            !driver.isActive &&
-            isSuperAdmin ? (
-            <button
-              onClick={() => activateMutation.mutate()}
-              className="btn-green"
-              disabled={activateMutation.isPending}
-            >
-              Activate
-            </button>
-          ) : null} */}
-
-                <RowActionsMenu
-                  triggerLabel="Destructive Actions"
-                  ariaLabel="Destructive Actions"
-                  triggerClassName="btn-secondary inline-flex items-center gap-2"
-                  items={[
-                    {
-                      label: sendOfflineMutation.isPending
-                        ? 'Sending Offline…'
-                        : 'Send Offline',
-                      onSelect: async () => {
-                        if (
-                          await dialog.confirm(
-                            'Send this driver offline? Their account remains active and the selected presence policy controls when they can return online.',
-                          )
-                        ) {
-                          sendOfflineMutation.mutate();
-                        }
-                      },
-                    },
-                    {
-                      label: 'Temporarily Suspend',
-                      onSelect: () => setShowSuspension(true),
-                      disabled: Boolean(
-                        driver.suspendedUntil &&
-                        new Date(driver.suspendedUntil).getTime() > Date.now(),
-                      ),
-                    },
-                    {
-                      label: 'Activate/Deactivate',
-                      onSelect: () => activateMutation.mutate(),
-                      disabled: activateMutation.isPending,
-                    },
-                    {
-                      label: corporateEnrollmentMutation.isPending
-                        ? 'Updating Corporate Enrolment...'
-                        : driver.isCorporateDriver
-                          ? 'Disable Corporate Enrolment'
-                          : 'Enable Corporate Enrolment',
-                      tone: driver.isCorporateDriver ? 'danger' : 'default',
-                      disabled:
-                        corporateEnrollmentMutation.isPending ||
-                        driver.approvalStatus !== 'approved',
-                      onSelect: async () => {
-                        const enableCorporate = !driver.isCorporateDriver;
-                        const action = enableCorporate ? 'enable' : 'disable';
-                        const effect = enableCorporate
-                          ? 'This driver will become eligible to receive corporate ride requests.'
-                          : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
-
-                        if (
-                          await dialog.confirm(
-                            `Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`,
-                          )
-                        ) {
-                          corporateEnrollmentMutation.mutate(enableCorporate);
-                        }
-                      },
-                    },
-                    {
-                      label: driver.isAccessRestricted
-                        ? 'Lift Access Restriction'
-                        : 'Restrict Access / Block',
-                      tone: driver.isAccessRestricted ? 'default' : 'danger',
-                      onSelect: () => setShowRestrictDialog(true),
-                    },
-                    ...(isSuperAdmin
-                      ? [
-                          {
-                            label: driver.signInBlock
-                              ? 'Lift Sign-in Block'
-                              : 'Revoke & Block',
-                            tone: driver.signInBlock
-                              ? ('default' as const)
-                              : ('danger' as const),
-                            onSelect: () => setShowRevokeBlockDialog(true),
-                          },
-                        ]
-                      : []),
-                  ]}
-                />
-              </div>
+              ) : undefined
             }
           />
         </div>
       </div>
-
-      {activityView && (
-        <DriverActivityDrawer
-          key={`${driver.id}-${activityView.metric}-${activityView.period}`}
-          driverId={driver.id}
-          driverName={driver.fullName}
-          profilePictureUrl={driver.profilePictureUrl}
-          metric={activityView.metric}
-          period={activityView.period}
-          onClose={() => setActivityView(null)}
-        />
-      )}
-      {showSuspension && (
-        <SuspendDriverDialog
-          driverId={driver.id}
-          driverName={driver.fullName}
-          onClose={() => setShowSuspension(false)}
-        />
-      )}
-
-      {/* Reject Modal */}
-      {showRejectModal && (
-        <AdminSidePanel
-          labelledBy={panelTitleId + '-2'}
-          onClose={() => setShowRejectModal(false)}
-          size="md"
-        >
-          <div
-            className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h3
-              id={panelTitleId + '-2'}
-              className="text-sm font-medium text-foreground mb-2"
-            >
-              Reject Driver Registration
-            </h3>
-            <p className="text-xs text-muted-foreground mb-4">
-              Choose the correction portal and explain what the driver must fix.
-              The financial outcome below is applied immediately.
-            </p>
-            <div>
-              <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                Correction required
-              </label>
-              <DataSelector
-                ariaLabel="Registration correction required"
-                className="w-full"
-                value={rejectionCorrectionCode}
-                onChange={(value) =>
-                  setRejectionCorrectionCode(
-                    value as DriverRegistrationCorrectionCode,
-                  )
-                }
-                options={registrationCorrectionOptions}
-              />
-            </div>
-            <div className="border-y border-border py-3 text-xs">
-              <p className="font-medium text-foreground">
-                Registration fee outcome
-              </p>
-              {driver.registrationFeeStatus !== 'paid' ? (
-                <p className="mt-1 text-muted-foreground">
-                  No fee was paid, so no refund or ledger change will be
-                  created.
-                </p>
-              ) : driver.registrationFeeSettlementMode === 'ledger_deferred' ? (
-                <p className="mt-1 text-muted-foreground">
-                  The fee remains a single owing ledger balance. No refund or
-                  replacement fee is required.
-                </p>
-              ) : (
-                <p className="mt-1 text-red-700">
-                  {formatMK(driver.registrationFeeAmountMwk ?? 0)} will be
-                  disbursed to the original payer phone, with the verified
-                  driver phone as fallback. The driver must pay again after
-                  correcting and resubmitting.
-                </p>
-              )}
-            </div>
-            <label className={`${FORM_LABEL_CLASS} mb-1`}>
-              Reason sent to driver
-            </label>
-            <TextAreaControl
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              className="input w-full h-32 resize-none"
-              placeholder="Enter rejection reason..."
-            />
-            <div className={PANEL_BOTTOM_STYLE}>
-              <button
-                onClick={() => {
-                  setShowRejectModal(false);
-                  setRejectReason('');
-                  setRejectionCorrectionCode('support');
-                }}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleReject}
-                className="btn-danger"
-                disabled={rejectMutation.isPending || !rejectReason.trim()}
-              >
-                {rejectMutation.isPending ? 'Rejecting...' : 'Reject Driver'}
-              </button>
-            </div>
-          </div>
-        </AdminSidePanel>
-      )}
-
-      {error && (
+      {approve.isError || reverse.isError ? (
         <InlineNotice
           tone="error"
           className="mb-4"
         >
-          {error}
+          {approve.isError
+            ? getUserFacingError(approve.error, APPROVE_FAILED)
+            : getUserFacingError(reverse.error, REVERSE_FAILED)}
         </InlineNotice>
-      )}
+      ) : null}
 
-      {/* Driver Info */}
-      <DriverPerformanceCards
-        key={driver.id}
-        driverId={driver.id}
-        onMetricClick={(metric, period) => setActivityView({ metric, period })}
+      <DriverStateRow
+        driver={driver}
+        block={block}
       />
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-gutter border-t border-border">
-        {/* Personal Info */}
-        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
-          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
-            Personal Information
-          </h2>
-          {isEditing ? (
-            <form
-              onSubmit={handleUpdate}
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div>
-                  <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                    First Name
-                  </label>
-                  <InputControl
-                    type="text"
-                    value={editForm.firstName || ''}
-                    onChange={(e) =>
-                      setEditForm({
-                        ...editForm,
-                        firstName: e.target.value,
-                      })
-                    }
-                    className="input"
-                  />
-                </div>
-                <div>
-                  <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                    Last Name
-                  </label>
-                  <InputControl
-                    type="text"
-                    value={editForm.lastName || ''}
-                    onChange={(e) =>
-                      setEditForm({
-                        ...editForm,
-                        lastName: e.target.value,
-                      })
-                    }
-                    className="input"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>Email</label>
-                <InputControl
-                  type="email"
-                  value={editForm.email || ''}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      email: e.target.value,
-                    })
-                  }
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>Phone</label>
-                <PhoneInputControl
-                  aria-label="Phone number"
-                  value={editForm.phone || ''}
-                  onChange={(phone) => setEditForm({ ...editForm, phone })}
-                  className="input"
-                />
-              </div>
 
-              <div>
-                <label className="flex items-center gap-2 border-y border-border py-3">
-                  <InputControl
-                    type="checkbox"
-                    checked={Boolean(editForm.isCorporateDriver)}
-                    onChange={(e) =>
-                      setEditForm({
-                        ...editForm,
-                        isCorporateDriver: e.target.checked,
-                      })
-                    }
-                    className="h-4 w-4"
-                  />
-                  <div>
-                    <div className="text-xs font-medium text-foreground">
-                      Corporate driver
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Receives corporate ride requests
-                    </div>
-                  </div>
-                </label>
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={updateMutation.isPending}
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(false)}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : (
-            <dl className="space-y-2">
-              <div>
-                <dt className="text-xs text-muted-foreground">Email</dt>
-                <dd className="text-xs text-foreground">
-                  <ContactEmail email={driver.email} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Phone</dt>
-                <dd className="text-xs text-foreground">
-                  <ContactPhone phone={driver.phone} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  National ID / Passport
-                </dt>
-                <dd className="text-xs text-foreground font-mono">
-                  {driver.nationalId || '-'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">KYC Status</dt>
-                <dd>
-                  <StatusPill
-                    tone={
-                      driver.kycStatus === 'verified'
-                        ? 'success'
-                        : driver.kycStatus === 'rejected'
-                          ? 'danger'
-                          : 'warning'
-                    }
-                  >
-                    {driver.kycStatus.charAt(0).toUpperCase() +
-                      driver.kycStatus.slice(1)}
-                  </StatusPill>
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  Registration Fee
-                </dt>
-                <dd className="flex flex-wrap items-center gap-2">
-                  <StatusPill
-                    tone={isRegistrationFeePaid ? 'success' : 'warning'}
-                  >
-                    {isRegistrationFeePaid ? 'Paid' : 'Unpaid'}
-                  </StatusPill>
-                  {driver.registrationFeeAmountMwk != null && (
-                    <span className="text-xs font-mono text-foreground">
-                      {formatMK(driver.registrationFeeAmountMwk)}
-                    </span>
-                  )}
-                  {driver.registrationFeePaidAt && (
-                    <span className="text-xs text-muted-foreground">
-                      {formatDate(driver.registrationFeePaidAt)}
-                    </span>
-                  )}
-                  {driver.registrationFeeSettlementMode && (
-                    <StatusPill tone="neutral">
-                      {toTitleCase(
-                        driver.registrationFeeSettlementMode.replace(/_/g, ' '),
-                      )}
-                    </StatusPill>
-                  )}
-                  {driver.registrationFeeRefundStatus &&
-                    driver.registrationFeeRefundStatus !== 'not_required' && (
-                      <StatusPill
-                        tone={
-                          driver.registrationFeeRefundStatus === 'succeeded'
-                            ? 'success'
-                            : driver.registrationFeeRefundStatus === 'failed'
-                              ? 'danger'
-                              : 'warning'
-                        }
-                      >
-                        Refund{' '}
-                        {driver.registrationFeeRefundStatus.replace(/_/g, ' ')}
-                      </StatusPill>
-                    )}
-                  {driver.registrationFeeRefundMaskedDestination && (
-                    <span className="text-xs text-muted-foreground">
-                      Destination{' '}
-                      {driver.registrationFeeRefundMaskedDestination}
-                    </span>
-                  )}
-                  {driver.registrationFeeNotes && (
-                    <span className="w-full text-xs text-muted-foreground">
-                      *{driver.registrationFeeNotes}
-                    </span>
-                  )}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  Corporate Driver
-                </dt>
-                <dd>
-                  <StatusPill
-                    tone={driver.isCorporateDriver ? 'info' : 'neutral'}
-                  >
-                    {driver.isCorporateDriver ? 'Yes' : 'No'}
-                  </StatusPill>
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  Corporate favourites
-                </dt>
-                <dd className="mt-1 space-y-2">
-                  {activeCorporatePreferences.length === 0 ? (
-                    <span className="text-xs text-muted-foreground">
-                      Not currently favourited by a corporate account.
-                    </span>
-                  ) : (
-                    activeCorporatePreferences.map((preference) => (
-                      <div
-                        key={preference.companyId}
-                        className="border-t border-border pt-2 text-xs"
-                      >
-                        <div className="font-medium text-foreground">
-                          {preference.companyName}
-                        </div>
-                        <div className="mt-0.5 text-muted-foreground">
-                          Added {formatDate(preference.addedAt)}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </div>
-
-        {/* License Info */}
-        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
-          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
-            License Information
-          </h2>
-          {isEditing ? (
-            <div className="space-y-4">
-              <div>
-                <span className={`${FORM_LABEL_CLASS} mb-1`}>Driver ID</span>
-                <span className="block text-xs text-foreground font-mono select-all break-all">
-                  {driver.id}
-                </span>
-              </div>
-              <div>
-                <span className={`${FORM_LABEL_CLASS} mb-1`}>User ID</span>
-                <span className="block text-xs text-foreground font-mono select-all break-all">
-                  {driver.userId}
-                </span>
-              </div>
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                  License Number
-                </label>
-                <InputControl
-                  type="text"
-                  value={editForm.licenseNumber || ''}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      licenseNumber: e.target.value,
-                    })
-                  }
-                  className="input"
-                />
-              </div>
-              <DateInputField
-                label="License Expiry"
-                value={editForm.licenseExpiry || ''}
-                onChange={(value) =>
-                  setEditForm({
-                    ...editForm,
-                    licenseExpiry: value,
-                  })
-                }
-                inputClassName="input"
-              />
-            </div>
-          ) : (
-            <dl className="space-y-2">
-              <div>
-                <dt className="text-xs text-muted-foreground">Driver ID</dt>
-                <dd className="text-xs text-foreground font-mono select-all break-all">
-                  {driver.id}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">User ID</dt>
-                <dd className="text-xs text-foreground font-mono select-all break-all">
-                  {driver.userId}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  License Number
-                </dt>
-                <dd className="text-xs text-foreground font-mono">
-                  {driver.licenseNumber}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  License Expiry
-                </dt>
-                <dd className="text-xs text-foreground">
-                  {formatDate(driver.licenseExpiry, { mode: 'date' })}
-                  {new Date(driver.licenseExpiry) <
-                    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
-                    <StatusPill
-                      status="expiring_soon"
-                      className="ml-2"
-                    >
-                      Expiring Soon
-                    </StatusPill>
-                  )}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  License Document
-                </dt>
-                <dd className="text-foreground">
-                  {driver.licenseUrl ? (
-                    <div className="space-y-2 pt-1">
-                      <DocumentPreview
-                        src={driver.licenseUrl}
-                        alt="Driver license"
-                        previewFailed={licensePreviewFailed}
-                        onError={() => setLicensePreviewFailed(true)}
-                        frameClassName="w-full border"
-                        aspectClassName="aspect-[16/10]"
-                        imageClassName="h-full w-full object-cover object-top"
-                      />
-                      <div className="flex justify-end pt-0">
-                        <button
-                          type="button"
-                          onClick={() => setShowLicensePortal(true)}
-                          className="text-xs text-primary-600 hover:text-primary-800 underline"
-                          aria-haspopup="dialog"
-                        >
-                          View Driver&apos;s License
-                        </button>
-                      </div>
-                    </div>
-                  ) : driver.hasLicenseOnFile ? (
-                    <span className="text-muted-foreground">
-                      License on file
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground max-sm:text-xs">
-                      No license uploaded
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </div>
-
-        {/* Performance Info */}
-        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
-          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
-            Performance
-          </h2>
-          <dl className="space-y-2">
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Rating</dt>
-              <dd className="flex items-center gap-1">
-                <EcorideStarIcon
-                  className="text-yellow-400"
-                  sx={{ fontSize: 16 }}
-                  aria-hidden="true"
-                />
-                <span className="text-xs font-medium">
-                  {driver.rating.toFixed(2)}
-                </span>
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Total Completed Trips
-              </dt>
-              <dd className="text-xs font-medium">{driver.totalTrips}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Total Cancelled Trips
-              </dt>
-              <dd
-                className="text-xs font-medium"
-                aria-live="polite"
-              >
-                {cancelledTripsQuery.isError ? (
-                  <button
-                    type="button"
-                    className="text-primary-600 underline"
-                    onClick={() => void cancelledTripsQuery.refetch()}
-                    aria-label="Retry loading total cancelled trips"
-                  >
-                    Unavailable · Retry
-                  </button>
-                ) : cancelledTripsQuery.data ? (
-                  cancelledTripsQuery.data.relevantCancelledTrips.toLocaleString(
-                    'en-US',
-                  )
-                ) : (
-                  'Loading…'
-                )}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Total Earnings</dt>
-              <dd
-                className={`text-xs font-medium ${(driver.totalEarnings ?? 0) > 0 ? 'text-emerald-600' : (driver.totalEarnings ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
-              >
-                {formatMKDecimal(driver.totalEarnings)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Current Net Position
-              </dt>
-              <dd
-                className={`text-xs font-medium ${(driver.currentNetBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.currentNetBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
-              >
-                {formatMKDecimal(Math.abs(driver.currentNetBalance ?? 0))}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Mature Available
-              </dt>
-              <dd
-                className={`text-xs font-medium ${(driver.matureAvailableBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.matureAvailableBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
-              >
-                {formatMKDecimal(driver.matureAvailableBalance ?? 0)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Pending Payout</dt>
-              <dd
-                className={`text-xs font-medium ${(driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
-              >
-                {formatMKDecimal(driver.pendingDisbursementAmount ?? 0)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Lifetime Disbursed
-              </dt>
-              <dd
-                className={`text-xs font-medium ${(driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
-              >
-                {formatMKDecimal(driver.lifetimeDisbursedAmount ?? 0)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Default Payout Method
-              </dt>
-              <dd className="text-xs font-medium capitalize">
-                {driver.defaultPayoutMethodMasked ? (
-                  <>
-                    {(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')}{' '}
-                    <PayoutAccountNumber
-                      target={{
-                        kind: 'driver',
-                        id: driver.id,
-                      }}
-                      masked={driver.defaultPayoutMethodMasked}
-                      methodType={driver.defaultPayoutMethodType}
-                    />
-                  </>
-                ) : (
-                  'Method required'
-                )}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Financial Status
-              </dt>
-              <dd className="text-xs font-medium capitalize">
-                {(driver.financialPositionStatus ?? 'settled').replace(
-                  /_/g,
-                  ' ',
-                )}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">
-                Kilometres Driven
-              </dt>
-              <dd className="text-xs font-medium">
-                {(driver.totalKilometres ?? 0).toFixed(1)} km
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Hours Driven</dt>
-              <dd className="text-xs font-medium">
-                {(driver.totalHours ?? 0).toFixed(1)} hrs
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        {/* App Version & Device Intelligence */}
-        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-medium text-foreground max-sm:text-xs">
-              App Version & Device Intelligence
-            </h2>
-          </div>
-          {deviceIdentity.asOf ? (
-            <p className="mb-2 text-xs text-muted-foreground">
-              Reported by the driver app as of {formatDate(deviceIdentity.asOf)}
-            </p>
-          ) : null}
-          <dl className="space-y-2">
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Installed Driver App Version
-              </dt>
-              <dd className="text-xs font-mono font-medium text-foreground">
-                {formatAppVersion(deviceIdentity.appVersion)}
-                {deviceIdentity.buildNumber
-                  ? ` (build ${deviceIdentity.buildNumber})`
-                  : ''}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Reference Current Version
-              </dt>
-              <dd className="text-xs font-mono font-medium text-foreground">
-                {currentDriverAppVersion
-                  ? formatAppVersion(currentDriverAppVersion)
-                  : 'Policy unavailable'}
-              </dd>
-              <StatusPill
-                tone="info"
-                className="mt-1"
-              >
-                {(deviceIdentity.platform || 'Android')
-                  .toLowerCase()
-                  .includes('ios')
-                  ? 'iOS Platform'
-                  : 'Android Platform'}
-              </StatusPill>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Version Compliance Status
-              </dt>
-              <dd className="mt-1">
-                {!currentDriverAppVersion ? (
-                  <StatusPill tone="neutral">Policy unavailable</StatusPill>
-                ) : isDriverVersionOutdated(
-                    deviceIdentity.appVersion,
-                    currentDriverAppVersion,
-                  ) ? (
-                  <StatusPill tone="danger">
-                    Outdated &lt; v{currentDriverAppVersion}
-                  </StatusPill>
-                ) : (
-                  <StatusPill tone="success">Up to Date</StatusPill>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Device Hardware / Model
-              </dt>
-              <dd className="text-xs text-foreground font-medium">
-                {driver?.deviceIdentity?.displayName ??
-                  (deviceIdentity.deviceModel || '—')}
-              </dd>
-              {renamedRawModel(driver?.deviceIdentity) ? (
-                <dd className="text-xs text-muted-foreground">
-                  {renamedRawModel(driver?.deviceIdentity)}
-                </dd>
-              ) : null}
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Operating System
-              </dt>
-              <dd className="text-xs text-foreground font-medium">
-                {deviceIdentity.operatingSystem || '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                App Download Link ({deviceIdentity.platform || 'Android'})
-              </dt>
-              <dd className="break-all text-xs underline">
-                <a
-                  href={getAppDownloadUrlForPlatform(deviceIdentity.platform)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 hover:underline max-sm:inline-block max-sm:py-2"
-                >
-                  {getAppDownloadUrlForPlatform(deviceIdentity.platform)}
-                </a>
-              </dd>
-            </div>
-          </dl>
-          <div className="pt-3 flex gap-2">
-            <button
-              type="button"
-              className="btn-secondary w-auto text-xs"
-              onClick={() => setShowSmsDialog(true)}
-            >
-              Send App Update Enforcement SMS
-            </button>
-          </div>
-        </div>
-
-        {/* App & Device Settings (driver app reports) */}
-        <DriverAppSettingsCard driverId={driver.id} />
-
-        {/* License Info */}
-
-        {/* Stats */}
-
-        {/* Timestamps */}
-        <div className="card">
-          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
-            Account
-          </h2>
-          <dl className="space-y-2">
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Registered (SAST)
-              </dt>
-              <dd className="text-xs font-mono font-medium text-foreground">
-                {formatDate(driver.createdAt)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Registration origin
-              </dt>
-              <dd className="text-xs break-all text-foreground">
-                {formatRegistrationOrigin(driver)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Last Updated</dt>
-              <dd className="text-xs font-mono text-foreground">
-                {formatDate(driver.updatedAt)}
-              </dd>
-            </div>
-            {driver.approvalStatus === 'approved' && driver.approvedAt && (
-              <div>
-                <dt className="text-xs text-muted-foreground">Approved At</dt>
-                <dd className="text-xs font-mono text-foreground">
-                  {formatDate(driver.approvedAt)}
-                </dd>
-              </div>
-            )}
-            {driver.approvalStatus === 'rejected' && driver.rejectedAt && (
-              <>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Rejected At</dt>
-                  <dd className="text-xs font-mono text-foreground">
-                    {formatDate(driver.rejectedAt)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Rejection Reason
-                  </dt>
-                  <dd className="text-red-600">{driver.rejectionReason}</dd>
-                </div>
-              </>
-            )}
-          </dl>
-          {/* Access Restrictions & Deactivation Controls (moved unchanged into the Account card) */}
-          <div className="mt-3 border-t border-border pt-3">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-medium text-foreground max-sm:text-xs">
-                Access & Arbitrary Restriction Controls
-              </h2>
-            </div>
-            <dl className="space-y-2">
-              <div>
-                <dt className="text-xs text-muted-foreground">Access Status</dt>
-                <StatusPill
-                  tone={driver.isAccessRestricted ? 'danger' : 'success'}
-                >
-                  {driver.isAccessRestricted
-                    ? 'Access Restricted'
-                    : 'Unrestricted Access'}
-                </StatusPill>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  Account Activation Status
-                </dt>
-                <StatusPill tone={driver.isActive ? 'success' : 'danger'}>
-                  {driver.isActive ? 'Active Account' : 'Deactivated'}
-                </StatusPill>
-                {/* <dd className="font-medium text-foreground">
-                {driver.isActive ? 'Active Account' : 'Deactivated'}
-              </dd> */}
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  <span className="block">Corporate Enrolment Status</span>
-                </dt>
-                <dd className="mt-0">
-                  <StatusPill
-                    className="whitespace-nowrap"
-                    tone={driver.isCorporateDriver ? 'info' : 'neutral'}
-                  >
-                    {driver.isCorporateDriver
-                      ? 'Corporate Enabled'
-                      : 'Standard Driver'}
-                  </StatusPill>
-                  <span className="mt-2 block max-w-xl text-xs leading-relaxed text-muted-foreground">
-                    *Enrolled drivers can receive eligible corporate requests.
-                    Company-specific priority assignments are managed
-                    separately.
-                  </span>
-                </dd>
-              </div>
-              {driver.isAccessRestricted && (
-                <>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Active Restriction Reason
-                    </dt>
-                    <dd className="font-medium text-red-700">
-                      {driver.restrictionReason ||
-                        'Arbitrary Administrative Hold'}
-                    </dd>
-                  </div>
-                  {driver.accessRestriction?.restrictedCapabilities && (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Blocked Capabilities
-                      </dt>
-                      <dd className="mt-1 flex flex-wrap gap-1">
-                        {driver.accessRestriction.restrictedCapabilities.map(
-                          (cap) => (
-                            <StatusPill
-                              key={cap}
-                              tone="danger"
-                            >
-                              {cap.replace(/_/g, ' ')}
-                            </StatusPill>
-                          ),
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Restriction Expiry / Duration
-                    </dt>
-                    <dd className="text-foreground">
-                      {driver.accessRestriction?.restrictedUntil
-                        ? formatDate(driver.accessRestriction.restrictedUntil)
-                        : 'Indefinite (Until manually lifted)'}
-                    </dd>
-                  </div>
-                </>
-              )}
-              {driver.signInBlock && (
-                <>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Driver Sign-in Block
-                    </dt>
-                    <dd className="mt-1">
-                      <StatusPill tone="danger">Revoked & Blocked</StatusPill>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Block Reason
-                    </dt>
-                    <dd className="font-medium text-red-700">
-                      {driver.signInBlock.reason || '—'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Blocked Since
-                    </dt>
-                    <dd className="text-foreground">
-                      {formatDate(driver.signInBlock.blockedAt)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Block Expiry / Duration
-                    </dt>
-                    <dd className="text-foreground">
-                      {driver.signInBlock.blockedUntil
-                        ? formatDate(driver.signInBlock.blockedUntil)
-                        : 'Indefinite (Until manually lifted)'}
-                    </dd>
-                  </div>
-                </>
-              )}
-            </dl>
-          </div>
-        </div>
-      </div>
-
-      {/* Vehicles */}
-      <div className="card -mx-gutter -my-4 max-sm:!border-r-0 max-sm:!px-gutter">
-        <div className="flex items-center justify-between mb-4 max-sm:flex-wrap max-sm:gap-2">
-          <h2 className="text-sm font-medium text-foreground max-sm:text-xs">
-            Vehicles
-          </h2>
-          <div className="flex items-center gap-2 max-sm:flex-wrap">
-            {pendingVehicleRequest && (
-              <button
-                type="button"
-                className="btn-green text-xs"
-                disabled={approvePendingVehicleMutation.isPending}
-                onClick={() => {
-                  approvePendingVehicleMutation.reset();
-                  setShowPendingVehiclePanel(true);
-                }}
-              >
-                {approvePendingVehicleMutation.isPending
-                  ? 'Approving…'
-                  : 'Approve from pending'}
-              </button>
-            )}
-            <button
-              onClick={() => setShowAddVehicle(true)}
-              className="btn-secondary text-xs"
-            >
-              {hasVehicleDraft ? 'Continue Vehicle Draft' : '+ Add Vehicle'}
-            </button>
-          </div>
-        </div>
-
-        {vehicleCards.length > 0 ? (
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-            {vehicleCards.map(({ vehicle, primaryDriverId }) => (
-              <VehicleCard
-                key={vehicle.id}
-                vehicle={vehicle}
-                primaryDriverId={primaryDriverId}
-                profileDriverId={driver.id}
-                onGuestDeactivated={(message) =>
-                  setToastMsg({ profileId: driver.id, message })
-                }
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-xs">
-            No vehicles registered
-          </p>
-        )}
-
-        {showPendingVehiclePanel && pendingVehicleRequest && (
-          <PendingVehicleRequestPanel
-            key={pendingVehicleRequest.id}
-            request={pendingVehicleRequest}
-            driverName={driver.fullName}
-            busy={approvePendingVehicleMutation.isPending}
-            error={
-              approvePendingVehicleMutation.isError
-                ? vehicleActionError(
-                    approvePendingVehicleMutation.error,
-                    'The vehicle request could not be approved. Please try again.',
-                  )
-                : ''
-            }
-            onClose={() => setShowPendingVehiclePanel(false)}
-            onApprove={() =>
-              approvePendingVehicleMutation.mutate(pendingVehicleRequest.id)
-            }
-          />
-        )}
-
-        {/* Add Vehicle Modal */}
-        {showAddVehicle && (
-          <AddVehicleModal
-            driverId={driver.id}
-            onClose={() => {
-              setShowAddVehicle(false);
-              setHasVehicleDraft(Boolean(readAddVehicleDraft(driver.id)));
-            }}
-            onSuccess={() => {
-              setShowAddVehicle(false);
-              setHasVehicleDraft(false);
-              queryClient.invalidateQueries({
-                queryKey: ['driver', id],
-              });
-            }}
-          />
-        )}
-        {showDisbursementDialog ? (
-          <TargetedDisbursementDialog
-            drivers={[disbursementCandidate]}
-            onClose={() => setShowDisbursementDialog(false)}
-          />
-        ) : null}
-        {showRestrictDialog && (
-          <RestrictDriverAccessDialog
-            driverId={driver.id}
-            driverName={driver.fullName}
-            phoneNumber={driver.phone}
-            platform={driver.platform}
-            currentAppVersion={driver.appVersion}
-            requiredAppVersion={currentDriverAppVersion ?? undefined}
-            isCurrentlyRestricted={driver.isAccessRestricted}
-            existingReason={driver.restrictionReason}
-            onClose={() => setShowRestrictDialog(false)}
-            onSuccess={(msg) => setToastMsg(msg)}
-          />
-        )}
-        {isSuperAdmin && showRevokeBlockDialog && (
-          <RevokeAndBlockDriverDialog
-            driverId={driver.id}
-            driverName={driver.fullName}
-            activeBlock={driver.signInBlock}
-            onClose={() => setShowRevokeBlockDialog(false)}
-            onSuccess={(msg) => setToastMsg(msg)}
-          />
-        )}
-        {showSmsDialog && (
-          <SendDriverUpdateSmsDialog
-            driverId={driver.id}
-            driverName={driver.fullName}
-            phoneNumber={driver.phone}
-            platform={driver.platform}
-            currentAppVersion={driver.appVersion}
-            defaultTargetVersion={currentDriverAppVersion ?? undefined}
-            onClose={() => setShowSmsDialog(false)}
-            onSuccess={(msg) => setToastMsg(msg)}
-          />
-        )}
-        {showLicensePortal && driver.licenseUrl ? (
-          <DocumentPreviewPortal
-            documentUrl={driver.licenseUrl}
-            title="Driver's License"
-            description={`${driver.fullName} · ${driver.licenseNumber}`}
-            alt={`${driver.fullName}'s driver's license`}
-            downloadName={`${
-              driver.fullName
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-|-$/g, '') || 'driver'
-            }-license`}
-            onClose={() => setShowLicensePortal(false)}
-          />
-        ) : null}
-        {toastMsg && (
-          <ActionSnackbar
-            tone="success"
-            title="Done"
-            description={toastMsg}
-            onDismiss={() => setToastMsg(null)}
-          />
-        )}
-        <ProfilePicturePortal
-          imageUrl={profilePicture?.url ?? null}
-          alt={profilePicture?.name ?? 'Driver'}
-          onClose={() => setProfilePicture(null)}
-        />
-      </div>
-    </div>
-  );
-}
-
-// Document preview
-function DocumentPreview({
-  src,
-  alt,
-  previewFailed,
-  onError,
-  frameClassName,
-  aspectClassName,
-  imageClassName,
-}: {
-  src?: string | null;
-  alt: string;
-  previewFailed: boolean;
-  onError: () => void;
-  frameClassName: string;
-  aspectClassName: string;
-  imageClassName: string;
-}) {
-  if (!src) {
-    return null;
-  }
-
-  if (previewFailed) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        Preview not available. Use the link below.
-      </p>
-    );
-  }
-
-  return (
-    <div className={`overflow-hidden rounded-lg bg-card ${frameClassName}`}>
-      <div className={aspectClassName}>
-        <img
-          src={src}
-          alt={alt}
-          className={imageClassName}
-          onError={onError}
-        />
-      </div>
-    </div>
-  );
-}
-
-// Vehicle Card Component with Compliance Documents & Approval Buttons
-// Details of a driver's pending vehicle request, reviewed before approval.
-function PendingVehicleRequestPanel({
-  request,
-  driverName,
-  busy,
-  error,
-  onClose,
-  onApprove,
-}: {
-  request: DriverVehicleRequest;
-  driverName: string;
-  busy: boolean;
-  error: string;
-  onClose: () => void;
-  onApprove: () => void;
-}) {
-  const titleId = useId();
-  const [previewFailures, setPreviewFailures] = useState<
-    Record<string, boolean>
-  >({});
-  const vehicleDetails: Array<[string, React.ReactNode]> = [
-    [
-      'License plate',
-      <LicensePlateDisplay
-        key="plate"
-        compact
-        licensePlate={request.licensePlate}
-        licensePlateColor={request.licensePlateColor}
-      />,
-    ],
-    [
-      'Make / model',
-      [request.make, request.model].filter(Boolean).join(' ') || '—',
-    ],
-    ['Year', request.year ? String(request.year) : '—'],
-    ['Colour', request.color || '—'],
-    [
-      'Vehicle type',
-      request.vehicleType
-        ? toTitleCase(request.vehicleType.replace(/_/g, ' '))
-        : '—',
-    ],
-    ['Capacity', request.capacity ? `${request.capacity} passengers` : '—'],
-    ['Ownership', request.isFleetVehicle ? 'Fleet vehicle' : 'Driver vehicle'],
-    ['Vehicle code', request.vehicleCode || '—'],
-  ];
-  const documents = [
-    {
-      key: 'cof',
-      title: 'Certificate of Fitness',
-      url: request.cofPictureUrl,
-      rows: [
-        ['Number', request.cofNumber || '—'],
-        [
-          'Expiry date',
-          request.cofExpiryDate
-            ? formatDate(request.cofExpiryDate, { mode: 'date' })
-            : '—',
-        ],
-      ],
-    },
-    {
-      key: 'insurance',
-      title: 'Insurance',
-      url: request.insurancePictureUrl,
-      rows: [
-        ['Number', request.insuranceNumber || '—'],
-        [
-          'Provider',
-          request.insuranceProvider
-            ? getInsuranceDisplayName(request.insuranceProvider)
-            : '—',
-        ],
-        [
-          'Expiry date',
-          request.insuranceDocumentExpiryDate
-            ? formatDate(request.insuranceDocumentExpiryDate, { mode: 'date' })
-            : '—',
-        ],
-      ],
-    },
-  ];
-
-  return (
-    <AdminSidePanel
-      labelledBy={titleId}
-      onClose={() => {
-        if (!busy) onClose();
-      }}
-      size="md"
-      closeDisabled={busy}
-    >
       <div
-        className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full"
-        onClick={(event) => event.stopPropagation()}
+        className={
+          isPending || isRejected
+            ? '-mx-gutter grid xl:grid-cols-2 xl:divide-x xl:divide-border'
+            : '-mx-gutter'
+        }
       >
-        <PageHeader
-          title={<span id={titleId}>Pending vehicle request</span>}
-          subtitle={`${driverName} · ${toTitleCase(request.requestType.replace(/_/g, ' '))} request · Submitted ${formatDate(request.createdAt)}`}
-        />
-        <section className="space-y-2">
-          <h3 className="text-xs font-medium text-foreground">
-            Vehicle details
-          </h3>
-          <dl className="grid grid-cols-1 gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
-            {vehicleDetails.map(([label, value]) => (
-              <div
-                key={label}
-                className="min-w-0"
-              >
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="mt-1 break-words font-medium text-foreground">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {request.notes && (
-            <p className="text-xs text-muted-foreground">
-              Driver notes: {request.notes}
-            </p>
-          )}
+        {isPending || isRejected ? (
+          <section className="min-w-0 px-gutter py-4">
+            {isPending ? (
+              <ApprovalConditions conditions={conditions} />
+            ) : (
+              <RegistrationRejection driver={driver} />
+            )}
+          </section>
+        ) : null}
+        <section
+          aria-label="Open problems"
+          className={`min-w-0 px-gutter py-4 ${isPending || isRejected ? 'border-t border-border xl:border-t-0' : ''}`}
+        >
+          <OpenProblems
+            problems={problems}
+            activeTab={activeTab}
+            checking={
+              policy.isPending ||
+              settings.isPending ||
+              // Both are switched off for some admins and then stay pending.
+              requests.isLoading ||
+              compliance.isLoading
+            }
+            onOpenTab={openTab}
+          />
         </section>
-        <section className="space-y-2">
-          <h3 className="text-xs font-medium text-foreground">
-            Compliance documents
-          </h3>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {documents.map((document) => (
-              <div
-                key={document.key}
-                className="min-w-0 space-y-2 border-t border-border pt-3 text-xs"
-              >
-                <p className="font-medium text-foreground">{document.title}</p>
-                <dl className="space-y-1">
-                  {document.rows.map(([label, value]) => (
-                    <div
-                      key={label}
-                      className="flex justify-between gap-2"
-                    >
-                      <dt className="text-muted-foreground">{label}</dt>
-                      <dd className="break-words text-right font-medium text-foreground">
-                        {value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                {document.url ? (
-                  <>
-                    <DocumentPreview
-                      src={document.url}
-                      alt={`${document.title} upload`}
-                      previewFailed={Boolean(previewFailures[document.key])}
-                      onError={() =>
-                        setPreviewFailures((current) => ({
-                          ...current,
-                          [document.key]: true,
-                        }))
-                      }
-                      frameClassName="w-full border"
-                      aspectClassName="aspect-square"
-                      imageClassName="h-full w-full object-contain object-center"
-                    />
-                    <a
-                      href={document.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs text-blue-600 underline hover:underline"
-                    >
-                      View full document
-                    </a>
-                  </>
-                ) : (
-                  <p className="text-muted-foreground">No document uploaded</p>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-        <p className="text-xs text-muted-foreground">
-          Approving applies these vehicle details and any uploaded COF/insurance
-          documents. An add request for a plate this driver already has updates
-          that vehicle.
-        </p>
-        {error && <InlineNotice tone="error">{error}</InlineNotice>}
-        <div className={PANEL_BOTTOM_STYLE}>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy}
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-green"
-            disabled={busy}
-            onClick={onApprove}
-          >
-            {busy ? 'Approving…' : 'Approve request'}
-          </button>
-        </div>
       </div>
-    </AdminSidePanel>
-  );
-}
 
-function VehicleCard({
-  vehicle,
-  primaryDriverId,
-  profileDriverId,
-  onGuestDeactivated,
-}: {
-  vehicle: Vehicle;
-  primaryDriverId: string;
-  profileDriverId: string;
-  onGuestDeactivated: (message: string) => void;
-}) {
-  const dialog = useAdminDialog();
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canManage = hasAnyAdminTier(user, ['admin', 'super_admin']);
-  const [dialogView, setDialogView] = useState<VehicleDialogView | null>(null);
-  const vehicleCardRef = useRef<HTMLElement>(null);
-  const [actionMessage, setActionMessage] = useState('');
-
-  // Document rejection state
-  const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
-  const [docError, setDocError] = useState('');
-  const [documentPreviewFailures, setDocumentPreviewFailures] = useState<
-    Record<string, boolean>
-  >({});
-
-  const refreshVehicle = async () => {
-    await Promise.all([
-      ...Array.from(new Set([profileDriverId, primaryDriverId]), (id) =>
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.byId(id),
-        }),
-      ),
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.drivers.all,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.vehicles.register,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.vehicles.activity(vehicle.id),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.compliance.pendingDocuments,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.stats.all,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.shell.all,
-      }),
-    ]);
-  };
-  const statusMutation = useMutation({
-    mutationFn: async (active: boolean) => {
-      if (active) await activateVehicle(vehicle.id);
-      else await deactivateVehicle(vehicle.id);
-    },
-    onSuccess: async (_, active) => {
-      await refreshVehicle();
-      const message = active ? 'Vehicle reactivated.' : 'Vehicle deactivated.';
-      if (!active && profileDriverId !== primaryDriverId) {
-        onGuestDeactivated(message);
-      } else {
-        setActionMessage(message);
-      }
-    },
-  });
-  const changeStatus = async () => {
-    if (!canManage) return;
-    const active = !vehicle.isActive;
-    if (
-      await dialog.confirm(
-        `${active ? 'Reactivate' : 'Deactivate'} vehicle ${vehicle.licensePlate}?${active ? ' Valid, reviewed COF and insurance documents are required.' : ''}`,
-      )
-    ) {
-      setActionMessage('');
-      statusMutation.mutate(active);
-    }
-  };
-
-  // Document approval / rejection mutation
-  const approveDocMutation = useMutation({
-    mutationFn: (variables: {
-      id: string;
-      approved: boolean;
-      rejectionReason?: string;
-    }) =>
-      approveDocument(variables.id, {
-        approved: variables.approved,
-        rejectionReason: variables.rejectionReason,
-      }),
-    onSuccess: async () => {
-      await refreshVehicle();
-      setRejectingDocId(null);
-      setRejectReason('');
-      setDocError('');
-    },
-    onError: (err: Error) =>
-      setDocError(
-        vehicleActionError(
-          err,
-          'The document review could not be saved. Please try again.',
-        ),
-      ),
-  });
-
-  const handleApproveDoc = async (docId: string) => {
-    if (
-      await dialog.confirm(
-        'Approve this document? The driver will be marked as compliant for this document.',
-      )
-    ) {
-      approveDocMutation.mutate({
-        id: docId,
-        approved: true,
-      });
-    }
-  };
-
-  const handleRejectDoc = (docId: string) => {
-    if (!rejectReason.trim()) {
-      setDocError('Please provide a reason for rejection');
-      return;
-    }
-    approveDocMutation.mutate({
-      id: docId,
-      approved: false,
-      rejectionReason: rejectReason,
-    });
-  };
-
-  const markPreviewFailed = (previewKey: string) => {
-    setDocumentPreviewFailures((current) => ({
-      ...current,
-      [previewKey]: true,
-    }));
-  };
-
-  // Compliance status pill for a vehicle document (states the shared tone map has no entry for use an explicit tone)
-  const renderDocumentStatus = (doc: VehicleDocument | undefined) => {
-    const status =
-      doc?.isExpired ||
-      (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0)
-        ? 'expired'
-        : doc?.status;
-    switch (status) {
-      case 'valid':
-        return <StatusPill tone="success">Valid</StatusPill>;
-      case 'expiring_soon':
-        return <StatusPill status="expiring_soon">Expiring Soon</StatusPill>;
-      case 'expired':
-        return <StatusPill status="expired">Expired</StatusPill>;
-      case 'pending_review':
-        return <StatusPill tone="info">Pending Review</StatusPill>;
-      default:
-        return <StatusPill tone="neutral">Missing</StatusPill>;
-    }
-  };
-
-  // Render approve/reject buttons for a single document
-  const renderDocActions = (doc?: VehicleDocument) => {
-    if (!doc || doc.status !== 'pending_review') return null;
-
-    return (
-      <div className="mt-2">
-        {docError && rejectingDocId === doc.id && (
-          <InlineNotice
-            tone="error"
-            className="mb-1"
-          >
-            {docError}
-          </InlineNotice>
-        )}
-
-        {rejectingDocId === doc.id ? (
-          // Inline reject form
-          <div className="space-y-2 border-t border-border pt-2">
-            <p className="text-xs font-medium text-foreground">
-              Rejection reason:
-            </p>
-            <TextAreaControl
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              className="input h-16 w-full resize-none text-xs"
-              placeholder="Enter rejection reason..."
+      <div className="-mx-gutter space-y-4 border-t border-border px-gutter pt-5">
+        <div
+          ref={navRef}
+          className={PAGE_TAB_WRAPPER}
+        >
+          <ScrollableTabNav
+            className={PAGE_TAB_NAV}
+            ariaLabel="Driver sections"
+            items={DRIVER_TABS.map((tab) => ({
+              ...tab,
+              count: problemCount(problems, tab.value),
+            }))}
+            activeValue={activeTab}
+            onChange={setTab}
+          />
+        </div>
+        <div
+          ref={panelRef}
+          role="tabpanel"
+          tabIndex={-1}
+          aria-label={DRIVER_TABS.find((tab) => tab.value === activeTab)?.label}
+          className="space-y-4 outline-none"
+        >
+          {activeTab === 'info' ? (
+            <DriverInfoTab
+              driver={driver}
+              rights={rights}
+              onDone={setToast}
             />
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  setRejectingDocId(null);
-                  setRejectReason('');
-                  setDocError('');
-                }}
-                className="btn-secondary flex-1 text-xs"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleRejectDoc(doc.id)}
-                disabled={approveDocMutation.isPending || !rejectReason.trim()}
-                className="btn-danger flex-1 text-xs"
-              >
-                {approveDocMutation.isPending ? 'Rejecting...' : 'Reject'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          // Approve / Reject buttons
-          <div className="flex gap-2">
-            {isSuperAdmin ? (
-              <>
-                <button
-                  onClick={() => handleApproveDoc(doc.id)}
-                  disabled={approveDocMutation.isPending}
-                  className="btn-green flex-1 text-xs"
-                >
-                  {approveDocMutation.isPending ? 'Approving...' : '✓ Approve'}
-                </button>
-                <button
-                  onClick={() => setRejectingDocId(doc.id)}
-                  disabled={approveDocMutation.isPending}
-                  className="btn-danger flex-1 text-xs"
-                >
-                  Reject
-                </button>
-              </>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                Super admin approval required
-              </span>
-            )}
-          </div>
-        )}
+          ) : null}
+          {activeTab === 'stats' ? (
+            <DriverStatsTab
+              driver={driver}
+              rights={rights}
+            />
+          ) : null}
+          {activeTab === 'devices' ? (
+            <DriverDevicesTab
+              driver={driver}
+              rights={rights}
+              onDone={setToast}
+            />
+          ) : null}
+          {activeTab === 'vehicles' ? (
+            <DriverVehiclesTab
+              driver={driver}
+              rights={rights}
+              vehicleRequest={vehicleRequest}
+              onRetryRequests={
+                failed.includes('requests')
+                  ? () => void requests.refetch()
+                  : undefined
+              }
+              onDone={setToast}
+            />
+          ) : null}
+          {activeTab === 'money' ? (
+            <DriverMoneyTab
+              driver={driver}
+              rights={rights}
+              onOpenTab={openTab}
+            />
+          ) : null}
+          {activeTab === 'access' ? (
+            <DriverAccessTab
+              driver={driver}
+              rights={rights}
+              rideBlock={block}
+              onRetryCompliance={
+                failed.includes('documents')
+                  ? () => void compliance.refetch()
+                  : undefined
+              }
+              onDone={setToast}
+            />
+          ) : null}
+        </div>
       </div>
-    );
-  };
 
-  // Find COF and Insurance documents
-  const cofDoc = vehicle.documents?.find(
-    (document) => document.documentType === 'cof',
+      {isRejecting ? (
+        <RejectDriverPanel
+          driver={driver}
+          onClose={() => setIsRejecting(false)}
+          onRejected={(message) => {
+            setIsRejecting(false);
+            setToast(message);
+          }}
+        />
+      ) : null}
+      {toast ? (
+        <ActionSnackbar
+          tone="success"
+          title="Done"
+          description={toast}
+          onDismiss={() => setToast(null)}
+        />
+      ) : null}
+    </>
   );
-  const insuranceDoc = vehicle.documents?.find(
-    (document) => document.documentType === 'insurance',
-  );
-  const insuranceProviderName =
-    insuranceDoc?.insuranceProviderDisplayName?.trim() ||
-    getInsuranceDisplayName(insuranceDoc?.insuranceProvider);
+}
+
+export default function DriverDetailPage() {
+  const { id = '' } = useParams<{ id: string }>();
+  const query = useQuery({
+    queryKey: ['driver', id],
+    queryFn: () => getDriver(id),
+    enabled: Boolean(id),
+    // The phone, the fee and the documents change without a live event, and they decide what we can do here.
+    refetchOnMount: 'always',
+    refetchInterval: ({ state }) =>
+      state.data?.approvalStatus === 'pending_approval'
+        ? adminPollingTiers.standard
+        : false,
+  });
+  const isMissing =
+    axios.isAxiosError(query.error) && query.error.response?.status === 404;
 
   return (
-    <article
-      ref={vehicleCardRef}
-      aria-label={`Vehicle ${vehicle.licensePlate}`}
-      className="min-w-0 space-y-3 border-t border-border pt-4"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <LicensePlateDisplay
-            licensePlate={vehicle.licensePlate}
-            licensePlateColor={vehicle.licensePlateColor}
-          />
-          <div className="min-w-0">
-            <h3 className="text-sm font-medium text-foreground break-words max-sm:text-xs">
-              {vehicle.year} {vehicle.make} {vehicle.model}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {vehicle.color} · {vehicle.vehicleType} · {vehicle.capacity}{' '}
-              passengers
-            </p>
-            <StatusPill
-              className="mt-2"
-              tone={vehicle.isActive ? 'success' : 'danger'}
-            >
-              {vehicle.isActive ? 'Active' : 'Inactive'}
-            </StatusPill>
-            {vehicle.isShared === true && (
-              <StatusPill className="ml-2" tone="info">
-                Shared vehicle
-              </StatusPill>
-            )}
-          </div>
-        </div>
-        {canManage && (
-          <RowActionsMenu
-            items={[
-              {
-                label: 'Edit vehicle',
-                onSelect: () => {
-                  vehicleCardRef.current
-                    ?.querySelector<HTMLButtonElement>(
-                      'button[aria-label="More actions"]',
-                    )
-                    ?.focus();
-                  setDialogView('edit');
-                },
-                disabled: statusMutation.isPending,
-              },
-              {
-                label: vehicle.isActive
-                  ? 'Deactivate vehicle'
-                  : 'Reactivate vehicle',
-                onSelect: changeStatus,
-                disabled: statusMutation.isPending,
-                tone: vehicle.isActive ? 'danger' : 'default',
-              },
-            ]}
-          />
-        )}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3">
-        <div className="flex flex-wrap gap-4 text-xs">
-          <span>
-            <strong className="text-foreground">
-              {vehicle.totalRides ?? '—'}
-            </strong>{' '}
-            requested rides
-          </span>
-          <span>
-            <strong className="text-foreground">
-              {vehicle.completedRides ?? '—'}
-            </strong>{' '}
-            completed
-          </span>
-        </div>
-        <button
-          type="button"
-          className="btn-secondary text-xs"
-          disabled={statusMutation.isPending}
-          onClick={() => setDialogView('overview')}
-        >
-          Details, rides &amp; audit
-        </button>
-      </div>
-      {statusMutation.isPending && (
-        <p
-          role="status"
-          className="text-xs text-muted-foreground"
-        >
-          Updating vehicle status…
-        </p>
-      )}
-      {actionMessage && (
-        <InlineNotice tone="success">{actionMessage}</InlineNotice>
-      )}
-      {statusMutation.isError && (
-        <InlineNotice tone="error">
-          {vehicleActionError(
-            statusMutation.error,
-            'Vehicle status could not be updated. Please try again.',
-          )}
-        </InlineNotice>
-      )}
-      {docError && <InlineNotice tone="error">{docError}</InlineNotice>}
-
-      {/* Compliance Status Banner */}
-      {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
+    <div className="mx-auto">
+      <DriverPager driverId={id} />
+      {query.data && query.isError ? (
         <InlineNotice
-          tone={
-            vehicle.complianceStatus === 'documents_expiring'
-              ? 'warning'
-              : 'error'
-          }
+          tone="warning"
+          className="mb-4"
+          action={{ label: 'Try again', onClick: () => void query.refetch() }}
         >
-          {vehicle.complianceStatus === 'documents_expired' &&
-            'Documents expired — this vehicle is not eligible for rides'}
-          {vehicle.complianceStatus === 'documents_expiring' &&
-            'Documents expiring soon - Renewal required'}
-          {vehicle.complianceStatus === 'pending_documents' &&
-            'Documents pending review or missing'}
+          We could not refresh this driver. The page can show an older state.
         </InlineNotice>
-      )}
-
-      {/* Compliance Status Banner */}
-      {vehicle.complianceStatus && vehicle.complianceStatus == 'compliant' && (
-        <InlineNotice tone="success">
-          Documents are compliant and reviewed
-        </InlineNotice>
-      )}
-
-      {/* Compliance Documents Section */}
-      <div>
-        <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
-          {/* COF Document */}
-          <div className="min-w-0 border-t border-border pt-3">
-            {/* Title */}
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-foreground">
-                Certificate of Fitness
-              </span>
-            </div>
-            {/* Status Badge */}
-            <div className="flex flex-wrap items-center gap-2">
-              {renderDocumentStatus(cofDoc)}
-            </div>
-            {canManage && (
-              <button
-                type="button"
-                className="btn-secondary mt-2 text-xs"
-                onClick={() => setDialogView('cof')}
-              >
-                Update COF
-              </button>
-            )}
-            {/* Document Details */}
-            {cofDoc ? (
-              <div className="flex flex-col items-start gap-2 pt-2">
-                <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
-                  {cofDoc.approvedAt && (
-                    <p className="text-green-600 font-medium">
-                      Approved {formatDate(cofDoc.approvedAt)}
-                      {cofDoc.approvedByName && ` by ${cofDoc.approvedByName}`}
-                    </p>
-                  )}
-                  {cofDoc.rejectionReason && (
-                    <p className="text-red-600 font-medium">
-                      Rejected: {cofDoc.rejectionReason}
-                    </p>
-                  )}
-                  <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
-                  <p>
-                    Expires:{' '}
-                    {formatDate(cofDoc.cofExpiryDate, { mode: 'date' })}
-                  </p>
-                  {cofDoc.daysUntilExpiry !== undefined &&
-                    cofDoc.daysUntilExpiry !== null && (
-                      <p
-                        className={
-                          cofDoc.daysUntilExpiry <= 14
-                            ? 'text-red-600 font-medium'
-                            : cofDoc.daysUntilExpiry <= 60
-                              ? 'text-amber-600'
-                              : ''
-                        }
-                      >
-                        {cofDoc.isExpired
-                          ? 'Expired'
-                          : cofDoc.daysUntilExpiry === 0
-                            ? 'Expires today'
-                            : `${cofDoc.daysUntilExpiry} days remaining`}
-                      </p>
-                    )}
-                </div>
-                <div className="flex w-full max-w-[296px] flex-col items-start space-y-2">
-                  <DocumentPreview
-                    src={cofDoc.cofPictureUrl}
-                    alt="Certificate of Fitness preview"
-                    previewFailed={Boolean(documentPreviewFailures[cofDoc.id])}
-                    onError={() => markPreviewFailed(cofDoc.id)}
-                    frameClassName="w-full"
-                    aspectClassName="aspect-square"
-                    imageClassName="h-full w-full object-contain object-center"
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    {cofDoc.cofPictureUrl && (
-                      <a
-                        href={cofDoc.cofPictureUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-blue-600 underline hover:underline"
-                      >
-                        View Document
-                      </a>
-                    )}
-                  </div>
-                </div>
-                {renderDocActions(cofDoc)}
-              </div>
-            ) : (
-              <p className="pt-2 text-xs text-muted-foreground">
-                No COF document uploaded
-              </p>
-            )}
-          </div>
-
-          {/* Insurance Document */}
-          <div className="min-w-0 border-t border-border pt-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-foreground">
-                Insurance Badge
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center justify-start gap-2">
-              {renderDocumentStatus(insuranceDoc)}
-              {insuranceDoc ? (
-                <StatusPill tone="neutral">
-                  Provider: {insuranceProviderName}
-                </StatusPill>
-              ) : null}
-            </div>
-            {canManage && (
-              <button
-                type="button"
-                className="btn-secondary mt-2 text-xs"
-                onClick={() => setDialogView('insurance')}
-              >
-                Update insurance
-              </button>
-            )}
-            {insuranceDoc ? (
-              <div className="flex flex-col items-start gap-2 pt-2">
-                <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
-                  {insuranceDoc.approvedAt && (
-                    <p className="text-green-600 font-medium">
-                      Approved {formatDate(insuranceDoc.approvedAt)}
-                      {insuranceDoc.approvedByName &&
-                        ` by ${insuranceDoc.approvedByName}`}
-                    </p>
-                  )}
-                  {insuranceDoc.rejectionReason && (
-                    <p className="text-red-600 font-medium">
-                      Rejected: {insuranceDoc.rejectionReason}
-                    </p>
-                  )}
-                  <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
-                  <p>
-                    Expires:{' '}
-                    {formatDate(insuranceDoc.insuranceExpiryDate, {
-                      mode: 'date',
-                    })}
-                  </p>
-                  {insuranceDoc.daysUntilExpiry !== undefined &&
-                    insuranceDoc.daysUntilExpiry !== null && (
-                      <p
-                        className={
-                          insuranceDoc.daysUntilExpiry <= 14
-                            ? 'text-red-600 font-medium'
-                            : insuranceDoc.daysUntilExpiry <= 60
-                              ? 'text-amber-600'
-                              : ''
-                        }
-                      >
-                        {insuranceDoc.isExpired
-                          ? 'Expired'
-                          : insuranceDoc.daysUntilExpiry === 0
-                            ? 'Expires today'
-                            : `${insuranceDoc.daysUntilExpiry} days remaining`}
-                      </p>
-                    )}
-                </div>
-                <div className="flex w-full max-w-[296px] flex-col items-start space-y-2">
-                  <DocumentPreview
-                    src={insuranceDoc.insurancePictureUrl}
-                    alt="Insurance document preview"
-                    previewFailed={Boolean(
-                      documentPreviewFailures[insuranceDoc.id],
-                    )}
-                    onError={() => markPreviewFailed(insuranceDoc.id)}
-                    frameClassName="w-full"
-                    aspectClassName="aspect-square"
-                    imageClassName="h-full w-full object-contain object-center"
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    {insuranceDoc.insurancePictureUrl && (
-                      <a
-                        href={insuranceDoc.insurancePictureUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-blue-600 underline hover:underline"
-                      >
-                        View Document
-                      </a>
-                    )}
-                  </div>
-                </div>
-                {renderDocActions(insuranceDoc)}
-              </div>
-            ) : (
-              <p className="pt-2 text-xs text-muted-foreground">
-                No insurance document uploaded
-              </p>
-            )}
-          </div>
+      ) : null}
+      {query.data ? (
+        <DriverDetail
+          key={query.data.id}
+          driver={query.data}
+        />
+      ) : isMissing || !id ? (
+        <div className="space-y-2 text-center">
+          <DataState
+            kind="empty"
+            title="Driver not found"
+          />
+          <Link
+            to="/drivers"
+            className="btn-secondary"
+          >
+            Back to drivers
+          </Link>
         </div>
-      </div>
-      {/* {!vehicle.isActive &&
-        (!vehicle.hasValidCof ||
-          !vehicle.hasValidInsurance) && (
-          <p className="text-xs text-muted-foreground">
-            To reactivate, update any expired or missing
-            documents above and have them approved.
-          </p>
-        )} */}
-      {dialogView && (
-        <VehicleDetailDialog
-          vehicle={vehicle}
-          driverId={primaryDriverId}
-          initialView={dialogView}
-          onClose={() => setDialogView(null)}
-          onUpdated={refreshVehicle}
+      ) : query.isError ? (
+        <DataState
+          kind="error"
+          message="We could not load this driver."
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <DataState
+          kind="loading"
+          label="Loading driver…"
         />
       )}
-    </article>
-  );
-}
-
-const ADD_VEHICLE_DRAFT_VERSION = 1;
-
-type AddVehicleDraft = {
-  version: number;
-  form: VehicleRequest;
-  selectedMake: string;
-  includeComplianceDocs: boolean;
-  cofData: VehicleDocumentRequest;
-  insuranceData: VehicleDocumentRequest;
-  savedAt: string;
-};
-
-function createEmptyVehicleForm(): VehicleRequest {
-  return {
-    make: '',
-    model: '',
-    year: new Date().getFullYear(),
-    color: '',
-    licensePlate: '',
-    licensePlateColor: 'blackyellow',
-    vehicleType: 'sedan',
-    capacity: 4,
-  };
-}
-
-function createEmptyCofData(): VehicleDocumentRequest {
-  return {
-    documentType: 'cof',
-    cofNumber: '',
-    cofExpiryDate: '',
-    cofPictureUrl: '',
-  };
-}
-
-function createEmptyInsuranceData(): VehicleDocumentRequest {
-  return {
-    documentType: 'insurance',
-    insuranceNumber: '',
-    insuranceProvider: '',
-    insuranceExpiryDate: '',
-    insurancePictureUrl: '',
-  };
-}
-
-function getAddVehicleDraftKey(driverId: string) {
-  return `ecoride_admin:add_vehicle_draft:${driverId}`;
-}
-
-function isLicensePlateColor(
-  value: unknown,
-): value is VehicleRequest['licensePlateColor'] {
-  return LICENSE_PLATE_COLOR_OPTIONS.some((option) => option.value === value);
-}
-
-function isVehicleType(value: unknown): value is VehicleRequest['vehicleType'] {
-  return VEHICLE_TYPE_OPTIONS.some((option) => option.value === value);
-}
-
-function normalizeVehicleDraftForm(raw: unknown): VehicleRequest {
-  const defaults = createEmptyVehicleForm();
-  if (!raw || typeof raw !== 'object') return defaults;
-
-  const source = raw as Partial<VehicleRequest>;
-  const parsedYear = Number(source.year);
-  const parsedCapacity = Number(source.capacity);
-
-  return {
-    make: typeof source.make === 'string' ? source.make : defaults.make,
-    model: typeof source.model === 'string' ? source.model : defaults.model,
-    year: Number.isFinite(parsedYear) ? parsedYear : defaults.year,
-    color: typeof source.color === 'string' ? source.color : defaults.color,
-    licensePlate:
-      typeof source.licensePlate === 'string'
-        ? source.licensePlate
-        : defaults.licensePlate,
-    licensePlateColor: isLicensePlateColor(source.licensePlateColor)
-      ? source.licensePlateColor
-      : defaults.licensePlateColor,
-    vehicleType: isVehicleType(source.vehicleType)
-      ? source.vehicleType
-      : defaults.vehicleType,
-    capacity: Number.isFinite(parsedCapacity)
-      ? parsedCapacity
-      : defaults.capacity,
-  };
-}
-
-function normalizeCofDraftData(raw: unknown): VehicleDocumentRequest {
-  const defaults = createEmptyCofData();
-  if (!raw || typeof raw !== 'object') return defaults;
-
-  const source = raw as Partial<VehicleDocumentRequest>;
-  return {
-    documentType: 'cof',
-    cofNumber:
-      typeof source.cofNumber === 'string'
-        ? source.cofNumber
-        : defaults.cofNumber,
-    cofExpiryDate:
-      typeof source.cofExpiryDate === 'string'
-        ? source.cofExpiryDate
-        : defaults.cofExpiryDate,
-    cofPictureUrl:
-      typeof source.cofPictureUrl === 'string'
-        ? source.cofPictureUrl
-        : defaults.cofPictureUrl,
-  };
-}
-
-function normalizeInsuranceDraftData(raw: unknown): VehicleDocumentRequest {
-  const defaults = createEmptyInsuranceData();
-  if (!raw || typeof raw !== 'object') return defaults;
-
-  const source = raw as Partial<VehicleDocumentRequest>;
-  return {
-    documentType: 'insurance',
-    insuranceNumber:
-      typeof source.insuranceNumber === 'string'
-        ? source.insuranceNumber
-        : defaults.insuranceNumber,
-    insuranceProvider:
-      typeof source.insuranceProvider === 'string'
-        ? source.insuranceProvider
-        : defaults.insuranceProvider,
-    insuranceExpiryDate:
-      typeof source.insuranceExpiryDate === 'string'
-        ? source.insuranceExpiryDate
-        : defaults.insuranceExpiryDate,
-    insurancePictureUrl:
-      typeof source.insurancePictureUrl === 'string'
-        ? source.insurancePictureUrl
-        : defaults.insurancePictureUrl,
-  };
-}
-
-function hasAddVehicleDraftContent(
-  draft: Pick<AddVehicleDraft, 'form' | 'cofData' | 'insuranceData'>,
-) {
-  const { form, cofData, insuranceData } = draft;
-  return Boolean(
-    form.make ||
-    form.model ||
-    form.color ||
-    form.licensePlate ||
-    cofData.cofNumber ||
-    cofData.cofExpiryDate ||
-    insuranceData.insuranceNumber ||
-    insuranceData.insuranceProvider ||
-    insuranceData.insuranceExpiryDate,
-  );
-}
-
-function readAddVehicleDraft(driverId: string): AddVehicleDraft | null {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const raw = window.localStorage.getItem(getAddVehicleDraftKey(driverId));
-    if (!raw) return null;
-
-    const parsed = JSON.parse(raw) as Partial<AddVehicleDraft>;
-    const form = normalizeVehicleDraftForm(parsed.form);
-    const cofData = normalizeCofDraftData(parsed.cofData);
-    const insuranceData = normalizeInsuranceDraftData(parsed.insuranceData);
-    const selectedMake =
-      typeof parsed.selectedMake === 'string' ? parsed.selectedMake : form.make;
-
-    return {
-      version: ADD_VEHICLE_DRAFT_VERSION,
-      form,
-      selectedMake,
-      includeComplianceDocs: Boolean(parsed.includeComplianceDocs),
-      cofData,
-      insuranceData,
-      savedAt:
-        typeof parsed.savedAt === 'string'
-          ? parsed.savedAt
-          : new Date().toISOString(),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeAddVehicleDraft(
-  driverId: string,
-  draft: Omit<AddVehicleDraft, 'version' | 'savedAt'>,
-) {
-  if (typeof window === 'undefined') return false;
-
-  try {
-    window.localStorage.setItem(
-      getAddVehicleDraftKey(driverId),
-      JSON.stringify({
-        ...draft,
-        version: ADD_VEHICLE_DRAFT_VERSION,
-        savedAt: new Date().toISOString(),
-      }),
-    );
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function removeAddVehicleDraft(driverId: string) {
-  if (typeof window === 'undefined') return;
-
-  try {
-    window.localStorage.removeItem(getAddVehicleDraftKey(driverId));
-  } catch {
-    // Ignore local storage failures.
-  }
-}
-
-// Add Vehicle Modal
-function AddVehicleModal({
-  driverId,
-  onClose,
-  onSuccess,
-}: {
-  driverId: string;
-  onClose: () => void;
-  onSuccess: () => void;
-}) {
-  const panelTitleId = useId();
-  const dialog = useAdminDialog();
-  const initialDraft = useMemo(() => readAddVehicleDraft(driverId), [driverId]);
-  const [form, setForm] = useState<VehicleRequest>(
-    () => initialDraft?.form ?? createEmptyVehicleForm(),
-  );
-  const [error, setError] = useState('');
-  const [draftStatus, setDraftStatus] = useState(
-    initialDraft ? 'Draft restored' : '',
-  );
-  const [includeComplianceDocs, setIncludeComplianceDocs] = useState(
-    () => initialDraft?.includeComplianceDocs ?? false,
-  );
-  const [selectedMake, setSelectedMake] = useState(
-    () => initialDraft?.selectedMake ?? initialDraft?.form.make ?? '',
-  );
-  const [cofData, setCofData] = useState<VehicleDocumentRequest>(
-    () => initialDraft?.cofData ?? createEmptyCofData(),
-  );
-  const [insuranceData, setInsuranceData] = useState<VehicleDocumentRequest>(
-    () => initialDraft?.insuranceData ?? createEmptyInsuranceData(),
-  );
-  const [cofFile, setCofFile] = useState<File | null>(null);
-  const [insuranceFile, setInsuranceFile] = useState<File | null>(null);
-  const [cofUploadError, setCofUploadError] = useState('');
-  const [insuranceUploadError, setInsuranceUploadError] = useState('');
-  const cofInputRef = useRef<HTMLInputElement>(null);
-  const insuranceInputRef = useRef<HTMLInputElement>(null);
-  const makeMenu = useDropdownMenu();
-  const modelMenu = useDropdownMenu();
-  const colorMenu = useDropdownMenu();
-  const licensePlateColorMenu = useDropdownMenu();
-  const vehicleTypeMenu = useDropdownMenu();
-  const capacityMenu = useDropdownMenu();
-  const insuranceProviderMenu = useDropdownMenu();
-
-  const { data: insuranceCompanies = [] } = useQuery<InsuranceCompany[]>({
-    queryKey: ['insuranceCompanies'],
-    queryFn: async () => {
-      try {
-        return await getInsuranceCompanies();
-      } catch {
-        return getLocalInsuranceCompanies();
-      }
-    },
-    staleTime: 1000 * 60 * 60,
-  });
-
-  const catalogue = useVehicleCatalog();
-  const carMakes = useMemo(() => getCarMakes(catalogue.data), [catalogue.data]);
-  const carModels = useMemo(() => {
-    if (!selectedMake) return [];
-    return getModelsForMake(selectedMake, catalogue.data);
-  }, [selectedMake, catalogue.data]);
-
-  const makeOptions = carMakes.map((make) => ({
-    value: make.id,
-    label: make.name,
-  }));
-  const modelOptions = carModels.map((model) => ({
-    value: model.displayName,
-    label: model.displayName,
-  }));
-  const vehicleColorOptions = VEHICLE_COLORS.map((color) => ({
-    value: color,
-    label: color,
-  }));
-  const insuranceProviderOptions = insuranceCompanies.map((company) => ({
-    value: company.code,
-    label: company.displayName,
-  }));
-
-  const selectedMakeLabel =
-    makeOptions.find((option) => option.value === selectedMake)?.label ??
-    'Select Make';
-  const selectedModelLabel =
-    modelOptions.find((option) => option.value === form.model)?.label ??
-    (selectedMake ? 'Select Model' : 'Select Make first');
-  const selectedColorLabel =
-    vehicleColorOptions.find((option) => option.value === form.color)?.label ??
-    'Select Color';
-  const licensePlateColorLabel =
-    LICENSE_PLATE_COLOR_OPTIONS.find(
-      (option) => option.value === form.licensePlateColor,
-    )?.label ?? 'Black / Yellow';
-  const vehicleTypeLabel =
-    VEHICLE_TYPE_OPTIONS.find((option) => option.value === form.vehicleType)
-      ?.label ?? 'Sedan';
-  const capacityLabel =
-    PASSENGER_CAPACITY_OPTIONS.find(
-      (option) => option.value === String(form.capacity),
-    )?.label ?? `${form.capacity ?? 4} passengers`;
-  const insuranceProviderLabel =
-    insuranceProviderOptions.find(
-      (option) => option.value === (insuranceData.insuranceProvider || ''),
-    )?.label ?? 'Select Provider';
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const draft = {
-        form,
-        selectedMake,
-        includeComplianceDocs,
-        cofData,
-        insuranceData,
-      };
-
-      if (hasAddVehicleDraftContent(draft)) {
-        writeAddVehicleDraft(driverId, draft);
-      } else {
-        removeAddVehicleDraft(driverId);
-      }
-    }, 250);
-
-    return () => window.clearTimeout(timer);
-  }, [
-    cofData,
-    driverId,
-    form,
-    includeComplianceDocs,
-    insuranceData,
-    selectedMake,
-  ]);
-
-  const persistDraftNow = () => {
-    const draft = {
-      form,
-      selectedMake,
-      includeComplianceDocs,
-      cofData,
-      insuranceData,
-    };
-
-    if (!hasAddVehicleDraftContent(draft)) {
-      removeAddVehicleDraft(driverId);
-      setDraftStatus('Nothing to save');
-      return;
-    }
-
-    const saved = writeAddVehicleDraft(driverId, draft);
-    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
-  };
-
-  const clearDraft = () => {
-    removeAddVehicleDraft(driverId);
-    setForm(createEmptyVehicleForm());
-    setSelectedMake('');
-    setIncludeComplianceDocs(false);
-    setCofData(createEmptyCofData());
-    setInsuranceData(createEmptyInsuranceData());
-    setCofFile(null);
-    setInsuranceFile(null);
-    setCofUploadError('');
-    setInsuranceUploadError('');
-    setError('');
-    setDraftStatus('Draft cleared');
-    if (cofInputRef.current) cofInputRef.current.value = '';
-    if (insuranceInputRef.current) insuranceInputRef.current.value = '';
-  };
-
-  const handleClose = () => {
-    persistDraftNow();
-    onClose();
-  };
-
-  const validateAndSetFile = (
-    file: File | undefined,
-    setFile: (value: File | null) => void,
-    setFileError: (message: string) => void,
-    inputRef: { current: HTMLInputElement | null },
-  ) => {
-    setFileError('');
-
-    if (!file) {
-      setFile(null);
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setFileError('File size must be less than 10MB');
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = '';
-      return;
-    }
-
-    const validTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/gif',
-      'image/webp',
-      'application/pdf',
-    ];
-    if (!validTypes.includes(file.type)) {
-      setFileError(
-        'Only images (JPEG, PNG, GIF, WebP) or PDF files are allowed',
-      );
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = '';
-      return;
-    }
-
-    setFile(file);
-  };
-
-  const updateVehicleField = (
-    field: keyof VehicleRequest,
-    value: string | number,
-  ) => {
-    setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const handleMakeChange = (makeValue: string) => {
-    setSelectedMake(makeValue);
-    setForm((current) => ({
-      ...current,
-      make: makeValue,
-      model: '',
-    }));
-  };
-
-  const handleModelChange = (modelValue: string) => {
-    setForm((current) => {
-      const nextVehicle: VehicleRequest = {
-        ...current,
-        model: modelValue,
-      };
-
-      if (selectedMake && modelValue) {
-        const spec = findModelSpec(selectedMake, modelValue, catalogue.data);
-        if (spec) {
-          const allowedVehicleTypes: Array<VehicleRequest['vehicleType']> = [
-            'compact',
-            'hatchback',
-            'sedan',
-            'suv',
-            'van',
-            'truck',
-            'luxury',
-            'other',
-          ];
-          const normalizedVehicleType = String(spec.vehicleType).toLowerCase();
-          nextVehicle.vehicleType = allowedVehicleTypes.includes(
-            normalizedVehicleType as VehicleRequest['vehicleType'],
-          )
-            ? (normalizedVehicleType as VehicleRequest['vehicleType'])
-            : 'other';
-          nextVehicle.capacity = spec.capacity;
-        }
-      }
-
-      return nextVehicle;
-    });
-  };
-
-  const mutation = useMutation({
-    mutationFn: async (data: VehicleRequest) => {
-      const vehicle = await addVehicle(driverId, data);
-      const uploadFailures: string[] = [];
-
-      if (includeComplianceDocs) {
-        if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
-          try {
-            await uploadVehicleComplianceDocument(vehicle.id, {
-              documentType: 'cof',
-              file: cofFile,
-              cofNumber: cofData.cofNumber,
-              cofExpiryDate: cofData.cofExpiryDate,
-            });
-          } catch (err) {
-            console.error('COF upload failed:', err);
-            uploadFailures.push('COF upload failed');
-          }
-        }
-
-        if (
-          insuranceFile &&
-          insuranceData.insuranceNumber &&
-          insuranceData.insuranceProvider &&
-          insuranceData.insuranceExpiryDate
-        ) {
-          try {
-            await uploadVehicleComplianceDocument(vehicle.id, {
-              documentType: 'insurance',
-              file: insuranceFile,
-              insuranceNumber: insuranceData.insuranceNumber,
-              insuranceProvider: insuranceData.insuranceProvider,
-              insuranceExpiryDate: insuranceData.insuranceExpiryDate,
-            });
-          } catch (err) {
-            console.error('Insurance upload failed:', err);
-            uploadFailures.push('Insurance upload failed');
-          }
-        }
-      }
-
-      return { vehicle, uploadFailures };
-    },
-    onSuccess: async ({ uploadFailures }) => {
-      removeAddVehicleDraft(driverId);
-      if (uploadFailures.length > 0) {
-        await dialog.alert(
-          `Vehicle added, but some compliance uploads failed. You can retry from the vehicle section.\n\n- ${uploadFailures.join(
-            '\n- ',
-          )}`,
-        );
-      }
-
-      onSuccess();
-    },
-    onError: (err) =>
-      setError(
-        getUserFacingError(err, 'The vehicle could not be added. Try again.'),
-      ),
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    if (!form.make || !form.model || !form.color) {
-      setError(
-        'Vehicle make, model and color are required when adding a vehicle.',
-      );
-      return;
-    }
-
-    if (includeComplianceDocs) {
-      const wantsCof = Boolean(
-        cofData.cofNumber || cofData.cofExpiryDate || cofFile,
-      );
-      const wantsInsurance = Boolean(
-        insuranceData.insuranceNumber ||
-        insuranceData.insuranceProvider ||
-        insuranceData.insuranceExpiryDate ||
-        insuranceFile,
-      );
-
-      if (wantsCof) {
-        if (!cofData.cofNumber || !cofData.cofExpiryDate) {
-          setError(
-            'COF number and expiry date are required when uploading COF.',
-          );
-          return;
-        }
-        if (!cofFile) {
-          setError('Please select a COF file to upload.');
-          return;
-        }
-        if (cofUploadError) {
-          setError(cofUploadError);
-          return;
-        }
-      }
-
-      if (wantsInsurance) {
-        if (
-          !insuranceData.insuranceNumber ||
-          !insuranceData.insuranceProvider ||
-          !insuranceData.insuranceExpiryDate
-        ) {
-          setError(
-            'Insurance number, provider and expiry date are required when uploading Insurance.',
-          );
-          return;
-        }
-        if (!insuranceFile) {
-          setError('Please select an Insurance file to upload.');
-          return;
-        }
-        if (insuranceUploadError) {
-          setError(insuranceUploadError);
-          return;
-        }
-      }
-    }
-
-    mutation.mutate(form);
-  };
-
-  return (
-    <AdminSidePanel
-      labelledBy={panelTitleId + '-3'}
-      onClose={handleClose}
-      size="lg"
-    >
-      <div
-        className="w-full bg-card p-4 min-h-full"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mb-4 gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <PageHeader
-            title="Add Vehicle"
-            subtitle="Capture vehicle information and optionally upload compliance documents now."
-            right={
-              <div className="flex flex-wrap items-center gap-2">
-                {draftStatus ? (
-                  <span className="text-xs text-muted-foreground">
-                    {draftStatus}
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={persistDraftNow}
-                  className="btn-secondary text-xs"
-                >
-                  Save draft
-                </button>
-                <button
-                  type="button"
-                  onClick={clearDraft}
-                  className="btn-secondary text-xs"
-                >
-                  Clear draft
-                </button>
-              </div>
-            }
-          />
-        </div>
-
-        {error ? (
-          <InlineNotice
-            tone="error"
-            className="mb-4"
-          >
-            {error}
-          </InlineNotice>
-        ) : null}
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4"
-        >
-          <div className="-mx-4 px-4 border-t border-border">
-            <div className="my-4 flex items-center justify-between">
-              <h2 className="text-sm font-medium text-foreground">
-                Vehicle Information
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>Make *</label>
-                <SelectorMenu
-                  menuRef={makeMenu.menuRef}
-                  isOpen={makeMenu.isOpen}
-                  selectedLabel={selectedMakeLabel}
-                  disabled={!catalogue.data}
-                  options={makeOptions}
-                  onToggle={makeMenu.toggleMenu}
-                  onSelect={(value) => {
-                    handleMakeChange(value);
-                    makeMenu.closeMenu();
-                  }}
-                  wrapperClassName="w-full"
-                />
-                {!catalogue.data && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {catalogue.isPending
-                      ? 'Loading car assets…'
-                      : 'Car assets could not be loaded.'}
-                  </p>
-                )}
-                {catalogue.isError && (
-                  <button
-                    type="button"
-                    className="btn-secondary text-xs mt-1"
-                    onClick={() => void catalogue.refetch()}
-                  >
-                    Retry car assets
-                  </button>
-                )}
-              </div>
-
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>Model *</label>
-                <SelectorMenu
-                  menuRef={modelMenu.menuRef}
-                  isOpen={modelMenu.isOpen}
-                  selectedLabel={selectedModelLabel}
-                  options={modelOptions}
-                  onToggle={modelMenu.toggleMenu}
-                  onSelect={(value) => {
-                    handleModelChange(value);
-                    modelMenu.closeMenu();
-                  }}
-                  wrapperClassName="w-full"
-                  disabled={!catalogue.data || !selectedMake}
-                />
-                {!selectedMake ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Select a make first to see models
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>Year *</label>
-                <InputControl
-                  type="number"
-                  required
-                  value={form.year}
-                  onChange={(e) =>
-                    updateVehicleField('year', parseInt(e.target.value, 10))
-                  }
-                  className="input"
-                  min={2000}
-                  max={new Date().getFullYear() + 1}
-                />
-              </div>
-
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>Color *</label>
-                <SelectorMenu
-                  menuRef={colorMenu.menuRef}
-                  isOpen={colorMenu.isOpen}
-                  selectedLabel={selectedColorLabel}
-                  options={vehicleColorOptions}
-                  onToggle={colorMenu.toggleMenu}
-                  onSelect={(value) => {
-                    updateVehicleField('color', value);
-                    colorMenu.closeMenu();
-                  }}
-                  wrapperClassName="w-full"
-                />
-              </div>
-
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                  License Plate *
-                </label>
-                <InputControl
-                  type="text"
-                  required
-                  value={form.licensePlate}
-                  onChange={(e) =>
-                    updateVehicleField(
-                      'licensePlate',
-                      toUpperCase(e.target.value),
-                    )
-                  }
-                  className="input"
-                  placeholder="ABC 123 GP"
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Auto-formatted to UPPERCASE
-                </p>
-              </div>
-
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                  License Plate Color *
-                </label>
-                <SelectorMenu
-                  menuRef={licensePlateColorMenu.menuRef}
-                  isOpen={licensePlateColorMenu.isOpen}
-                  selectedLabel={licensePlateColorLabel}
-                  options={LICENSE_PLATE_COLOR_OPTIONS}
-                  onToggle={licensePlateColorMenu.toggleMenu}
-                  onSelect={(value) => {
-                    updateVehicleField(
-                      'licensePlateColor',
-                      value as VehicleRequest['licensePlateColor'],
-                    );
-                    licensePlateColorMenu.closeMenu();
-                  }}
-                  wrapperClassName="w-full"
-                />
-              </div>
-
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                  Vehicle Type *
-                </label>
-                <SelectorMenu
-                  menuRef={vehicleTypeMenu.menuRef}
-                  isOpen={vehicleTypeMenu.isOpen}
-                  selectedLabel={vehicleTypeLabel}
-                  options={VEHICLE_TYPE_OPTIONS}
-                  onToggle={vehicleTypeMenu.toggleMenu}
-                  onSelect={(value) => {
-                    updateVehicleField(
-                      'vehicleType',
-                      value as VehicleRequest['vehicleType'],
-                    );
-                    vehicleTypeMenu.closeMenu();
-                  }}
-                  wrapperClassName="w-full"
-                />
-                {selectedMake && form.model ? (
-                  <p className="mt-1 text-xs text-green-600">
-                    Auto-selected based on model
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                  Passenger Capacity *
-                </label>
-                <SelectorMenu
-                  menuRef={capacityMenu.menuRef}
-                  isOpen={capacityMenu.isOpen}
-                  selectedLabel={capacityLabel}
-                  options={PASSENGER_CAPACITY_OPTIONS}
-                  onToggle={capacityMenu.toggleMenu}
-                  onSelect={(value) => {
-                    updateVehicleField('capacity', parseInt(value, 10));
-                    capacityMenu.closeMenu();
-                  }}
-                  wrapperClassName="w-full"
-                />
-                {selectedMake && form.model ? (
-                  <p className="mt-1 text-xs text-green-600">
-                    Auto-selected based on model
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="-mx-4 px-4 border-t border-border">
-            <div className="my-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-medium text-foreground">
-                  Compliance Documents
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Certificate of Fitness & Insurance Badge
-                </p>
-              </div>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <InputControl
-                  type="checkbox"
-                  checked={includeComplianceDocs}
-                  onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
-                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
-                />
-                <span className="text-xs text-muted-foreground">
-                  Add documents now
-                </span>
-              </label>
-            </div>
-
-            {includeComplianceDocs ? (
-              <div className="space-y-6">
-                <div className="border-t border-border pt-4">
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
-                    <EcorideSuccessIcon
-                      aria-hidden="true"
-                      className="text-muted-foreground"
-                      sx={{ fontSize: 16 }}
-                    />
-                    Certificate of Fitness (COF)
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <div>
-                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                        COF Number
-                      </label>
-                      <InputControl
-                        type="text"
-                        value={cofData.cofNumber || ''}
-                        onChange={(e) =>
-                          setCofData((current) => ({
-                            ...current,
-                            cofNumber: toUpperCase(e.target.value),
-                          }))
-                        }
-                        className="input"
-                        placeholder="COF-123456"
-                      />
-                    </div>
-                    <DateInputField
-                      label="COF Expiry Date"
-                      value={cofData.cofExpiryDate || ''}
-                      onChange={(value) =>
-                        setCofData((current) => ({
-                          ...current,
-                          cofExpiryDate: value,
-                        }))
-                      }
-                      inputClassName="input"
-                      min={new Date().toISOString().split('T')[0]}
-                    />
-                    <div className="md:col-span-2">
-                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                        COF File (Image or PDF)
-                      </label>
-                      <InputControl
-                        ref={cofInputRef}
-                        type="file"
-                        accept="image/*,application/pdf"
-                        onChange={(e) =>
-                          validateAndSetFile(
-                            e.target.files?.[0],
-                            setCofFile,
-                            setCofUploadError,
-                            cofInputRef,
-                          )
-                        }
-                        className="input"
-                      />
-                      {cofUploadError ? (
-                        <p className="mt-1 text-xs text-red-600">
-                          {cofUploadError}
-                        </p>
-                      ) : null}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        This will be uploaded after the vehicle is created.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="border-t border-border pt-4">
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
-                    <EcorideSuccessIcon
-                      aria-hidden="true"
-                      className="text-muted-foreground"
-                      sx={{ fontSize: 16 }}
-                    />
-                    Insurance Badge
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <div>
-                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                        Insurance Number
-                      </label>
-                      <InputControl
-                        type="text"
-                        value={insuranceData.insuranceNumber || ''}
-                        onChange={(e) =>
-                          setInsuranceData((current) => ({
-                            ...current,
-                            insuranceNumber: toUpperCase(e.target.value),
-                          }))
-                        }
-                        className="input"
-                        placeholder="INS-123456"
-                      />
-                    </div>
-                    <div>
-                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                        Insurance Provider
-                      </label>
-                      <SelectorMenu
-                        menuRef={insuranceProviderMenu.menuRef}
-                        isOpen={insuranceProviderMenu.isOpen}
-                        selectedLabel={insuranceProviderLabel}
-                        options={insuranceProviderOptions}
-                        onToggle={insuranceProviderMenu.toggleMenu}
-                        onSelect={(value) => {
-                          setInsuranceData((current) => ({
-                            ...current,
-                            insuranceProvider: value,
-                          }));
-                          insuranceProviderMenu.closeMenu();
-                        }}
-                        wrapperClassName="w-full"
-                      />
-                    </div>
-                    <DateInputField
-                      label="Insurance Expiry Date"
-                      value={insuranceData.insuranceExpiryDate || ''}
-                      onChange={(value) =>
-                        setInsuranceData((current) => ({
-                          ...current,
-                          insuranceExpiryDate: value,
-                        }))
-                      }
-                      inputClassName="input"
-                      min={new Date().toISOString().split('T')[0]}
-                    />
-                    <div>
-                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                        Insurance File (Image or PDF)
-                      </label>
-                      <InputControl
-                        ref={insuranceInputRef}
-                        type="file"
-                        accept="image/*,application/pdf"
-                        onChange={(e) =>
-                          validateAndSetFile(
-                            e.target.files?.[0],
-                            setInsuranceFile,
-                            setInsuranceUploadError,
-                            insuranceInputRef,
-                          )
-                        }
-                        className="input"
-                      />
-                      {insuranceUploadError ? (
-                        <p className="mt-1 text-xs text-red-600">
-                          {insuranceUploadError}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-
-                <InlineNotice tone="warning">
-                  <strong>Note:</strong> Documents added here will require admin
-                  approval before the driver can go online. Drivers must have
-                  valid COF and Insurance documents to accept rides.
-                </InlineNotice>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Compliance documents can be added later. Drivers cannot go
-                online until documents are uploaded and approved.
-              </p>
-            )}
-          </div>
-
-          <div className={PANEL_BOTTOM_STYLE}>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="btn-secondary"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={mutation.isPending}
-            >
-              {mutation.isPending ? 'Adding...' : 'Add Vehicle'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </AdminSidePanel>
+    </div>
   );
 }

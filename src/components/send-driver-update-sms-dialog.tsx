@@ -297,6 +297,7 @@ export function SendDriverUpdateSmsDialog({
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
       onClose={onClose}
+      closeDisabled={sendMutation.isPending}
       size="md"
     >
       <div
@@ -468,6 +469,7 @@ export function SendDriverUpdateSmsDialog({
           <button
             type="button"
             onClick={onClose}
+            disabled={sendMutation.isPending}
             className="btn-outline"
           >
             Cancel

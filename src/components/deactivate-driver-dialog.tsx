@@ -1,0 +1,162 @@
+import { useId, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
+import { deactivateDriver, getUserFacingError } from '../api';
+import { AdminSidePanel } from './admin-side-panel';
+import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
+import { InlineNotice } from './inline-notice';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+
+export function DeactivateDriverDialog({
+  driverId,
+  driverName,
+  blockedReason,
+  checkRide,
+  onClose,
+  onSuccess,
+}: {
+  driverId: string;
+  driverName: string;
+  /** Set while the driver has a ride, or while we do not know. Our server checks it too with ecoridemw/ecoride#846. */
+  blockedReason: string | null;
+  /** Asks again whether the driver has a ride: the reason that blocks us, or null when we can go on. */
+  checkRide: () => Promise<string | null>;
+  onClose: () => void;
+  onSuccess: (message: string) => void;
+}) {
+  const titleId = useId();
+  const reasonId = useId();
+  const queryClient = useQueryClient();
+  const [reason, setReason] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const mutation = useMutation({
+    mutationFn: async () => {
+      // A ride can have started since the panel opened. The panel then shows the reason that blocks us.
+      if (await checkRide()) return false;
+      await deactivateDriver(driverId, reason.trim());
+      return true;
+    },
+    onSuccess: (isDeactivated) => {
+      if (!isDeactivated) return;
+      for (const queryKey of [['driver', driverId], ['drivers'], ['stats']])
+        void queryClient.invalidateQueries({ queryKey });
+      onSuccess('Account deactivated.');
+      onClose();
+    },
+    // Our server can refuse because of a ride that we did not see yet.
+    onError: () => void checkRide(),
+  });
+  const validReason = reason.trim().length > 0 && reason.trim().length <= 500;
+  return (
+    <AdminSidePanel
+      labelledBy={titleId}
+      onClose={onClose}
+      closeDisabled={mutation.isPending}
+      size="md"
+    >
+      <form
+        className="flex min-h-full flex-col bg-card px-4 text-card-foreground"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSubmitted(true);
+          if (validReason && !blockedReason && !mutation.isPending)
+            mutation.mutate();
+        }}
+      >
+        <div className="-mx-4 flex items-center justify-between gap-4 border-b border-border px-4 py-5">
+          <div>
+            <h2
+              id={titleId}
+              className="text-lg font-medium max-sm:text-base"
+            >
+              Deactivate Driver
+            </h2>
+            <p className="text-xs text-muted-foreground">{driverName}</p>
+          </div>
+          <button
+            type="button"
+            className="admin-icon-button max-sm:!h-11 max-sm:!w-11"
+            onClick={onClose}
+            disabled={mutation.isPending}
+            aria-label="Close deactivation"
+          >
+            <CloseOutlinedIcon sx={{ fontSize: 18 }} />
+          </button>
+        </div>
+        <div className="space-y-4 py-5">
+          <ul className="list-disc space-y-1 pl-4 text-xs text-foreground">
+            <li>The driver goes offline now.</li>
+            <li>
+              We sign this person out of all our apps, including the Rider app.
+            </li>
+            <li>
+              They cannot sign in or take rides until we activate the account
+              again.
+            </li>
+            <li>
+              Our server can refuse to activate the account if the licence or a
+              vehicle document has expired.
+            </li>
+            <li>We do not send the driver a message.</li>
+          </ul>
+          <div>
+            <label
+              htmlFor={reasonId}
+              className={`mb-1 ${FORM_LABEL_CLASS}`}
+            >
+              Reason
+            </label>
+            <TextAreaControl
+              id={reasonId}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              disabled={mutation.isPending}
+              maxLength={500}
+              className="input !h-24 w-full py-2"
+              aria-invalid={submitted && !validReason}
+              aria-describedby={
+                submitted && !validReason ? `${reasonId}-error` : undefined
+              }
+            />
+            {submitted && !validReason && (
+              <p
+                id={`${reasonId}-error`}
+                className="mt-1 text-xs text-destructive"
+              >
+                Enter a reason of up to 500 characters.
+              </p>
+            )}
+          </div>
+          {blockedReason && !mutation.isPending ? (
+            <InlineNotice tone="warning">{blockedReason}</InlineNotice>
+          ) : null}
+          {mutation.isError && (
+            <InlineNotice tone="error">
+              {getUserFacingError(
+                mutation.error,
+                'The account could not be deactivated. Try again.',
+              )}
+            </InlineNotice>
+          )}
+        </div>
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={mutation.isPending}
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="btn-outline btn-outline-danger"
+            disabled={mutation.isPending || Boolean(blockedReason)}
+          >
+            {mutation.isPending ? 'Deactivating…' : 'Deactivate account'}
+          </button>
+        </div>
+      </form>
+    </AdminSidePanel>
+  );
+}

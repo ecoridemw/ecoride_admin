@@ -71,6 +71,7 @@ import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver
 import type { MessageDraftState } from '../../utils/message-draft';
 import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
+import { listStatus, phoneState } from './driver-detail/driver-detail-model';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   DeviceIdentity,
@@ -1048,6 +1049,7 @@ export default function DriversPage() {
               id="table-drivers-directory"
               mobile={displayedDrivers.map((driver) => {
                 const position = driverFinancialPosition(driver);
+                const phone = phoneState(driver);
                 const initials = driver.fullName
                   .split(' ')
                   .map((part) => part[0])
@@ -1138,12 +1140,9 @@ export default function DriversPage() {
                       {renderRowActions(driver)}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <StatusPill
-                        status={driver.isActive ? driver.status : 'inactive'}
-                      >
-                        {driver.isActive
-                          ? titleCase(driver.status)
-                          : 'Inactive'}
+                      <StatusPill status={listStatus(driver)} />
+                      <StatusPill tone={phone.tone}>
+                        Phone: {phone.label}
                       </StatusPill>
                       {driver.isAccessRestricted ? (
                         <span title={driver.restrictionReason || 'Restricted'}>
@@ -1254,8 +1253,11 @@ export default function DriversPage() {
                         </span> */}
                           </span>
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[96px] text-left">
+                        <StandardHeadCell className="w-[136px] text-left">
                           Status
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px] text-left">
+                          Phone
                         </StandardHeadCell>
                         <StandardHeadCell
                           className="w-[112px] cursor-pointer select-none hover:text-foreground"
@@ -1419,13 +1421,17 @@ export default function DriversPage() {
                             </div>
                           </td>
                           <td className="px-4 py-2">
-                            <StatusPill
-                              status={driver.isActive ? driver.status : 'inactive'}
-                            >
-                              {driver.isActive
-                                ? titleCase(driver.status)
-                                : 'Inactive'}
-                            </StatusPill>
+                            <StatusPill status={listStatus(driver)} />
+                          </td>
+                          <td className="px-4 py-2">
+                            {(() => {
+                              const phone = phoneState(driver);
+                              return (
+                                <StatusPill tone={phone.tone}>
+                                  {phone.label}
+                                </StatusPill>
+                              );
+                            })()}
                           </td>
                           {/* App Version Cell */}
                           <td className="px-4 py-2">
@@ -1652,12 +1658,6 @@ export default function DriversPage() {
 //     </div>
 //   );
 // }
-
-function titleCase(value: string) {
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 function DriverPlatformValue({
   platform,

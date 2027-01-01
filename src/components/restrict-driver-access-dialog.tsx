@@ -168,10 +168,13 @@ export function RestrictDriverAccessDialog({
     }
   };
 
+  const busy = restrictMutation.isPending || liftMutation.isPending;
+
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
       onClose={onClose}
+      closeDisabled={busy}
       size="md"
     >
       <div
@@ -448,6 +451,7 @@ export function RestrictDriverAccessDialog({
           <button
             type="button"
             onClick={onClose}
+            disabled={busy}
             className="btn-outline"
           >
             Cancel
