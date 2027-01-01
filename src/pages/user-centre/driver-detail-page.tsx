@@ -1396,7 +1396,7 @@ export default function DriverDetailPage() {
                   replacement fee is required.
                 </p>
               ) : (
-                <p className="mt-1 text-red-700">
+                <p className="mt-1 text-foreground">
                   {refundAfterRejection(driver.registrationFeeAmountMwk)}
                 </p>
               )}
