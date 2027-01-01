@@ -2469,9 +2469,8 @@ function SettingsConfirmationForAdmin({
         candidate.key === key && candidate.pendingOperation !== 'delete',
     );
     if (!config) return undefined;
-    return config.isActive
-      ? config.value
-      : (config.effectiveValue ?? undefined);
+    // An unsaved setting is empty while the API does not say what the server uses. Then the rule's default holds.
+    return config.isActive ? config.value : config.effectiveValue || undefined;
   };
 
   const penaltyFor = (rideType: string) => {

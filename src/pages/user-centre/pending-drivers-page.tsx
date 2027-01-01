@@ -4141,7 +4141,7 @@ export default function PendingDriversPage() {
               }
               options={registrationCorrectionOptions}
             />
-            <p className="mb-3 text-xs text-muted-foreground">
+            <p className="mb-3 text-xs text-foreground">
               {needsRefundAfterRejection(selectedDriverIds, driversList) &&
                 'Afterwards, open the Criticality Centre and refund each paid fee that has not gone back yet. '}
               Ledger-deferred fees remain owing and are not refunded.
