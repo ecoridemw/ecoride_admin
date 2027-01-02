@@ -1,4 +1,4 @@
-import api from './api';
+import api, { paymentConfig } from './api';
 import type {
   CaseAction,
   CaseOutcome,
@@ -58,7 +58,7 @@ export async function creditTopUp(
   const response = await api.post<CreditTopUpResult>(
     casePath(id, 'actions/credit-topup'),
     step,
-    { headers: { 'Idempotency-Key': requestId }, adminLoginSessionId },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }
@@ -77,7 +77,7 @@ export async function resolveWithLinkedCases(
       resolutionCode: 'remedied',
       closeCases: step.closeCases,
     },
-    { headers: { 'Idempotency-Key': requestId }, adminLoginSessionId },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }

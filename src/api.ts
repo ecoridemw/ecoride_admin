@@ -1375,7 +1375,7 @@ export async function transitionCriticalityCase(
 }
 
 /** A payment goes out with its key, and only under the sign-in that started it. */
-const paymentConfig = (
+export const paymentConfig = (
   requestId: string,
   adminLoginSessionId?: string | null,
 ) => ({ headers: { 'Idempotency-Key': requestId }, adminLoginSessionId });
