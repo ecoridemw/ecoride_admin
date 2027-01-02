@@ -55,7 +55,7 @@ describe('linked cases', () => {
     expect(isChosenCase(other('a', { canClose: false }), { a: true })).toBe(
       false,
     );
-    expect(isChosenCase(other('a', { canClose: undefined }), {})).toBe(false);
+    expect(isChosenCase(other('a', { canClose: null }), {})).toBe(false);
   });
 
   it('says the same whatever the order of the choices was', () => {

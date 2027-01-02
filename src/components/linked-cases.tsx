@@ -291,19 +291,19 @@ export function LinkedCasesSection({
                     </StandardHeadCell>
                     <StandardHeadCell
                       sortable={false}
-                      className={`w-[100px] ${HEAD}`}
+                      className={`w-[6.25rem] ${HEAD}`}
                     >
                       In common
                     </StandardHeadCell>
                     <StandardHeadCell
                       sortable={false}
-                      className={`w-[138px] ${HEAD}`}
+                      className={`w-[8.625rem] ${HEAD}`}
                     >
                       Status
                     </StandardHeadCell>
                     <StandardHeadCell
                       sortable={false}
-                      className="w-[88px]"
+                      className="w-[5.5rem]"
                     >
                       <span className="sr-only">Link or unlink</span>
                     </StandardHeadCell>
@@ -502,14 +502,14 @@ function ChoiceTable({
                 </StandardHeadCell>
                 <StandardHeadCell
                   sortable={false}
-                  className={`w-[104px] ${HEAD}`}
+                  className={`w-[6.5rem] ${HEAD}`}
                 >
                   In common
                 </StandardHeadCell>
                 <StandardHeadCell
                   sortable={false}
                   numeric
-                  className="w-[116px] !px-3"
+                  className="w-[7.25rem] !px-3"
                 >
                   Amount
                 </StandardHeadCell>
@@ -1048,13 +1048,13 @@ function ResultTable({
                 </StandardHeadCell>
                 <StandardHeadCell
                   sortable={false}
-                  className={`w-[104px] ${HEAD}`}
+                  className={`w-[6.5rem] ${HEAD}`}
                 >
                   In common
                 </StandardHeadCell>
                 <StandardHeadCell
                   sortable={false}
-                  className={`w-[190px] ${HEAD}`}
+                  className={`w-[11.875rem] ${HEAD}`}
                 >
                   Result
                 </StandardHeadCell>

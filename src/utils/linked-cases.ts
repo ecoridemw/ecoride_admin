@@ -30,8 +30,8 @@ export interface RelatedCase {
   inCommon: 'payment' | 'refund' | 'withdrawal' | 'ride' | 'person' | null;
   /** How many other cases are in its group. */
   linkedCaseCount?: number;
-  /** Whether the action that we asked about can close it. Missing when we asked about none. */
-  canClose?: boolean;
+  /** Whether the action that we asked about can close it. Null when we asked about none. */
+  canClose?: boolean | null;
   reason?: CaseReason | null;
   /** Only for a case whose guided review has started. */
   playbookRevision?: number | null;
