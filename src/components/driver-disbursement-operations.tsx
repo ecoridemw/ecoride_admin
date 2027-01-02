@@ -884,7 +884,7 @@ export function DriverDisbursementOperations({
           setConfirmedNoTransfer(false);
           setConfirmedProviderFailed(false);
         }
-        await Promise.allSettled([refreshSelectedPayout(id), invalidate()]);
+        await Promise.allSettled([loadPayoutAgain(id), invalidate()]);
       }
     },
   });
@@ -1029,6 +1029,17 @@ export function DriverDisbursementOperations({
       { queryKey: payoutDetailOptions(id).queryKey, exact: true },
       { throwOnError: true },
     );
+
+  /** Also when its details are closed or we no longer keep them. */
+  const loadPayoutAgain = async (id: string) => {
+    const options = payoutDetailOptions(id);
+    // A request from before the refusal can carry the old state.
+    await queryClient.cancelQueries({
+      queryKey: options.queryKey,
+      exact: true,
+    });
+    return queryClient.fetchQuery(options);
+  };
 
   const openDisbursement = (id: string) => {
     if (id === selectedDisbursementId) {
