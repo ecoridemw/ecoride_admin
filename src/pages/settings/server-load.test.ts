@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import api, { getServerLoad, normalizeServerLoad } from '../../api';
-import type { ServerLoad, ServerLoadRange } from '../../types';
+import type {
+  ServerLoad,
+  ServerLoadMetric,
+  ServerLoadRange,
+} from '../../types';
 import {
+  SERVER_LOAD_METRICS,
   axisTicks,
   describeDay,
   describeOutage,
@@ -189,7 +194,7 @@ describe('the line at the top', () => {
   it('says yes when all is fine', () => {
     expect(now(answer())).toEqual({
       level: 'fine',
-      text: 'Yes. Our server and database have enough room, and everything answers quickly.',
+      text: 'Yes. Our server and database have enough room, and few answers are slow.',
     });
   });
 
@@ -531,7 +536,7 @@ describe('review of 24 December: causes and levels (contract version 2)', () => 
         'pool',
         ['pool'],
         { connections: 20 },
-        'It answers, but 1 database connection failed: all connections of our API were in use.',
+        'It answers, but 1 database connection failed: all connections of our API or worker were in use.',
       ],
       [
         'more than one cause',
@@ -662,7 +667,7 @@ describe('review of 24 December: causes and levels (contract version 2)', () => 
       [
         ['pool'],
         { connections: 20, failed: 4 },
-        'All connections of our API were in use, so 4 connections failed.',
+        'All connections of our API or worker were in use, so 4 connections failed.',
       ],
       [[], {}, '1 connection failed.'],
       [undefined, {}, '1 connection failed.'],
@@ -731,7 +736,7 @@ describe('review of 24 December: causes and levels (contract version 2)', () => 
       ['pool'],
       15,
       0,
-      'All connections of our API were in use. Getting a connection took up to 15 s, and 2 connections failed.',
+      'All connections of our API or worker were in use. Getting a connection took up to 15 s, and 2 connections failed.',
     ],
     [
       ['full', 'timeout'],
@@ -930,4 +935,34 @@ describe('review of 24 December: the page says only what the figures prove', () 
       'We have no new figure.',
     );
   });
+});
+
+it('says only what each figure shows', () => {
+  const sentences = (metric: ServerLoadMetric) =>
+    SERVER_LOAD_METRICS[metric].sentence;
+  expect(sentences('swap').fine).toBe(
+    'Less than half of the reserve on the disk is in use.',
+  );
+  expect(sentences('swap').high).toContain('which can make answers slower.');
+  expect(sentences('swap').critical).toBe(
+    'The reserve for memory on the disk is almost full.',
+  );
+  expect(sentences('processor').critical).toBe(
+    'The processor is almost fully busy, so people may have to wait.',
+  );
+  expect(sentences('requests').fine).toBe(
+    'The apps ask for less than twice our usual peak.',
+  );
+  expect(sentences('phones').fine).toBe(
+    'Less than twice as many phones as at our usual peak are connected.',
+  );
+  expect(sentences('slow')).toEqual({
+    fine: 'Few answers took longer than 2 seconds.',
+    high: 'Some answers took longer than 2 seconds.',
+    critical: 'Many answers took longer than 2 seconds.',
+  });
+});
+
+it('asks only a server that offers the figures', () => {
+  expect(PAGE_SOURCE).toContain("useOfferedFeature('server_load')");
 });

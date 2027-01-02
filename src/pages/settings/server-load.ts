@@ -126,9 +126,9 @@ export const SERVER_LOAD_METRICS: Record<
     top: (load) => load.sizes.swap ?? 0,
     limit: (value) => `from ${megabytes(value)}`,
     sentence: {
-      fine: 'The server hardly uses the slow disk in place of memory.',
-      high: 'The server uses the slow disk in place of memory, which makes answers slower.',
-      critical: 'Memory and its reserve on the disk are both almost full.',
+      fine: 'Less than half of the reserve on the disk is in use.',
+      high: 'The server uses the slow disk in place of memory, which can make answers slower.',
+      critical: 'The reserve for memory on the disk is almost full.',
     },
     cause: {
       high: () => 'the server uses the slow disk in place of memory',
@@ -164,7 +164,8 @@ export const SERVER_LOAD_METRICS: Record<
     sentence: {
       fine: 'The server has time left for more work.',
       high: 'The server is busy, and answers can take a little longer.',
-      critical: 'The server has more work than it can do, so people wait.',
+      critical:
+        'The processor is almost fully busy, so people may have to wait.',
     },
     cause: {
       high: (value) => `the processor is busy: ${value}`,
@@ -220,7 +221,7 @@ export const SERVER_LOAD_METRICS: Record<
     top: (load) => load.usual.requests ?? 0,
     limit: (value) => `from ${count(value)}`,
     sentence: {
-      fine: 'The apps ask our server for about as much as usual.',
+      fine: 'The apps ask for less than twice our usual peak.',
       high: 'The apps ask for at least twice our usual peak.',
       critical: 'The apps ask for at least four times our usual peak.',
     },
@@ -237,9 +238,9 @@ export const SERVER_LOAD_METRICS: Record<
     top: () => 10,
     limit: (value) => `from ${count(value)}`,
     sentence: {
-      fine: 'Hardly anybody waits longer than 2 seconds for an answer.',
-      high: 'Some people wait longer than 2 seconds for an answer.',
-      critical: 'Many people wait longer than 2 seconds for an answer.',
+      fine: 'Few answers took longer than 2 seconds.',
+      high: 'Some answers took longer than 2 seconds.',
+      critical: 'Many answers took longer than 2 seconds.',
     },
     cause: {
       high: () => 'some answers take longer than 2 seconds',
@@ -271,7 +272,7 @@ export const SERVER_LOAD_METRICS: Record<
     top: (load) => load.usual.phones ?? 0,
     limit: (value) => `from ${count(value)}`,
     sentence: {
-      fine: 'About as many phones as usual follow rides live.',
+      fine: 'Less than twice as many phones as at our usual peak are connected.',
       high: 'At least twice as many phones as at our usual peak follow rides live.',
       critical:
         'At least four times as many phones as at our usual peak follow rides live.',
@@ -289,7 +290,7 @@ const CAUSES: Record<ServerLoadCause, string> = {
   full: 'all database connections were taken',
   timeout: 'the database did not answer in time',
   refused: 'the database refused connections',
-  pool: 'all connections of our API were in use',
+  pool: 'all connections of our API or worker were in use',
 };
 
 /** The causes in plain words, or `null` when we do not know them. */
@@ -756,7 +757,7 @@ export function describeServerNow(
     };
   return {
     level: 'fine',
-    text: `Yes. Our server and database have enough room, and everything answers quickly.${outages}`,
+    text: `Yes. Our server and database have enough room, and few answers are slow.${outages}`,
   };
 }
 
