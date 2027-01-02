@@ -169,7 +169,7 @@ export const SERVER_LOAD_METRICS: Record<
     },
     cause: {
       high: (value) => `the processor is busy: ${value}`,
-      critical: (value) => `the processor has too much work: ${value}`,
+      critical: (value) => `the processor is almost fully busy: ${value}`,
     },
   },
   connections: {
@@ -322,7 +322,7 @@ const CAUSE_ORDER: ServerLoadMetric[] = [
   'requests',
   'phones',
 ];
-/** Without one of these figures we do not say that all is fine. */
+/** Without one of these figures, or its limit, we do not say that all is fine. */
 const NEEDED: ServerLoadMetric[] = [
   'memory',
   'processor',
@@ -330,6 +330,7 @@ const NEEDED: ServerLoadMetric[] = [
   'connections',
   'opening',
   'errors',
+  'slow',
 ];
 
 export function levelOfPoint(
@@ -744,16 +745,20 @@ export function describeServerNow(
     };
   }
 
-  const missing = NEEDED.filter(
-    (metric) =>
-      levels.find((entry) => entry.metric === metric)?.level === 'unknown',
-  );
-  if (missing.length)
+  const neededWith = (wanted: ServerLoadLevel) =>
+    NEEDED.filter((metric) =>
+      levels.some((entry) => entry.metric === metric && entry.level === wanted),
+    )
+      .map((metric) => SERVER_LOAD_METRICS[metric].title.toLowerCase())
+      .join(', ');
+  const unmeasured = neededWith('unknown');
+  const unjudged = neededWith('none');
+  if (unmeasured || unjudged)
     return {
       level: 'unknown',
-      text: `We cannot say. We could not measure: ${missing
-        .map((metric) => SERVER_LOAD_METRICS[metric].title.toLowerCase())
-        .join(', ')}.${outages}`,
+      text: `We cannot say.${unmeasured ? ` We could not measure: ${unmeasured}.` : ''}${
+        unjudged ? ` We do not know the limit for: ${unjudged}.` : ''
+      }${outages}`,
     };
   return {
     level: 'fine',

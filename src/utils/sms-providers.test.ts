@@ -8,6 +8,7 @@ import {
   describeSmsState,
   isSmsRouteConfig,
   normalizeSmsProviders,
+  outcomeOfSave,
   routeOf,
   routeQuestion,
 } from './sms-providers';
@@ -255,6 +256,43 @@ describe('other SMS while a country gets no codes', () => {
   });
 });
 
+describe('outcomeOfSave', () => {
+  const route = {
+    ...routeOf(zambia),
+    africasTalkingConfirmed: true,
+    testCodeArrived: true,
+  };
+
+  it('knows our own route again, so nobody else gets the blame', () => {
+    expect(
+      outcomeOfSave(route, zambia, { ...zambia, ...route, revision: AT }),
+    ).toBe('saved');
+  });
+
+  it('says that we saved nothing while the revision is the same', () => {
+    expect(outcomeOfSave(route, zambia, zambia)).toBe('not_saved');
+    // Also when the form asks for nothing new.
+    expect(outcomeOfSave(routeOf(zambia), zambia, zambia)).toBe('not_saved');
+  });
+
+  it('sees the route of somebody else', () => {
+    for (const other of [
+      { firstProvider: 'none' as const },
+      { fallback: 'africas_talking' as const },
+      { africasTalkingConfirmed: false },
+      { testCodeArrived: false },
+    ])
+      expect(
+        outcomeOfSave(route, zambia, {
+          ...zambia,
+          ...route,
+          ...other,
+          revision: AT,
+        }),
+      ).toBe('changed');
+  });
+});
+
 describe('describeSaveProblem', () => {
   it('puts each refusal beside its field', () => {
     const kind = (status: number, code: string) =>
@@ -265,6 +303,12 @@ describe('describeSaveProblem', () => {
     expect(kind(400, 'none_has_no_fallback')).toBe('fallback');
     expect(kind(400, 'none_not_allowed')).toBe('other');
     expect(kind(403, 'super_admin_only')).toBe('other');
+  });
+
+  it('does not know if we saved when the answer is lost', () => {
+    for (const error of [new Error('Network Error'), refusal(502, '')])
+      expect(describeSaveProblem(error).kind).toBe('lost');
+    expect(describeSaveProblem(refusal(400, {})).kind).toBe('other');
   });
 
   it('shows the sentence of the API only for a refusal of the contract', () => {

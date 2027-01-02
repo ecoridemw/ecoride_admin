@@ -288,11 +288,35 @@ export function routeQuestion(
   };
 }
 
+/**
+ * What became of our save when its answer was lost or refused as out of date.
+ * `start` is the country from when the panel opened, `fresh` the one of now.
+ */
+export function outcomeOfSave(
+  route: SmsCountryRoute,
+  start: SmsCountry,
+  fresh: SmsCountry,
+): 'saved' | 'changed' | 'not_saved' {
+  if (fresh.revision === start.revision) return 'not_saved';
+  return fresh.firstProvider === route.firstProvider &&
+    fresh.fallback === route.fallback &&
+    fresh.africasTalkingConfirmed === route.africasTalkingConfirmed &&
+    fresh.testCodeArrived === route.testCodeArrived
+    ? 'saved'
+    : 'changed';
+}
+
 export type SmsSaveProblem = {
-  /** `changed`: somebody else saved this country first. */
-  kind: 'changed' | 'boxes' | 'fallback' | 'other';
+  /**
+   * `changed`: somebody else saved this country first. `lost`: we do not know
+   * yet whether our save arrived.
+   */
+  kind: 'changed' | 'lost' | 'boxes' | 'fallback' | 'other';
   text: string;
 };
+
+const NOT_SAVED =
+  'We could not save the route. Your choices are still here, so you can try again.';
 
 /** Why a route was not saved, and where the page says so. */
 export function describeSaveProblem(error: unknown): SmsSaveProblem {
@@ -320,7 +344,8 @@ export function describeSaveProblem(error: unknown): SmsSaveProblem {
       text: sentence,
     };
   return {
-    kind: 'other',
-    text: 'We could not save the route. Your choices are still here, so you can try again.',
+    // A problem of our API or the connection can also hit the answer to a save that worked.
+    kind: response && response.status < 500 ? 'other' : 'lost',
+    text: NOT_SAVED,
   };
 }

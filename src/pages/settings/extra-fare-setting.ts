@@ -57,13 +57,18 @@ export type ExtraFareSetting = {
   updatedAt: string | null;
 };
 
-/** `null` when the API does not know the setting. It would accept a value and ignore it. */
+/**
+ * `null` when our API has not offered the setting: an API without it would accept
+ * a value and ignore it. `undefined` when it does, but we could not read the
+ * saved settings. We do not show our default as if we knew it then.
+ */
 export function readExtraFare(
-  catalogue: Pick<ConfigCatalogueEntry, 'key'>[],
-  configs: SystemConfiguration[],
+  catalogue: Pick<ConfigCatalogueEntry, 'key'>[] | undefined,
+  configs: SystemConfiguration[] | undefined,
   changes: PendingSystemConfigurationChange[],
-): ExtraFareSetting | null {
-  if (!catalogue.some(({ key }) => key === EXTRA_FARE_KEY)) return null;
+): ExtraFareSetting | null | undefined {
+  if (!catalogue?.some(({ key }) => key === EXTRA_FARE_KEY)) return null;
+  if (!configs) return undefined;
   const row = configs.find(({ key }) => key === EXTRA_FARE_KEY);
   const change = changes.find(({ key }) => key === EXTRA_FARE_KEY);
   return {

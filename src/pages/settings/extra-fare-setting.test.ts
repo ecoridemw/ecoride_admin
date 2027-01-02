@@ -150,42 +150,45 @@ it('does not promise that nobody owes us money', () => {
     "'The ride stays open until the extra fare is paid or our team completes it.'",
   );
   expect(SECTION_SOURCE).not.toContain('nobody owes');
+  // Once is enough; "If the rider leaves" does not repeat it.
+  expect(SECTION_SOURCE.split('our team completes it')).toHaveLength(2);
 });
 
 describe('the card', () => {
-  const card = (props: {
-    setting: ReturnType<typeof readExtraFare> | undefined;
-    failed?: boolean;
-    loading?: boolean;
-  }) =>
+  const card = (setting: ReturnType<typeof readExtraFare>, loading = false) =>
     renderToStaticMarkup(
       createElement(ExtraFareSection, {
-        failed: false,
-        loading: false,
+        setting,
+        loading,
         onRetry: () => {},
         canEdit: true,
-        ...props,
       }),
     );
 
   it('does not show when our API does not offer the setting', () => {
-    expect(card({ setting: readExtraFare([], [], []) })).toBe('');
+    expect(card(readExtraFare([], [], []))).toBe('');
   });
 
-  it('does not show while we do not know it yet', () => {
-    expect(card({ setting: undefined, loading: true })).toBe('');
+  it('does not show before the catalogue has offered it once', () => {
+    expect(card(readExtraFare(undefined, [], []))).toBe('');
   });
 
   it('shows the setting when our API offers it', () => {
-    const html = card({ setting: readExtraFare(catalogue, [], []) });
+    const html = card(readExtraFare(catalogue, [], []));
     expect(html).toContain('Persistent');
+    expect(html).toContain(
+      'after a longer trip, a changed route or a waiting fee.',
+    );
     expect(html).not.toContain('Try again');
   });
 
-  it('stays with a retry when the connection is lost', () => {
-    const html = card({ setting: undefined, failed: true });
+  it('does not show our default when the saved settings are lost', () => {
+    const html = card(readExtraFare(catalogue, undefined, []));
     expect(html).toContain('We could not load this setting.');
     expect(html).toContain('Try again');
     expect(html).not.toContain('Persistent');
+    expect(card(readExtraFare(catalogue, undefined, []), true)).toContain(
+      'Loading this setting',
+    );
   });
 });
