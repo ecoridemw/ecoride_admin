@@ -57,6 +57,21 @@ it('submits the payment record attestation for the selected hold', async () => {
   );
 });
 
+it.each([
+  [true, { confirmedProviderFailed: true }],
+  [false, {}],
+])(
+  'sends the word of our payment provider only when it is given: %s',
+  async (isConfirmed, extra) => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
+    await releaseHeldDriverDisbursement('payout-1', 'Asked', true, isConfirmed);
+    expect(post).toHaveBeenCalledWith(
+      '/admin/finances/disbursements/payout-1/release-hold',
+      { reason: 'Asked', confirmedNoTransfer: true, ...extra },
+    );
+  },
+);
+
 it('requests a payout-bound email code for the manual payment evidence', async () => {
   const evidence = {
     reason: 'Verified the completed transfer',

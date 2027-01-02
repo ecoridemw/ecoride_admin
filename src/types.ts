@@ -3021,6 +3021,11 @@ export interface DriverDisbursementDetail {
   nextAutomaticRetryAt?: string | null;
   canRestartRetryCycle?: boolean;
   canReleaseHold?: boolean;
+  /**
+   * True when our payment provider said "on its way", so we release only with its word that the transfer failed.
+   * Missing when our server cannot tell. Then we ask too.
+   */
+  releaseNeedsProviderFailure?: boolean;
   canResolveReview?: boolean;
   createdAt: string;
   updatedAt: string;

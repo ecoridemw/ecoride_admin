@@ -55,6 +55,15 @@ export function payoutActionMessage(status: string | undefined): string {
   }
 }
 
+/** False only when our server says that it does not need the word of our payment provider. */
+export const asksForProviderFailure = (
+  payout: Pick<DriverDisbursementDetail, 'releaseNeedsProviderFailure'>,
+) => payout.releaseNeedsProviderFailure !== false;
+
+/** Our server posts the payout instead, when another try of it was paid. Then nothing was released. */
+export const isHoldReleased = (status: string | undefined) =>
+  status?.toLowerCase() === 'cancelled';
+
 // Reopening the same payout creates a new dialog object with its own evidence.
 export function ownsPayoutDialog(
   active: object | null,
