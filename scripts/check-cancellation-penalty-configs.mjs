@@ -1,4 +1,5 @@
 // Render the pricing rules tab against local fixtures; every request is intercepted and nothing is published.
+// Inside another sandbox, Chrome cannot start its own. Set ECORIDE_QA_NO_SANDBOX=1 there; without it the page stays blank.
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -14,6 +15,7 @@ import React from 'react';import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
 import {AuthContext} from '/src/context/auth-context-state.ts';
+import {AdminDialogProvider} from '/src/context/admin-dialog-context.tsx';
 import Settings from '/src/pages/settings/system-configs-page.tsx';
 import {RideAuditTimeline} from '/src/components/ride-audit-timeline.tsx';
 import {StatusPill} from '/src/components/status-pill.tsx';
@@ -40,27 +42,31 @@ const pricing=[rule('fast-active','ecoride_fast',2500,true),rule('fast-old','eco
 const timeline=[{id:'penalty',eventType:'rider_cancellation_penalty_applied',occurredAt:'2026-11-07T10:00:00Z',actorType:'system',description:'Rider charged MWK 2,625 cancellation penalty.'}];
 api.defaults.adapter=async config=>{window.requests.push({url:config.url,method:config.method,data:config.data?JSON.parse(config.data):undefined});let data=[];
  if(config.url==='/admin/system-configurations/catalogue')data=catalogue;
- else if(config.url==='/admin/system-configurations')data=configs;
+ else if(config.url==='/admin/system-configurations')data=location.search.includes('unsaved')?[]:configs;
  else if(config.url==='/admin/pricing-rules')data=pricing;
  else if(config.url==='/admin/rides/ride-1/history')data={timeline,ratings:[]};
  else if(config.method==='post')data={appliedConfigChanges:0,appliedPricingRuleChanges:0,auditEntriesWritten:0,conflictCount:0,conflicts:[],appliedSummaries:[],emailNotificationRequested:false,emailNotificationSent:false,adminHubNotificationSent:false,emailRecipients:[]};
  return {data,status:200,statusText:'OK',headers:{},config};};
 const user={id:'admin',role:'admin',accountContext:'admin',adminRole:location.search.includes('operations')?'admin':'super_admin'};
+// The settings page shows nothing unless the saved sign-in belongs to this person.
+localStorage.setItem('ecoride_admin_user',JSON.stringify(user));
 const audit=location.search.includes('audit');
-createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(AuthContext.Provider,{value:{user}},h(MemoryRouter,null,audit?h('div',null,h(RideAuditTimeline,{rideId:'ride-1',onAdminSelected:()=>{}}),h(StatusPill,{status:'ride_cancellation_penalty'},'Ride cancellation penalty')):h(Settings)))));
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(AuthContext.Provider,{value:{user,isAuthenticated:true,isLoading:false}},h(MemoryRouter,null,h(AdminDialogProvider,null,audit?h('div',null,h(RideAuditTimeline,{rideId:'ride-1',onAdminSelected:()=>{}}),h(StatusPill,{status:'ride_cancellation_penalty'},'Ride cancellation penalty')):h(Settings))))));
 </script></body></html>`;
 const server = await createServer({root,configFile:false,envDir:temporary,cacheDir:path.join(temporary,'cache'),plugins:[react(),{name:'penalty-configs-fixture',configureServer(server){server.middlewares.use('/__penalty_check',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await server.transformIndexHtml('/__penalty_check',html));});}}],define:{'import.meta.env.VITE_API_URL':JSON.stringify('/api')},resolve:{alias:{'@':path.join(root,'src')}},server:{host:'127.0.0.1',port:0}});
 let browser;
 try {
- await server.listen();const base=server.resolvedUrls.local[0];browser=await puppeteer.launch({headless:true});const page=await browser.newPage();const errors=[];
+ await server.listen();const base=server.resolvedUrls.local[0];browser=await puppeteer.launch({headless:true,args:process.env.ECORIDE_QA_NO_SANDBOX?['--no-sandbox']:[]});const page=await browser.newPage();const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.setRequestInterception(true);page.on('request',request=>new URL(request.url()).origin===new URL(base).origin?request.continue():request.abort());
- await page.evaluateOnNewDocument(()=>{localStorage.setItem('ecoride_admin_token','fixture');localStorage.setItem('ecoride_admin_expires_at',new Date(Date.now()+3600000).toISOString());});
+ await page.evaluateOnNewDocument(()=>{localStorage.setItem('ecoride_admin_token','fixture');localStorage.setItem('ecoride_admin_refresh_token','fixture');localStorage.setItem('ecoride_admin_expires_at',new Date(Date.now()+3600000).toISOString());});
  await page.setViewport({width:1440,height:1000});
+ // The first load builds every module, and a busy computer needs longer than 30 seconds for that.
+ page.setDefaultTimeout(120000);
  const click=async(text,scope='body')=>{await page.waitForFunction((t,s)=>[...document.querySelectorAll(s+' button,'+s+' [role="menuitem"],'+s+' [role="option"]')].some(b=>b.textContent.trim()===t),{},text,scope);await page.evaluate((t,s)=>[...document.querySelectorAll(s+' button,'+s+' [role="menuitem"],'+s+' [role="option"]')].find(b=>b.textContent.trim()===t).click(),text,scope);};
  // Marks the pricing cards so each can be scoped: data-card="ecoride_fast:Active", ...
- const markCards=()=>page.evaluate(()=>{for(const card of document.querySelectorAll('.admin-panel')){const title=card.querySelector('h3')?.textContent.trim();const state=card.querySelector('h3 + span')?.textContent.trim();if(title)card.dataset.card=title+':'+state;}});
- const metric=(card,label)=>page.evaluate((c,l)=>{const el=[...document.querySelectorAll('[data-card="'+c+'"] span.text-xs')].find(s=>s.textContent.trim()===l)?.parentElement;return el?{value:el.firstElementChild.textContent.trim(),note:el.querySelector('div')?.textContent.trim()??''}:null;},card,label);
+ const markCards=()=>page.evaluate(()=>{for(const title of document.querySelectorAll('h3.admin-text-section')){const head=title.parentElement.parentElement;if(head.querySelector('[aria-label="More actions"]'))head.parentElement.dataset.card=title.textContent.trim()+':'+title.nextElementSibling?.textContent.trim();}});
+ const metric=(card,label)=>page.evaluate((c,l)=>{const el=[...document.querySelectorAll('[data-card="'+c+'"] span.admin-text-body')].find(s=>s.textContent.trim()===l)?.parentElement;return el?{value:el.firstElementChild.textContent.trim().replace(/\s/g,' '),note:el.querySelector('div')?.textContent.trim()??''}:null;},card,label);
  const openPricing=async(query='')=>{await page.goto(base+'__penalty_check'+query);await page.waitForFunction(()=>[...document.querySelectorAll('[role="tab"]')].some(t=>t.textContent.trim().startsWith('Pricing Rules')));await page.evaluate(()=>[...document.querySelectorAll('[role="tab"]')].find(t=>t.textContent.trim().startsWith('Pricing Rules')).click());await page.waitForFunction(()=>document.body.innerText.includes('Cancellation Penalty'));await markCards();};
  const openPanel=async card=>{await page.click('[data-card="'+card+'"] [aria-label="More actions"]');await click('Edit Cancellation Penalty');await page.waitForSelector('[role="dialog"] input[aria-label="Free cancellation window in seconds"]');};
  const setInput=(label,value)=>page.$eval('[role="dialog"] input[aria-label="'+label+'"]',(input,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,v);input.dispatchEvent(new Event('input',{bubbles:true}));},value);
@@ -71,13 +77,18 @@ try {
  const fast='Ecoride Fast:Active';
  assert.deepEqual(await metric(fast,'Penalty'),{value:'On',note:'This ride type'});
  assert.deepEqual(await metric(fast,'Service Fare Share'),{value:'10%',note:'This ride type'});
- assert.deepEqual(await metric(fast,'Penalty Base'),{value:'MWK 2,500',note:'Active pricing rule base fare · Default'});
- assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'3 min',note:'Default'});
+ assert.deepEqual(await metric(fast,'Penalty Base'),{value:'MWK 2,500.00',note:'Active pricing rule base fare · Default'});
+ assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'3 min',note:'Default · late after ETA + 10 min'});
  // Unset waiting fee keys show the panel's field defaults.
- assert.deepEqual(await Promise.all(['Free Waiting','First Tier Length','First Tier Fee','Second Tier Fee'].map(l=>metric(fast,l).then(m=>m.value))),['5 min','15 min','MWK 2,500','MWK 5,000']);
- assert.deepEqual(await metric('Ecoride Luxury:Inactive','Penalty Base'),{value:'MWK 3,000',note:'Fixed amount (no active rule) · Default'});
+ assert.deepEqual(await Promise.all(['Free Waiting','First Tier Length','First Tier Fee','Second Tier Fee'].map(l=>metric(fast,l).then(m=>m.value))),['5 min','15 min','MWK 2,500.00','MWK 5,000.00']);
+ assert.deepEqual(await metric('Ecoride Luxury:Inactive','Penalty Base'),{value:'MWK 3,000.00',note:'Fixed amount (no active rule) · Default'});
  // A stored ' Fixed' reads as fixed, as the API trims and lower-cases it.
- assert.deepEqual(await metric('ecoride_corporate:Inactive','Penalty Base'),{value:'MWK 3,000',note:'Fixed amount · Default'});
+ assert.deepEqual(await metric('ecoride_corporate:Inactive','Penalty Base'),{value:'MWK 3,000.00',note:'Fixed amount · Default'});
+ // API 1.03.004.r7.4 and later name no fallback in the catalogue, and nothing may be saved yet. Then we show our defaults.
+ await openPricing('?unsaved');
+ assert.deepEqual(await Promise.all(['Free Cancellation Window','Approach Threshold','Service Fare Share','Penalty Base','Free Waiting','First Tier Length'].map(l=>metric(fast,l).then(m=>m?.value))),['3 min','50%','5%','MWK 2,500.00','5 min','15 min']);
+ assert.deepEqual(await metric(fast,'Penalty'),{value:'Off',note:'Default'});
+ await openPricing();
  // One penalty section per ride type: the active Fast rule has it, the old Fast rule does not.
  assert.equal(await metric('Ecoride Fast:Inactive','Penalty Base'),null);
  assert.equal(await page.$eval('[data-card="Ecoride Fast:Inactive"]',el=>el.innerText.includes('Cancellation Penalty')),false);
@@ -88,7 +99,7 @@ try {
  // Panel: a window over 1,800 seconds is blocked beside the field; nothing is staged.
  await openPanel(fast);
  assert.equal(await page.$eval('[role="dialog"] [aria-label="Cancellation penalty values"]',el=>el.textContent.trim()),'Ecoride Fast values');
- assert(await page.$eval('[role="dialog"]',el=>el.innerText.includes('Active rule base fare (MWK 2,500)')));
+ assert(await page.$eval('[role="dialog"]',el=>el.innerText.replace(/\s/g,' ').includes('Active rule base fare (MWK 2,500.00)')));
  await setInput('Free cancellation window in seconds','1801');
  // 1e1 is a number to the browser, but the API's decimal parser rejects it.
  await setInput('Approach threshold percent','1e1');
@@ -103,7 +114,7 @@ try {
  // Ride-type staging posts only this ride type's keys.
  await setInput('Free cancellation window in seconds','1800');await click('Stage','[role="dialog"]');
  await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
- assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'30 min',note:'This ride type'});
+ assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'30 min',note:'This ride type · late after ETA + 10 min'});
  assert.deepEqual(await metric(fast,'Approach Threshold'),{value:'50%',note:'Default'});
  let body=await confirmBody();
  // Only the changed setting is staged; the others keep following the global values.
