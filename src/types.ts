@@ -7,6 +7,8 @@
 // it may be beneficial to split these into multiple files based on domain (e.g., user.ts, driver.ts, fleet.ts, etc.)
 // for better organization and maintainability.
 
+import type { CaseClosing, CaseOutcome } from './utils/linked-cases';
+
 // User Data Fetch
 export type AdminRole =
   'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
@@ -3299,6 +3301,11 @@ export interface CriticalityCase {
   id: string;
   /** When `getCriticalityCase` sent its request, by our own clock. Lists do not have it. */
   readAt?: number;
+  /** How many other cases are in its group. Missing from an API without linked cases, like the next three. */
+  linkedCaseCount?: number;
+  canCreditTopup?: boolean;
+  closedWith?: CaseClosing | null;
+  waitsFor?: CaseClosing | null;
   caseNumber: number;
   category: string;
   severity: string;
@@ -3368,6 +3375,8 @@ export interface WalletWithdrawal {
 }
 
 export interface RefundToWalletResult {
+  /** What the refund did to each case that we named. */
+  cases?: CaseOutcome[];
   refundId: string;
   walletTransactionId: string;
   amount: number;
