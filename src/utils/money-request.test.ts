@@ -3,20 +3,24 @@ import { describe, expect, it, vi } from 'vitest';
 import * as api from '../api';
 import { storagePrefix } from '../config/portal-scope';
 import { mayHaveWorked } from './answer-limit';
+import { cancelledRequest, NEVER_SENT } from './cancelled-request';
 import {
   ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
   CANNOT_KEEP,
   closeMoneyRequest,
   isRefused,
+  moneyRecord,
   NOT_CHECKED,
   openMoneyRequest,
+  refusalOf,
   sendMoneyRequest,
   showsRefundOf,
   startMoneyPress,
   type MoneyPress,
-  type OpenMoneyRequest,
+  type MoneyRecord,
 } from './money-request';
+import { UserFacingError } from './user-facing-error';
 
 const stored = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -147,7 +151,7 @@ describe('the key of a money action', () => {
     expect(isRefused(open('late')[0])).toBe(false);
   });
 
-  it('is refused when the late answers of all tries are refusals', async () => {
+  it('ends when the late answers of all tries are refusals', async () => {
     const refuse: (() => void)[] = [];
     const send = () =>
       sendMoneyRequest(
@@ -166,7 +170,7 @@ describe('the key of a money action', () => {
     expect(isRefused(open('both')[0])).toBe(false);
     refuse[0]();
     await tries[0];
-    expect(isRefused(open('both')[0])).toBe(true);
+    expect(moneyRecord('both')?.end).toBe('refused');
   });
 
   it('is new after success and for another person', async () => {
@@ -187,9 +191,7 @@ describe('the key of a money action', () => {
     async (field, amount, instruction) => {
       const scope = `changed-${field}`;
       const sent: string[] = [];
-      const send = (
-        request: Pick<OpenMoneyRequest, 'amount' | 'instruction'>,
-      ) =>
+      const send = (request: Pick<MoneyRecord, 'amount' | 'instruction'>) =>
         sendMoneyRequest(
           { press: startMoneyPress(['example']), scope, ...request },
           async (key) => {
@@ -312,7 +314,7 @@ describe('the key of a money action', () => {
       isRepeat: false,
     });
     await press('repeat', 1000, answer());
-    expect(await sendMoneyRequest(request(), send)).toEqual({
+    expect(await sendMoneyRequest(request(), send)).toMatchObject({
       result: 'example',
       isRepeat: true,
     });
@@ -327,8 +329,7 @@ it.each([
   ['the older refund only', 'old', 'own', 'old', false],
   ['no refund', null, 'own', undefined, false],
 ])('a case with %s', (_case, refundId, answerId, before, expected) => {
-  const request = { answerId, before } as OpenMoneyRequest;
-  expect(showsRefundOf(request, refundId)).toBe(expected);
+  expect(showsRefundOf({ answerId, before }, refundId)).toBe(expected);
 });
 
 it('does not close a request that another tab has sent again since', async () => {
@@ -382,7 +383,6 @@ describe('two presses whose checks run at the same time', () => {
     expect(await pay(second, 'checks')).toHaveBeenCalledOnce();
     expect(open('checks')).toEqual([]);
     expect(await pay(first, 'checks')).toBe(ANSWERED_MEANWHILE);
-    expect([first.isLastSent(), second.isLastSent()]).toEqual([false, true]);
   });
 
   it('says that another one is open while it is', async () => {
@@ -393,17 +393,9 @@ describe('two presses whose checks run at the same time', () => {
   });
 
   it('sends nothing after a check that began before another press sent something', async () => {
-    const first = startMoneyPress(['rider-6', 'case-6']);
-    const second = startMoneyPress(['rider-6', 'case-7']);
-    first.markSent();
+    const second = startMoneyPress(['case-7'], ['old check']);
+    await press('old check', 1000);
     expect(await pay(second, 'old check')).toBe(ANSWERED_MEANWHILE);
-  });
-
-  it('keeps the last one that sent something when a later press sends nothing', async () => {
-    const first = startMoneyPress(['case-8']);
-    expect(await pay(first, 'repeat unchecked')).toHaveBeenCalledOnce();
-    startMoneyPress(['case-8']);
-    expect(first.isLastSent()).toBe(true);
   });
 
   it('leaves another case alone', async () => {
@@ -455,5 +447,176 @@ it('knows a clear refusal that came after the sign-in had ended', async () => {
   expect(open('ended')).toEqual([]);
   await press('ended twice', 1000, answer());
   await press('ended twice', 1000, ended);
-  expect(open('ended twice')).toMatchObject([{ tries: 2, refused: 1 }]);
+  expect(open('ended twice')).toMatchObject([
+    { tries: [{ state: 'unknown' }, { state: 'refused' }] },
+  ]);
+});
+
+describe('the record of a payment', () => {
+  const reason = (scope: string) => refusalOf(moneyRecord(scope));
+
+  it('stays after its end, until the next payment goes out', async () => {
+    const first = await press('ends', 1000);
+    expect(moneyRecord('ends')).toMatchObject({ key: first, end: 'done' });
+    const next = await press('ends', 1000, answer());
+    expect(moneyRecord('ends')).toMatchObject({ key: next });
+    expect(moneyRecord('ends')?.end).toBeUndefined();
+  });
+
+  it('keeps a refusal when a later press sends nothing', async () => {
+    const refusal = answer(400, { error: 'Example refusal.' });
+    await press('kept', 1000, refusal);
+    expect(reason('kept')).toBe(refusal);
+    startMoneyPress(['kept']);
+    await sendMoneyRequest(
+      {
+        press: startMoneyPress(['kept']),
+        scope: 'kept',
+        amount: 1000,
+        expectedKey: 'another',
+      },
+      async () => 'example',
+    ).catch(() => undefined);
+    expect(reason('kept')).toBe(refusal);
+    await press('kept', 1000, answer());
+    expect(reason('kept')).toBeUndefined();
+  });
+
+  it('shows no refusal of an early try once our server has taken a later one', async () => {
+    let refuse = () => undefined as void;
+    const first = sendMoneyRequest(
+      { press: startMoneyPress(['a']), scope: 'taken', amount: 1000 },
+      () =>
+        new Promise((_, reject) => {
+          refuse = () => reject(answer(400));
+        }),
+    ).catch(() => undefined);
+    await vi.waitFor(() => expect(open('taken')).toHaveLength(1));
+    await sendMoneyRequest(
+      {
+        press: startMoneyPress(['b']),
+        scope: 'taken',
+        amount: 1000,
+        isFinal: () => false,
+      },
+      async () => 'example',
+    );
+    refuse();
+    await first;
+    expect(reason('taken')).toBeUndefined();
+    expect(open('taken')).toHaveLength(1);
+  });
+
+  it('shows a refusal only to the sign-in that pressed', async () => {
+    const login = vi.spyOn(api, 'getStoredAdminLoginSessionId');
+    login.mockReturnValue('first');
+    await press('private', 1000, answer(422, { error: 'Example refusal.' }));
+    expect(reason('private')).toBeDefined();
+    login.mockReturnValue('next');
+    expect(reason('private')).toBeUndefined();
+    login.mockRestore();
+    expect(JSON.stringify([...stored])).not.toContain('Example refusal.');
+  });
+
+  it.each([
+    ['stopped before it left', cancelledRequest(NEVER_SENT), NOT_CHECKED],
+    [
+      'without a new sign-in',
+      Object.assign(new UserFacingError('Example: sign in again.'), {
+        status: NEVER_SENT,
+      }),
+      'Example: sign in again.',
+    ],
+  ])('is not open after a payment %s', async (name, notSent, expected) => {
+    await expect(
+      sendMoneyRequest(
+        { press: startMoneyPress([name]), scope: name, amount: 2000 },
+        () => Promise.reject(notSent),
+      ),
+    ).rejects.toThrow(expected);
+    expect(moneyRecord(name)).toMatchObject({ tries: [], end: 'refused' });
+    expect(reason(name)).toBeUndefined();
+  });
+
+  it('keeps what happened to the other tries when one did not leave', async () => {
+    let refuse = () => undefined as void;
+    const refusal = answer(400);
+    const first = sendMoneyRequest(
+      { press: startMoneyPress(['c']), scope: 'left alone', amount: 1000 },
+      () =>
+        new Promise((_, reject) => {
+          refuse = () => reject(refusal);
+        }),
+    ).catch(() => undefined);
+    await vi.waitFor(() => expect(open('left alone')).toHaveLength(1));
+    await sendMoneyRequest(
+      { press: startMoneyPress(['d']), scope: 'left alone', amount: 1000 },
+      async () => {
+        refuse();
+        await first;
+        throw cancelledRequest(NEVER_SENT);
+      },
+    ).catch(() => undefined);
+    expect(moneyRecord('left alone')).toMatchObject({
+      tries: [{ state: 'refused' }],
+      end: 'refused',
+    });
+    expect(reason('left alone')).toBe(refusal);
+  });
+
+  it('keeps the mark of a conflict after the sign-in has ended, without its text', async () => {
+    const conflict = answer(409, { error: 'Example conflict.' });
+    await press('marked', 1000, cancelledRequest(conflict));
+    expect(open('marked')).toMatchObject([
+      { tries: [{ state: 'refused', isConflict: true }] },
+    ]);
+    expect(JSON.stringify(cancelledRequest(conflict))).not.toContain(
+      'Example conflict.',
+    );
+    await press('unmarked', 1000, cancelledRequest(answer(409)));
+    expect(open('unmarked')).toMatchObject([{ tries: [{ state: 'unknown' }] }]);
+  });
+
+  it('shows a conflict without a reason until the payment is done', async () => {
+    const bare = answer(409);
+    await press('bare', 1000, bare);
+    expect(reason('bare')).toBe(bare);
+    await closeMoneyRequest('bare', open('bare')[0]);
+    expect(reason('bare')).toBeUndefined();
+  });
+
+  it('never opens again after a late answer', async () => {
+    let lose = () => undefined as void;
+    const first = sendMoneyRequest(
+      { press: startMoneyPress(['e']), scope: 'late end', amount: 1000 },
+      () =>
+        new Promise((_, reject) => {
+          lose = () => reject(answer());
+        }),
+    ).catch(() => undefined);
+    await vi.waitFor(() => expect(open('late end')).toHaveLength(1));
+    await closeMoneyRequest('late end', open('late end')[0]);
+    lose();
+    await first;
+    expect(moneyRecord('late end')?.end).toBe('done');
+  });
+
+  it('sends nothing while there is a record that we cannot read', async () => {
+    stored.set(
+      `${storagePrefix}:money-request:old`,
+      JSON.stringify({ key: 'example', amount: 1, instruction: {}, tries: 1 }),
+    );
+    const send = vi.fn(async () => 'example');
+    for (const where of [
+      { scope: 'old' },
+      { scope: 'beside', blockedBy: ['old'] },
+    ])
+      await expect(
+        sendMoneyRequest(
+          { press: startMoneyPress(['f']), amount: 1000, ...where },
+          send,
+        ),
+      ).rejects.toThrow(CANNOT_KEEP);
+    expect(send).not.toHaveBeenCalled();
+  });
 });

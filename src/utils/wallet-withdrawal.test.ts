@@ -4,7 +4,7 @@ import type {
   CriticalityCase,
   WalletWithdrawal,
 } from '../types';
-import type { OpenMoneyRequest } from './money-request';
+import type { MoneyRecord } from './money-request';
 import {
   caseMoneyRules,
   caseWithdrawalText,
@@ -30,14 +30,14 @@ const recorded = (status: string, change: Partial<AdminTransaction> = {}) =>
     providerCode: 'airtel',
     ...change,
   }) as AdminTransaction;
-const open = (change: Partial<CriticalityCase> = {}): OpenMoneyRequest => ({
+const open = (change: Partial<CriticalityCase> = {}): MoneyRecord => ({
   key: 'k1',
   amount: 1000,
   instruction: withdrawalInstruction({ ...item, ...change }, ' Airtel '),
+  v: 2,
   startedAt: 1,
-  triedAt: 1,
-  tries: 1,
-  refused: 0,
+  changedAt: 1,
+  tries: [{ id: 't1', state: 'unknown' }],
 });
 const rules = (change: Partial<Parameters<typeof caseMoneyRules>[0]> = {}) =>
   caseMoneyRules({
@@ -158,7 +158,10 @@ it('keeps only the withdrawals of this case', () => {
 it('gives an open withdrawal free only for an answer about that very one', () => {
   const lost = open();
   const named = { ...lost, answerId: 'w1' };
-  const refused = { ...lost, refused: 1 };
+  const refused: MoneyRecord = {
+    ...lost,
+    tries: [{ id: 't1', state: 'refused', isConflict: true }],
+  };
   expect(hasFinalAnswer(lost, [])).toBe(false);
   expect(hasFinalAnswer(lost, [recorded('processing')])).toBe(false);
   expect(hasFinalAnswer(lost, [recorded('succeeded')])).toBe(true);

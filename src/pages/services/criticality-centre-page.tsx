@@ -57,17 +57,12 @@ import {
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import {
-  useAnsweredElsewhere,
-  useOpenMoneyRequest,
+  useMoneyRecord,
   useRefundSettlement,
 } from '../../hooks/use-open-money-request';
 import { useLateRefusal } from '../../hooks/use-late-refusal';
 import { hasAdminTier } from '../../utils/admin-access';
-import {
-  getActionError,
-  mayHaveWorked,
-  withAnswerLimit,
-} from '../../utils/answer-limit';
+import { getActionError, withAnswerLimit } from '../../utils/answer-limit';
 import { adminPollingTiers } from '../../utils/admin-query';
 import {
   checkCaseBeforePayment,
@@ -80,12 +75,15 @@ import {
   ANSWERED_MEANWHILE,
   closeMoneyRequest,
   getMoneyActionError,
-  isUnexplained,
+  isNotSent,
+  moneyRecord,
   openMoneyRequest,
+  refusalOf,
   sendMoneyRequest,
+  showsRefundOf,
   startMoneyPress,
   type MoneyPress,
-  type OpenMoneyRequest,
+  type MoneyRecord,
 } from '../../utils/money-request';
 import { UserFacingError } from '../../utils/user-facing-error';
 import {
@@ -253,7 +251,11 @@ export default function CriticalityCentrePage() {
   const [sortBy, setSortBy] = useState('newest_audit');
   const [notificationMethod, setNotificationMethod] =
     useState<RefundNotificationMethod>('sms');
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<{
+    text: string;
+    /** It says that this payment has no final result yet, so it goes when the payment ends. */
+    openKey?: string;
+  } | null>(null);
 
   const severityMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
@@ -316,9 +318,9 @@ export default function CriticalityCentrePage() {
         : result.communicationStatus === 'pending'
           ? `${result.notificationMethod} notification will be sent when the provider confirms the refund.`
           : `Notification status: ${result.communicationStatus}.`;
-    setActionMessage(
-      `Refund ${result.status}. ${isRepeat ? 'Our server has one refund for all our tries. ' : ''}${delivery}`,
-    );
+    setActionMessage({
+      text: `Refund ${result.status}. ${isRepeat ? 'Our server has one refund for all our tries. ' : ''}${delivery}`,
+    });
   };
 
   // A withdrawal belongs to the rider, so an open one holds back the next one in every case of this rider.
@@ -387,33 +389,26 @@ export default function CriticalityCentrePage() {
       'Payment of case',
       getMoneyActionError(error, 'It was not accepted.'),
     );
-  /** A refusal that came after the limit. It shows until a later press of the same button has sent something. */
-  const [lateRefusal, setLateRefusal] = useState<{
-    name: string;
-    id: string;
-    press: MoneyPress;
-    error: unknown;
-  } | null>(null);
   /**
-   * Checks the case and then sends. The key stays when the limit ends the wait, and a late answer still closes it.
-   * `name` is the button, so a late refusal shows only for the action that it answers.
+   * Checks the case and then sends. A late answer still changes the record, and we report a refusal when it is the one
+   * to show.
    */
   const payAfterCheck = async <T,>(
-    name: string,
-    { id }: { id: string },
+    scope: string,
+    id: string,
     names: string[],
     check: () => Promise<CriticalityCase>,
     send: (item: CriticalityCase, press: MoneyPress) => Promise<T>,
   ) => {
-    setLateRefusal((shown) => (shown?.name === name ? null : shown));
     try {
-      const press = startMoneyPress([`case:${id}`, ...names]);
+      const press = startMoneyPress(
+        [`case:${id}`, ...names],
+        [walletRefundScope, sourceRefundScope, withdrawalScope],
+      );
       const item = await check();
       return await withAnswerLimit(send(item, press), (error) => {
-        if (error && press.isLastSent()) {
-          setLateRefusal({ name, id, press, error });
+        if (error && refusalOf(moneyRecord(scope)) === error)
           reportRefusal(error);
-        }
         void refresh();
       });
     } catch (error) {
@@ -430,23 +425,27 @@ export default function CriticalityCentrePage() {
   };
 
   const refund = useMutation({
-    mutationFn: (action: {
+    mutationFn: ({
+      id,
+      method,
+      expectedKey,
+    }: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
     }) => {
-      const { id, method, expectedKey } = action;
       return payAfterCheck(
-        'Refund to wallet',
-        action,
+        walletRefundScope,
+        id,
         [],
         () => checkPayment(id, 'refund', expectedKey),
         (item, press) =>
           sendMoneyRequest(
             {
               press,
-              scope: `refund-wallet:${id}`,
+              scope: walletRefundScope,
               amount: null,
+              instruction: { method },
               before: item.refundId ?? undefined,
               expectedKey,
               blockedBy: [sourceRefundScope, ...ownWithdrawalScope(id)],
@@ -473,23 +472,27 @@ export default function CriticalityCentrePage() {
   });
 
   const sourceRefund = useMutation({
-    mutationFn: (action: {
+    mutationFn: ({
+      id,
+      method,
+      expectedKey,
+    }: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
     }) => {
-      const { id, method, expectedKey } = action;
       return payAfterCheck(
-        'Refund to source',
-        action,
+        sourceRefundScope,
+        id,
         [],
         () => checkPayment(id, 'refund', expectedKey),
         (item, press) =>
           sendMoneyRequest(
             {
               press,
-              scope: `refund-source:${id}`,
+              scope: sourceRefundScope,
               amount: null,
+              instruction: { method },
               before: item.refundId ?? undefined,
               expectedKey,
               blockedBy: [walletRefundScope, ...ownWithdrawalScope(id)],
@@ -519,17 +522,22 @@ export default function CriticalityCentrePage() {
   });
 
   const withdrawal = useMutation({
-    mutationFn: (action: {
+    mutationFn: ({
+      id,
+      amount,
+      provider,
+      expectedKey,
+      seenPhone,
+    }: {
       id: string;
       amount: number;
       provider: string;
       expectedKey?: string;
       seenPhone?: string | null;
     }) => {
-      const { id, amount, provider, expectedKey, seenPhone } = action;
       return payAfterCheck(
-        'Manual wallet withdrawal',
-        action,
+        withdrawalScope,
+        id,
         // The wallet belongs to the rider, so a withdrawal for another case counts too.
         [withdrawalScope],
         // The same withdrawal goes out again only to the same number, and `sendMoneyRequest` checks that.
@@ -566,8 +574,11 @@ export default function CriticalityCentrePage() {
       );
     },
     onMutate: () => setActionMessage(null),
-    onSuccess: ({ result, isRepeat }) =>
-      setActionMessage(withdrawalOutcome(result, isRepeat)),
+    onSuccess: ({ result, key, isRepeat }) =>
+      setActionMessage({
+        text: withdrawalOutcome(result, isRepeat),
+        openKey: isPayoutOpen(result) ? key : undefined,
+      }),
     onSettled: refreshAfterMoney,
   });
 
@@ -582,8 +593,9 @@ export default function CriticalityCentrePage() {
     onSettled: refresh,
   });
 
-  const latestOpenWithdrawal = useOpenMoneyRequest(withdrawalScope);
-  const openWithdrawal = withdrawal.isPending ? null : latestOpenWithdrawal;
+  const openOf = (record: MoneyRecord | null) => (record?.end ? null : record);
+  const withdrawalRecord = useMoneyRecord(withdrawalScope);
+  const openWithdrawal = withdrawal.isPending ? null : openOf(withdrawalRecord);
   const hasWithdrawalAction = !!detail.data && canHaveWithdrawal(detail.data);
   const withdrawalCheck = useQuery({
     queryKey: [
@@ -591,7 +603,7 @@ export default function CriticalityCentrePage() {
       'withdrawals',
       detail.data?.id,
       detail.data?.withdrawalId,
-      openWithdrawal?.triedAt,
+      withdrawal.isPending ? undefined : withdrawalRecord?.changedAt,
     ],
     queryFn: ({ signal }) => getCaseWithdrawals(detail.data!, signal),
     enabled: hasWithdrawalAction,
@@ -605,8 +617,10 @@ export default function CriticalityCentrePage() {
     withdrawalCheck.data?.length || !withdrawalCheck.isError
       ? (withdrawalCheck.data ?? null)
       : null;
-  const openWalletRefund = useOpenMoneyRequest(walletRefundScope);
-  const openSourceRefund = useOpenMoneyRequest(sourceRefundScope);
+  const walletRefundRecord = useMoneyRecord(walletRefundScope);
+  const sourceRefundRecord = useMoneyRecord(sourceRefundScope);
+  const openWalletRefund = openOf(walletRefundRecord);
+  const openSourceRefund = openOf(sourceRefundRecord);
   const money =
     detail.data &&
     caseMoneyRules({
@@ -619,41 +633,23 @@ export default function CriticalityCentrePage() {
   useEffect(() => {
     if (!openWithdrawal || !money?.isOpenHere || !caseWithdrawals) return;
     if (hasFinalAnswer(openWithdrawal, caseWithdrawals))
-      void closeMoneyRequest(withdrawalScope, openWithdrawal);
+      void closeMoneyRequest(
+        withdrawalScope,
+        openWithdrawal,
+        caseWithdrawals.length ? 'done' : 'refused',
+      ).then((isClosed) => (isClosed ? refresh() : undefined));
   }, [caseWithdrawals, money?.isOpenHere, openWithdrawal, withdrawalScope]);
-  // What we sent from here can be final in the list before we see its key open.
-  const sentWithdrawal = withdrawal.data?.result;
-  const isSentFinal =
-    !!sentWithdrawal &&
-    isPayoutOpen(sentWithdrawal) &&
-    !!caseWithdrawals?.some(
-      (listed) =>
-        listed.id === `withdrawal:${sentWithdrawal.id}` &&
-        !isPayoutOpen(listed),
-    );
-  useEffect(() => {
-    if (isSentFinal) setActionMessage(null);
-  }, [isSentFinal]);
-  useAnsweredElsewhere(openWithdrawal, withdrawal.isPending, () => {
-    // It said that the provider has not confirmed the withdrawal, and the list says the result now.
-    setActionMessage(null);
-    void refresh();
-  });
-
   const isRefunding = refund.isPending || sourceRefund.isPending;
-  const [isLoadingAnswer, setLoadingAnswer] = useState(false);
-  const loadAnswer = () => {
-    setLoadingAnswer(true);
-    void refresh().finally(() => setLoadingAnswer(false));
-  };
-  useAnsweredElsewhere(openWalletRefund, isRefunding, loadAnswer);
-  useAnsweredElsewhere(openSourceRefund, isRefunding, loadAnswer);
-  const isCaseNewerThan = (request: OpenMoneyRequest | null) =>
-    !request ||
-    (detail.data?.id === selectedId && detail.dataUpdatedAt > request.triedAt);
+  /** The case was loaded after the last press or answer, and it shows the refund that has ended the payment. */
+  const isCaseNewerThan = (record: MoneyRecord | null) =>
+    !record ||
+    record.end === 'refused' ||
+    (detail.data?.id === selectedId &&
+      detail.dataUpdatedAt > record.changedAt &&
+      (!record.end || showsRefundOf(record, detail.data.refundId)));
   const isCaseChecked =
-    isCaseNewerThan(openWalletRefund) && isCaseNewerThan(openSourceRefund);
-  const canRefund = !isRefunding && !isLoadingAnswer && isCaseChecked;
+    isCaseNewerThan(walletRefundRecord) && isCaseNewerThan(sourceRefundRecord);
+  const canRefund = !isRefunding && isCaseChecked;
   const { refetch: reloadCase } = detail;
   useEffect(() => {
     if (!isRefunding && !isCaseChecked) void reloadCase();
@@ -671,9 +667,9 @@ export default function CriticalityCentrePage() {
         )
       )
         return;
-      setActionMessage(
-        `The case now has a refund. Status: ${formatStatus(detail.data?.refundStatus ?? 'unknown')}.`,
-      );
+      setActionMessage({
+        text: `The case now has a refund. Status: ${formatStatus(detail.data?.refundStatus ?? 'unknown')}.`,
+      });
     },
   };
   useRefundSettlement({
@@ -694,63 +690,58 @@ export default function CriticalityCentrePage() {
       ({ isPending, variables }) => isPending && variables?.id === selectedId,
     );
 
+  const isShownMessage =
+    !!actionMessage &&
+    (!actionMessage.openKey ||
+      actionMessage.openKey === openOf(withdrawalRecord)?.key);
   // Every action on the open case keeps its own error, so a slow refusal does not hide behind a later action.
   const actionErrors = [
     {
       ...refund,
       name: 'Refund to wallet',
-      isMoney: true,
-      isOpen: !!openWalletRefund,
+      record: walletRefundRecord,
       text: 'The refund could not be submitted. Try again.',
     },
     {
       ...sourceRefund,
       name: 'Refund to source',
-      isMoney: true,
-      isOpen: !!openSourceRefund,
+      record: sourceRefundRecord,
       text: 'The refund could not be submitted. Try again.',
     },
     {
       ...withdrawal,
       name: 'Manual wallet withdrawal',
-      isMoney: true,
-      isOpen: !!openWithdrawal,
+      // It can belong to another case of this rider.
+      record:
+        withdrawalRecord?.instruction.caseId === detail.data?.id
+          ? withdrawalRecord
+          : null,
       text: 'The withdrawal was not accepted. Try again.',
     },
     {
       ...claim,
       name: 'Claim',
-      isMoney: false,
-      isOpen: false,
       text: 'The case could not be claimed. Try again.',
     },
     {
       ...resolve,
       name: 'Resolve',
-      isMoney: false,
-      isOpen: false,
       text: 'The case could not be resolved. Try again.',
     },
-  ]
-    .map((action) => ({
-      ...action,
-      error:
-        lateRefusal?.name === action.name &&
-        lateRefusal.id === action.variables?.id &&
-        lateRefusal.press.isLastSent()
-          ? lateRefusal.error
-          : action.error,
-    }))
-    .filter(
-      ({ isError, isMoney, isOpen, error, variables }) =>
-        isError &&
-        variables?.id === detail.data?.id &&
-        // The notice of an open money request already says that we do not know the result.
-        !(isMoney && mayHaveWorked(error)) &&
-        // Once the list shows the result, a conflict without a reason leaves no doubt.
-        !(isMoney && !isOpen && isUnexplained(error)),
-    );
+  ].flatMap(({ name, text, error, variables, ...action }) => {
+    const own = error && variables?.id === detail.data?.id ? error : null;
+    if (!('record' in action))
+      return own ? [{ name, messages: [getActionError(own, text)] }] : [];
+    // The record knows the refusal. The press adds only that it sent nothing. An unknown result has its own notice.
+    const messages = [refusalOf(action.record), isNotSent(own) ? own : null]
+      .filter(Boolean)
+      .map((shown) => getMoneyActionError(shown, text));
+    return messages.length ? [{ name, messages }] : [];
+  });
 
+  /** A repeat tells the person in the same way as the first try. */
+  const sentMethod = (openSourceRefund ?? openWalletRefund)?.instruction
+    .method as RefundNotificationMethod | undefined;
   const notificationMethodAvailable =
     !detail.data ||
     (notificationMethod === 'sms' && detail.data.phoneVerified) ||
@@ -768,12 +759,9 @@ export default function CriticalityCentrePage() {
     (isRegistrationRefund || !!detail.data?.paymentId) &&
     (!detail.data?.refundId || detail.data.refundStatus === 'failed');
   /** The same refund can go out again. A new one waits until no other payment of this case is open. */
-  const canRefundNow = (
-    own: OpenMoneyRequest | null,
-    other: OpenMoneyRequest | null,
-  ) =>
+  const canRefundNow = (own: MoneyRecord | null, other: MoneyRecord | null) =>
     canRefund &&
-    notificationMethodAvailable &&
+    (own !== null || notificationMethodAvailable) &&
     !withdrawal.isPending &&
     !!money?.canRefund &&
     (own !== null || other === null);
@@ -798,7 +786,7 @@ export default function CriticalityCentrePage() {
   };
   const repeatWithdrawal = async (
     item: CriticalityCase,
-    { amount, instruction, key }: OpenMoneyRequest,
+    { amount, instruction, key }: MoneyRecord,
   ) => {
     if (
       await dialog.confirm(
@@ -1479,7 +1467,8 @@ export default function CriticalityCentrePage() {
                 <DataSelector
                   ariaLabel={`Notify ${isRegistrationRefund ? 'driver' : 'rider'} by`}
                   className="mt-1 w-full"
-                  value={notificationMethod}
+                  value={sentMethod ?? notificationMethod}
+                  disabled={!!sentMethod}
                   onChange={(value) =>
                     setNotificationMethod(value as RefundNotificationMethod)
                   }
@@ -1513,26 +1502,25 @@ export default function CriticalityCentrePage() {
               </div>
             ) : null}
 
-            {!isSafetyPing && actionMessage ? (
+            {!isSafetyPing && isShownMessage ? (
               <InlineNotice
                 tone="info"
                 className="mt-3"
               >
-                {actionMessage}
+                {actionMessage.text}
               </InlineNotice>
             ) : null}
             {!isSafetyPing
-              ? actionErrors.map(({ name, error, text, isMoney }) => (
+              ? actionErrors.map(({ name, messages }) => (
                   <InlineNotice
                     key={name}
                     tone="error"
                     className="mt-3"
                     title={name}
                   >
-                    {(isMoney ? getMoneyActionError : getActionError)(
-                      error,
-                      text,
-                    )}
+                    {messages.map((message) => (
+                      <p key={message}>{message}</p>
+                    ))}
                   </InlineNotice>
                 ))
               : null}
@@ -1719,7 +1707,7 @@ export default function CriticalityCentrePage() {
                         onClick={() =>
                           sourceRefund.mutate({
                             id: detail.data.id,
-                            method: notificationMethod,
+                            method: sentMethod ?? notificationMethod,
                             expectedKey: openSourceRefund?.key,
                           })
                         }
@@ -1741,7 +1729,7 @@ export default function CriticalityCentrePage() {
                           onClick={() =>
                             refund.mutate({
                               id: detail.data.id,
-                              method: notificationMethod,
+                              method: sentMethod ?? notificationMethod,
                               expectedKey: openWalletRefund?.key,
                             })
                           }

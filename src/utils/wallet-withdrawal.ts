@@ -4,7 +4,7 @@ import type {
   WalletWithdrawal,
 } from '../types';
 import { formatMoney, formatStatus } from './formatters';
-import { isRefused, type OpenMoneyRequest } from './money-request';
+import { isRefused, type MoneyRecord } from './money-request';
 
 /** Nothing more can happen to this payment. Every other status, also one that we do not know, can still change. */
 export const isFinalStatus = (status?: string | null) =>
@@ -27,7 +27,7 @@ export const withdrawalsOfCase = (
 
 /** True when our server's list answers for this open withdrawal: the one it named, or a new one after a lost answer. */
 export const hasFinalAnswer = (
-  request: OpenMoneyRequest,
+  request: MoneyRecord,
   withdrawals: AdminTransaction[],
 ) => {
   const own = withdrawals.filter(
@@ -65,7 +65,7 @@ export function caseMoneyRules({
   /** The case allows a withdrawal, so another administrator can have sent one. */
   canHaveWithdrawal: boolean;
   /** The open withdrawal of the rider in this browser, also for another case. */
-  openWithdrawal: OpenMoneyRequest | null;
+  openWithdrawal: MoneyRecord | null;
   hasOpenRefund: boolean;
 }) {
   const isOpenHere = openWithdrawal?.instruction.caseId === item.id;

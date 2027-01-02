@@ -1,5 +1,5 @@
 import { formatDate, formatMoney } from '../utils/formatters';
-import type { OpenMoneyRequest } from '../utils/money-request';
+import type { MoneyRecord } from '../utils/money-request';
 import { InlineNotice } from './inline-notice';
 
 /** The withdrawal of this case without a final answer. */
@@ -9,7 +9,7 @@ export function OpenWithdrawal({
   isLoaded,
   canRepeat,
 }: {
-  request: OpenMoneyRequest;
+  request: MoneyRecord;
   /** Our server has a withdrawal for this case. */
   isRecorded: boolean;
   /** We know what our server has for this case since the last try. */
@@ -44,7 +44,7 @@ export function OpenRefund({
   destination,
   isCaseLoaded,
 }: {
-  request: OpenMoneyRequest;
+  request: MoneyRecord;
   destination: string;
   isCaseLoaded: boolean;
 }) {

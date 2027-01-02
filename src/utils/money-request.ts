@@ -1,41 +1,58 @@
 import axios, { AxiosError } from 'axios';
 import { getStoredAdminLoginSessionId } from '../api';
 import { storagePrefix } from '../config/portal-scope';
-import { getActionError, RESULT_UNKNOWN } from './answer-limit';
+import {
+  getActionError,
+  OUTCOME_UNKNOWN,
+  RESULT_UNKNOWN,
+} from './answer-limit';
+import { hasReason, NEVER_SENT } from './cancelled-request';
 import { createRequestId } from './request-id';
 import { UserFacingError } from './user-facing-error';
 
 /** What we asked our server to do, next to the amount: for example the case, the provider and the destination. */
 export type MoneyInstruction = Record<string, string>;
 
+/** One press that went out. A press that was stopped before it left is not in the record. */
+export interface MoneyTry {
+  /** The `id` of its press. */
+  id: string;
+  /** `open` has no answer yet. `unknown` got one that says nothing clear, or lost it. */
+  state: 'open' | 'accepted' | 'refused' | 'unknown';
+  /** Our server refused it because of what it already has, so the case must show that there is nothing new. */
+  isConflict?: boolean;
+}
+
 /**
- * A money action without a final answer yet. We keep it with its key, so another press can only send exactly the
- * same again. This browser knows only its own requests: what others have sent, only our server can tell.
+ * Everything we know about one payment. All pages and tabs read it from here and keep nothing of their own. This
+ * browser knows only its own payments: what others have sent, only our server can tell.
  */
-export interface OpenMoneyRequest {
+export interface MoneyRecord {
+  v: 2;
+  /** Every try carries it, so our server makes one payment of them all. */
   key: string;
   /** `null` when our server chooses the amount. */
   amount: number | null;
   instruction: MoneyInstruction;
   startedAt: number;
-  /** When we last pressed, or last learned that there is no clear answer. */
-  triedAt: number;
-  tries: number;
-  /** The tries that our server refused. */
-  refused: number;
-  /** The refund or withdrawal that our server named in its answer. Its result is not final yet. */
+  /** The last press or answer. What we show of the case must be newer. */
+  changedAt: number;
+  tries: MoneyTry[];
+  /** The refund or withdrawal that our server named in its answer. */
   answerId?: string;
   /** The refund that the case had before the first try. */
   before?: string;
+  /** Missing while the payment is open. An ended record blocks nothing and stays until the next payment goes out. */
+  end?: 'refused' | 'done';
 }
 
-/** Every try got a refusal. What our server has for the case then shows whether the request can be forgotten. */
-export const isRefused = ({ tries, refused }: OpenMoneyRequest) =>
-  refused >= tries;
+/** Every try got a refusal, or none has left. After a conflict the case decides whether the payment has ended. */
+export const isRefused = ({ tries }: Pick<MoneyRecord, 'tries'>) =>
+  tries.every(({ state }) => state === 'refused');
 
-/** True when the case shows the refund of this request, or one that came after it. */
+/** True when the case shows the refund of this payment, or one that came after it. */
 export const showsRefundOf = (
-  { answerId, before }: OpenMoneyRequest,
+  { answerId, before }: Pick<MoneyRecord, 'answerId' | 'before'>,
   refundId?: string | null,
 ) => Boolean(refundId) && (refundId === answerId || refundId !== before);
 
@@ -54,7 +71,6 @@ export const NOT_CHECKED =
 
 const PREFIX = `${storagePrefix}:money-request:`;
 const PRESS_PREFIX = `${storagePrefix}:money-press:`;
-const SENT_PREFIX = `${storagePrefix}:money-sent:`;
 /** One lock for all payments, because a withdrawal belongs to a case and to a rider. We hold it only to save. */
 const LOCK = `${storagePrefix}:money-request`;
 const listeners = new Set<() => void>();
@@ -81,19 +97,18 @@ function write(name: string, value: string | null): boolean {
   return read(name) === value;
 }
 
-function parse(raw: string | null): OpenMoneyRequest | null {
+function parse(raw: string | null): MoneyRecord | null {
   try {
-    const value = JSON.parse(raw ?? 'null') as OpenMoneyRequest | null;
-    return value &&
+    const value = JSON.parse(raw ?? 'null') as MoneyRecord | null;
+    return value?.v === 2 &&
       typeof value.key === 'string' &&
       value.key &&
       (value.amount === null || typeof value.amount === 'number') &&
       typeof value.instruction === 'object' &&
       value.instruction !== null &&
       typeof value.startedAt === 'number' &&
-      typeof value.triedAt === 'number' &&
-      typeof value.tries === 'number' &&
-      typeof value.refused === 'number'
+      typeof value.changedAt === 'number' &&
+      Array.isArray(value.tries)
       ? value
       : null;
   } catch {
@@ -101,7 +116,7 @@ function parse(raw: string | null): OpenMoneyRequest | null {
   }
 }
 
-/** Runs when a request opens, changes or closes, in this tab or in another one. */
+/** Runs when a record changes, in this tab or in another one. */
 export function subscribeMoneyRequests(listener: () => void) {
   const onStorage = (event: StorageEvent) => {
     if (event.key === null || event.key.startsWith(PREFIX)) listener();
@@ -114,18 +129,48 @@ export function subscribeMoneyRequests(listener: () => void) {
   };
 }
 
-/** The open request of one scope at this moment. A scope has one at most. */
-export const openMoneyRequest = (scope: string) => parse(read(nameOf(scope)));
+/** The last payment of one scope, open or ended. */
+export const moneyRecord = (scope: string) => parse(read(nameOf(scope)));
 
 /** The same as text, so React can compare it. */
-export const openMoneyRequestText = (scope: string): string =>
-  JSON.stringify(openMoneyRequest(scope));
+export const moneyRecordText = (scope: string): string =>
+  JSON.stringify(moneyRecord(scope));
+
+/** There is a record, but we cannot read it. Its payment can still be at work, so nothing may go out. */
+const isUnreadable = (scope: string) =>
+  read(nameOf(scope)) !== null && !moneyRecord(scope);
+
+/** The payment of one scope that has no end yet. A scope has one at most. */
+export const openMoneyRequest = (scope: string) => {
+  const record = moneyRecord(scope);
+  return record?.end ? null : record;
+};
+
+const lastTry = (record: MoneyRecord | null): MoneyTry | undefined =>
+  record?.tries[record.tries.length - 1];
+
+/** Why our server refused a try, or its conflict without a reason, and who pressed. Only this tab knows it, and it is never saved. */
+const reasons = new Map<string, { login: string | null; error: unknown }>();
+
+/**
+ * The refusal or conflict to show for a payment: the one of its last try, if this tab pressed it under the sign-in of
+ * now. There is none once our server has taken the payment.
+ */
+export const refusalOf = (record: MoneyRecord | null): unknown => {
+  const last = lastTry(record);
+  const reason = last && reasons.get(last.id);
+  return record?.end !== 'done' &&
+    !record?.tries.some(({ state }) => state === 'accepted') &&
+    reason?.login === getStoredAdminLoginSessionId()
+    ? reason.error
+    : undefined;
+};
 
 /** Another tab holds the lock only to save. When it takes longer, the browser has paused that tab. */
 const LOCK_WAIT_MS = 5_000;
 
 /**
- * Every change of a kept request runs in here, so two tabs never change it at the same moment. With a `limit` the
+ * Every change of a record runs in here, so two tabs never change it at the same moment. With a `limit` the
  * wait ends in time, and then `change` never runs.
  */
 const locked = async <T>(change: () => T, limit?: AbortSignal): Promise<T> => {
@@ -146,59 +191,66 @@ const locked = async <T>(change: () => T, limit?: AbortSignal): Promise<T> => {
 };
 
 /**
- * Forgets the key after a clear answer. Not when another tab has started a new request since, or has sent this one
- * again: then its answer is missing. Says whether the key is gone.
+ * Ends a payment after the case or the list has shown its result. Not when somebody has pressed again since: then an
+ * answer is missing. Says whether it has ended now.
  */
-export const closeMoneyRequest = (scope: string, request: OpenMoneyRequest) =>
+export const closeMoneyRequest = (
+  scope: string,
+  seen: MoneyRecord,
+  end: 'refused' | 'done' = 'done',
+) =>
   locked(() => {
     const latest = openMoneyRequest(scope);
     return (
-      latest?.key === request.key &&
-      latest.tries === request.tries &&
-      write(nameOf(scope), null)
+      latest?.key === seen.key &&
+      lastTry(latest)?.id === lastTry(seen)?.id &&
+      write(nameOf(scope), JSON.stringify({ ...latest, end }))
     );
   });
 
 export interface MoneyPress {
+  id: string;
   /** The sign-in that pressed. The payment goes out in its name or not at all. */
   login: string | null;
   /**
-   * False after a later press for the same rider or case, in this tab or in another one, and when another press has
-   * sent something since this one began: its check of the case can be older than that.
+   * False after a later press for the same rider or case, in this tab or in another one, and when something went out in
+   * one of the scopes since this press began: its check of the case can be older than that.
    */
   isLatest: () => boolean;
-  /** Notes that this press really sends something. */
-  markSent: () => void;
-  /** False once a later press has really sent something. */
-  isLastSent: () => boolean;
 }
 
 /**
  * Call this when the button is pressed, before the first check. The names say what the payment is for. A later press
- * for one of them takes over, so an earlier check that ends late sends nothing, and an old refusal reports nothing.
+ * for one of them takes over, so an earlier check that ends late sends nothing. The scopes are the payments that the
+ * check looks at.
  */
-export function startMoneyPress(names: string[]): MoneyPress {
+export function startMoneyPress(
+  names: string[],
+  scopes: string[] = [],
+): MoneyPress {
   const id = createRequestId();
-  const take = (prefix: string) =>
-    names.map((name) => write(`${prefix}${encodeURIComponent(name)}`, id));
-  const holders = (prefix: string) =>
-    names.map((name) => read(`${prefix}${encodeURIComponent(name)}`));
-  const holds = (prefix: string) =>
-    holders(prefix).every((holder) => holder === id);
-  const sentBefore = holders(SENT_PREFIX).join();
-  if (take(PRESS_PREFIX).includes(false))
+  const marks = names.map(
+    (name) => `${PRESS_PREFIX}${encodeURIComponent(name)}`,
+  );
+  const lastTries = () =>
+    scopes.map((scope) => lastTry(moneyRecord(scope))?.id).join();
+  const before = lastTries();
+  if (marks.map((mark) => write(mark, id)).includes(false))
     throw new UserFacingError(CANNOT_KEEP);
   return {
+    id,
     login: getStoredAdminLoginSessionId(),
     isLatest: () =>
-      holds(PRESS_PREFIX) && holders(SENT_PREFIX).join() === sentBefore,
-    markSent: () => void take(SENT_PREFIX),
-    isLastSent: () => holds(SENT_PREFIX),
+      marks.every((mark) => read(mark) === id) && lastTries() === before,
   };
 }
 
+/** True when we stopped a press ourselves, so nothing went out. */
+export const isNotSent = (error: unknown) =>
+  error instanceof UserFacingError && error.message !== OUTCOME_UNKNOWN;
+
 const isSame = (
-  request: OpenMoneyRequest,
+  request: MoneyRecord,
   amount: number | null,
   instruction: MoneyInstruction,
 ) =>
@@ -211,25 +263,35 @@ const isSame = (
 const isConflict = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 409;
 
-/** A conflict without a reason says nothing about this request, so its key stays. */
-export const isUnexplained = (error: unknown) =>
-  isConflict(error) && getActionError(error, RESULT_UNKNOWN) === RESULT_UNKNOWN;
-
-/** A refusal that our server gives before it saves anything. After the sign-in has ended we know only its status. */
-const isClearRefusal = (error: unknown) =>
-  axios.isAxiosError(error) &&
-  [400, 401, 403, 404, 422].includes(
-    error.response?.status ?? error.status ?? 0,
-  );
+/** What an answer says about its try. `null` when the try never left. */
+function stateAfter(
+  error: unknown,
+): Pick<MoneyTry, 'state' | 'isConflict'> | null {
+  if (
+    error instanceof Error &&
+    'status' in error &&
+    error.status === NEVER_SENT
+  )
+    return null;
+  if (!axios.isAxiosError(error)) return { state: 'unknown' };
+  // After the sign-in has ended we know only the status.
+  const status = error.response?.status ?? error.status;
+  // These refusals come before our server saves anything.
+  if ([400, 401, 403, 404, 422].includes(status ?? 0))
+    return { state: 'refused' };
+  // A conflict without a reason says nothing about this payment.
+  return status === 409 &&
+    (hasReason(error) || ('hadReason' in error && error.hadReason === true))
+    ? { state: 'refused', isConflict: true }
+    : { state: 'unknown' };
+}
 
 /**
- * Sends a money action with the key of the earlier try, if that try has no clear answer yet. The scope names the
- * action and the person or case it is for. While a request is open, only exactly the same one goes out again, and
- * nothing new goes out while one is open in `blockedBy`. Nothing goes out at all when this browser cannot keep the
- * key. A refusal closes the request only when it was the only try; after more tries the view decides, once all of them
- * are refused. A result that is not final keeps the key too. `expectedKey` is the open request that we saw when we
- * pressed. If it got its answer since then, we send nothing, because this press was meant to continue it. The same
- * holds after a later `press`.
+ * Sends a payment and keeps its record. The scope names the action and the person or case it is for. While a payment is
+ * open, only exactly the same one goes out again, with the same key, and nothing new goes out while one is open in
+ * `blockedBy`. Nothing goes out at all when this browser cannot save the record. `expectedKey` is the open payment that
+ * we saw when we pressed: if it has ended since then, we send nothing, because this press was meant to continue it. The
+ * same holds after a later `press`.
  */
 export async function sendMoneyRequest<T>(
   {
@@ -256,13 +318,15 @@ export async function sendMoneyRequest<T>(
     isFinal?: (result: T) => boolean;
   },
   send: (key: string, login: string | null) => Promise<T>,
-): Promise<{ result: T; isRepeat: boolean }> {
+): Promise<{ result: T; key: string; isRepeat: boolean }> {
   const name = nameOf(scope);
   // Two tabs can press at the same moment. The lock is free again before we wait for our server.
-  const { earlier, request } = await locked(() => {
+  const { earlier, key } = await locked(() => {
     // Somebody else can have signed in while we waited.
     if (getStoredAdminLoginSessionId() !== press.login)
       throw new UserFacingError(NOT_CHECKED);
+    if ([scope, ...blockedBy].some(isUnreadable))
+      throw new UserFacingError(CANNOT_KEEP);
     const earlier = openMoneyRequest(scope);
     if (!press.isLatest())
       throw new UserFacingError(earlier ? ANOTHER_IS_OPEN : ANSWERED_MEANWHILE);
@@ -275,51 +339,63 @@ export async function sendMoneyRequest<T>(
     )
       throw new UserFacingError(ANOTHER_IS_OPEN);
     const now = Date.now();
-    const request: OpenMoneyRequest = {
+    const replaced = read(name);
+    const record: MoneyRecord = {
       ...(earlier ?? {
+        v: 2,
         key: createRequestId(),
         amount,
         instruction,
         startedAt: now,
-        refused: 0,
         before,
       }),
-      tries: (earlier?.tries ?? 0) + 1,
-      triedAt: now,
+      changedAt: now,
+      tries: [...(earlier?.tries ?? []), { id: press.id, state: 'open' }],
     };
-    if (!write(name, JSON.stringify(request))) {
-      if (!earlier) write(name, null);
+    if (!write(name, JSON.stringify(record))) {
+      write(name, replaced);
       throw new UserFacingError(CANNOT_KEEP);
     }
-    press.markSent();
-    return { earlier, request };
+    return { earlier, key: record.key };
   }, AbortSignal.timeout(LOCK_WAIT_MS));
-  /** Another try can have changed the request since, so each answer changes only its own part. */
-  const settle = (change: (latest: OpenMoneyRequest) => object | null) =>
+  /** Each answer changes only its own try. Without a state the try never left, so it is taken out again. */
+  const answerTry = (
+    answer: Pick<MoneyTry, 'state' | 'isConflict'> | null,
+    more: Pick<MoneyRecord, 'answerId' | 'end'> = {},
+  ) =>
     locked(() => {
-      const latest = openMoneyRequest(scope);
-      if (latest?.key !== request.key) return;
-      const changed = change(latest);
-      write(
-        name,
-        changed &&
-          JSON.stringify({ ...latest, triedAt: Date.now(), ...changed }),
+      const latest = moneyRecord(scope);
+      if (latest?.key !== key) return;
+      const tries = latest.tries.flatMap((one) =>
+        one.id !== press.id ? [one] : answer ? [{ ...one, ...answer }] : [],
       );
+      const isOver =
+        isRefused({ tries }) && !tries.some(({ isConflict }) => isConflict);
+      const next: MoneyRecord = {
+        ...latest,
+        changedAt: Date.now(),
+        tries,
+        answerId: more.answerId ?? latest.answerId,
+        end: latest.end ?? more.end ?? (isOver ? 'refused' : undefined),
+      };
+      write(name, JSON.stringify(next));
     });
   try {
-    const result = await send(request.key, press.login);
-    await settle(() => (isFinal(result) ? null : { answerId: idOf?.(result) }));
-    return { result, isRepeat: Boolean(earlier) };
+    const result = await send(key, press.login);
+    await answerTry(
+      { state: 'accepted' },
+      { answerId: idOf?.(result), end: isFinal(result) ? 'done' : undefined },
+    );
+    return { result, key, isRepeat: Boolean(earlier) };
   } catch (error) {
-    await settle(({ tries, refused }) => {
-      if (isClearRefusal(error) && tries === 1) return null;
-      return isClearRefusal(error) ||
-        (isConflict(error) && !isUnexplained(error))
-        ? { refused: refused + 1 }
-        : {};
-    });
-    // A payment that was cancelled can have left already. Without a clear refusal we do not know its result.
-    throw axios.isCancel(error) && !isClearRefusal(error)
+    const answer = stateAfter(error);
+    if (answer?.state === 'refused' || isConflict(error))
+      reasons.set(press.id, { login: press.login, error });
+    await answerTry(answer);
+    if (!answer)
+      throw isNotSent(error) ? error : new UserFacingError(NOT_CHECKED);
+    // A payment that was cancelled can have left already, so it counts as one without an answer.
+    throw axios.isCancel(error) && answer.state === 'unknown'
       ? new AxiosError(error.message)
       : error;
   }

@@ -1,3 +1,4 @@
+import { cancelledRequest, NEVER_SENT } from './utils/cancelled-request';
 import { validEmergencyOrder } from './utils/showcase-emergency';
 import { combineCorporateCsv } from './utils/corporate-csv';
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
@@ -721,7 +722,7 @@ api.interceptors.request.use((config: RetryableRequestConfig) => {
     if (config.skipAuthRetry) {
       throw new ConfirmSystemChangesAuthError();
     }
-    throw new axios.CanceledError();
+    throw cancelledRequest(NEVER_SENT);
   }
   if (session) {
     setAuthorizationHeader(config, session.accessToken);
@@ -748,16 +749,12 @@ api.interceptors.response.use(
     if (originalRequest?.skipAuthRetry) return Promise.reject(error);
     if (originalRequest && isExpiredLoginRequest(originalRequest)) {
       // The next person sees nothing of the answer. Its status alone tells a payment whether it was refused.
-      return Promise.reject(
-        Object.assign(new axios.CanceledError(), {
-          status: error.response?.status,
-        }),
-      );
+      return Promise.reject(cancelledRequest(error));
     }
 
     const storedToken = getStoredAdminToken();
     if (error.response?.status === 401 && originalRequest?.sentAdminToken !== storedToken) {
-      return Promise.reject(new axios.CanceledError());
+      return Promise.reject(cancelledRequest(401));
     }
     const hasRefreshToken = !!getStoredAdminRefreshToken();
 
@@ -781,7 +778,12 @@ api.interceptors.response.use(
         if (!getStoredAdminToken() && !axios.isCancel(refreshError)) {
           await notifyAdminSessionExpired(null);
         }
-        return Promise.reject(refreshError);
+        // Our server refused the old token, and there is no new one. So the request did nothing.
+        return Promise.reject(
+          refreshError instanceof Error
+            ? Object.assign(refreshError, { status: NEVER_SENT })
+            : refreshError,
+        );
       }
     }
 
