@@ -1331,7 +1331,7 @@ export function DriverDisbursementOperations({
           }
         />
         <MetricCard
-          label="PayChangu Account Balance"
+          label="Payment Provider Account Balance"
           value={
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span>
@@ -2865,7 +2865,7 @@ export function DriverDisbursementOperations({
                 className="mb-4"
               >
                 {runPreview.dryRun
-                  ? 'Dry-run mode is active. Executing will not contact PayChangu.'
+                  ? 'Dry-run mode is active. Executing will not contact our payment provider.'
                   : 'Live provider submission is enabled. Review candidates and configured limits carefully.'}
               </InlineNotice>
               <ResponsiveDataSurface
@@ -3605,7 +3605,7 @@ export function DriverDisbursementOperations({
                     className="input-corporate"
                     value={paymentMethod}
                     onChange={(event) => setPaymentMethod(event.target.value)}
-                    placeholder="e.g. PayChangu mobile money or bank transfer"
+                    placeholder="e.g. mobile money or bank transfer"
                     maxLength={100}
                     disabled={manualEvidenceLocked}
                     required
