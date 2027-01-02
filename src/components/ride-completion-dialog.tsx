@@ -265,6 +265,8 @@ export function RideCompletionDialog({
     placeholderData: keepPreviousData,
     staleTime: 0,
     refetchOnMount: 'always',
+    // Completing the ride waits for this answer, so without a network it has to fail and not wait for the network.
+    networkMode: 'always',
     retry: false,
   });
   const review = reviewCompletionEvidence(preview.data, ride.id);

@@ -8,7 +8,12 @@ import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, SearchInputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
@@ -55,12 +60,21 @@ import {
   type ScrollableTabNavItem,
 } from '../../components';
 import { SendCustomMessageDialog } from '../../components/send-custom-message-dialog';
+import {
+  deactivatedDriverCount,
+  driverDirectoryLabels,
+  otherViewHint,
+  type DriverDirectoryView,
+} from '../../utils/driver-directory';
 import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
 import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import type { MessageDraftState } from '../../utils/message-draft';
+import { getActionError, RESULT_UNKNOWN } from '../../utils/answer-limit';
 import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
+import { listStatus, phoneState } from './driver-detail/driver-detail-model';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { useLateRefusal } from '../../hooks/use-late-refusal';
 import type {
   DeviceIdentity,
   DriverFinancialPositionCandidate,
@@ -122,9 +136,6 @@ const platformFilterOptions = [
   { value: 'android', label: 'Android' },
   { value: 'ios', label: 'Apple (iOS)' },
 ];
-
-type DriverDirectoryView =
-  'active' | 'deactivated' | 'flagged' | 'restricted' | 'unrestricted';
 
 function normalizeDriverPlatform(
   platform?: string,
@@ -252,6 +263,19 @@ export default function DriversPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  // The layout builds the page anew for every tab, so the tab hands the search over. It does not stand in
+  // the address, because it can be a phone number or an email address.
+  const location = useLocation();
+  const handedOver = (location.state as { search?: string } | null)?.search;
+  const [initialSearch] = useState(handedOver ?? '');
+  // Read it once: back, forward or a reload must not bring an old search back.
+  useEffect(() => {
+    if (handedOver !== undefined)
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+  }, [handedOver, navigate, location.pathname, location.search]);
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
   const corporateMenu = useDropdownMenu();
@@ -283,12 +307,13 @@ export default function DriversPage() {
     sortOrder: 'desc',
     isActive: true,
     approvalStatus: 'approved',
+    search: initialSearch || undefined,
   });
   const [statuses, setStatuses] = useState<string[]>([]);
   const [corporate, setCorporate] = useState<string[]>([]);
   const [versions, setVersions] = useState<string[]>([]);
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = useState(initialSearch);
   const debouncedSearch = useDebouncedValue(searchInput, 300);
 
   useEffect(() => {
@@ -314,6 +339,7 @@ export default function DriversPage() {
     null,
   );
   const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
+  const reportRefusal = useLateRefusal(smsTarget?.fullName ?? '');
   const [activityDriver, setActivityDriver] = useState<DriverSummary | null>(
     null,
   );
@@ -460,6 +486,29 @@ export default function DriversPage() {
       : adminPollingTiers.frequent,
   });
 
+  // Only when the tab alone hides the driver: another filter could be the reason too.
+  const searchIsEmpty =
+    !!query.search &&
+    query.search === searchInput.trim() &&
+    data?.totalCount === 0 &&
+    [statuses, corporate, versions, platforms].every(
+      (filter) => filter.length === 0,
+    );
+  const otherViews = useQuery({
+    queryKey: adminQueryKeys.drivers.list({
+      search: query.search,
+      everyView: true,
+    }),
+    queryFn: () => getDrivers({ search: query.search, page: 1, pageSize: 200 }),
+    enabled: searchIsEmpty,
+  });
+  const searchHint = searchIsEmpty
+    ? otherViewHint(otherViews.data?.drivers ?? [], view)
+    : undefined;
+  // While somebody types, or the second answer is open, we cannot say yet what to do next.
+  const adviceIsOpen =
+    searchInput.trim() !== (query.search ?? '') || otherViews.isLoading;
+
   const sendOfflineMutation = useMutation({
     mutationFn: sendDriverOffline,
     onMutate: () => {
@@ -483,7 +532,15 @@ export default function DriversPage() {
 
   const activateMutation = useMutation({
     mutationFn: activateDriver,
-    onSuccess: () => {
+    onMutate: () => {
+      setToastMsg(null);
+      setStatusActionError(null);
+    },
+    onError: (error) =>
+      setStatusActionError(
+        getActionError(error, 'Could not activate this driver. Try again.'),
+      ),
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.drivers.all,
       });
@@ -524,7 +581,7 @@ export default function DriversPage() {
   const activeDriversCount =
     stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
   const deactivatedDriversCount = stats
-    ? Math.max(stats.totalDrivers - stats.activeDrivers, 0)
+    ? deactivatedDriverCount(stats)
     : !isActiveView && !isFlaggedView
       ? data?.totalCount
       : undefined;
@@ -535,23 +592,23 @@ export default function DriversPage() {
   const tabs: ScrollableTabNavItem<DriverDirectoryView>[] = [
     {
       value: 'active',
-      label: 'Active Drivers',
+      label: driverDirectoryLabels.active,
       count: activeDriversCount,
     },
     {
       value: 'deactivated',
-      label: 'Deactivated/Removed',
+      label: driverDirectoryLabels.deactivated,
       count: deactivatedDriversCount,
     },
     {
       value: 'flagged',
-      label: 'Flagged Drivers',
+      label: driverDirectoryLabels.flagged,
       count: flaggedAccountsCount,
     },
-    { value: 'restricted', label: 'Restricted Access' },
+    { value: 'restricted', label: driverDirectoryLabels.restricted },
     {
       value: 'unrestricted',
-      label: 'Unrestricted Access',
+      label: driverDirectoryLabels.unrestricted,
     },
   ];
 
@@ -743,7 +800,10 @@ export default function DriversPage() {
           onChange={(nextView) => {
             const next = new URLSearchParams(searchParams);
             next.set('view', nextView);
-            setSearchParams(next, { replace: true });
+            setSearchParams(next, {
+              replace: true,
+              state: { search: searchInput.trim() },
+            });
           }}
         />
       </div>
@@ -1000,6 +1060,7 @@ export default function DriversPage() {
               id="table-drivers-directory"
               mobile={displayedDrivers.map((driver) => {
                 const position = driverFinancialPosition(driver);
+                const phone = phoneState(driver);
                 const initials = driver.fullName
                   .split(' ')
                   .map((part) => part[0])
@@ -1090,12 +1151,9 @@ export default function DriversPage() {
                       {renderRowActions(driver)}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <StatusPill
-                        status={driver.isActive ? driver.status : 'inactive'}
-                      >
-                        {driver.isActive
-                          ? titleCase(driver.status)
-                          : 'Inactive'}
+                      <StatusPill status={listStatus(driver)} />
+                      <StatusPill tone={phone.tone}>
+                        Phone: {phone.label}
                       </StatusPill>
                       {driver.isAccessRestricted ? (
                         <span title={driver.restrictionReason || 'Restricted'}>
@@ -1206,8 +1264,11 @@ export default function DriversPage() {
                         </span> */}
                           </span>
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[96px] text-left">
+                        <StandardHeadCell className="w-[136px] text-left">
                           Status
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px] text-left">
+                          Phone
                         </StandardHeadCell>
                         <StandardHeadCell
                           className="w-[112px] cursor-pointer select-none hover:text-foreground"
@@ -1371,13 +1432,17 @@ export default function DriversPage() {
                             </div>
                           </td>
                           <td className="px-4 py-2">
-                            <StatusPill
-                              status={driver.isActive ? driver.status : 'inactive'}
-                            >
-                              {driver.isActive
-                                ? titleCase(driver.status)
-                                : 'Inactive'}
-                            </StatusPill>
+                            <StatusPill status={listStatus(driver)} />
+                          </td>
+                          <td className="px-4 py-2">
+                            {(() => {
+                              const phone = phoneState(driver);
+                              return (
+                                <StatusPill tone={phone.tone}>
+                                  {phone.label}
+                                </StatusPill>
+                              );
+                            })()}
                           </td>
                           {/* App Version Cell */}
                           <td className="px-4 py-2">
@@ -1465,7 +1530,11 @@ export default function DriversPage() {
               <DataState
                 kind="empty"
                 title="No drivers found"
-                description="Adjust filters or register a new driver."
+                description={
+                  adviceIsOpen
+                    ? undefined
+                    : (searchHint ?? 'Adjust filters or register a new driver.')
+                }
               />
             ) : null}
 
@@ -1543,6 +1612,7 @@ export default function DriversPage() {
           existingReason={restrictTarget.restrictionReason}
           onClose={() => setRestrictTarget(null)}
           onSuccess={(msg) => setToastMsg(msg)}
+          onSmsProblem={(message) => void dialog.alert(message)}
         />
       ) : null}
       {smsTarget ? (
@@ -1554,6 +1624,7 @@ export default function DriversPage() {
           currentAppVersion={smsTarget.appVersion}
           defaultTargetVersion={currentDriverAppVersion ?? undefined}
           onClose={() => setSmsTarget(null)}
+          onRefused={(reason) => reportRefusal('Update SMS to', reason)}
           onSuccess={(msg) => setToastMsg(msg)}
         />
       ) : null}
@@ -1579,7 +1650,11 @@ export default function DriversPage() {
       {statusActionError && (
         <ActionSnackbar
           tone="error"
-          title="Driver action failed"
+          title={
+            statusActionError === RESULT_UNKNOWN
+              ? 'Driver action not confirmed'
+              : 'Driver action failed'
+          }
           description={statusActionError}
           onDismiss={() => setStatusActionError(null)}
         />
@@ -1600,12 +1675,6 @@ export default function DriversPage() {
 //     </div>
 //   );
 // }
-
-function titleCase(value: string) {
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 function DriverPlatformValue({
   platform,

@@ -68,18 +68,24 @@ const EFFECTS: { who: string; persistent: string; loose: string }[] = [
   },
 ];
 
-/** `setting`: `null` when the API does not know it, `undefined` while we ask. */
+/**
+ * `setting`: `null` when our API does not offer it, `undefined` while we do not
+ * know. We show nothing then, unless the question failed.
+ */
 export function ExtraFareSection({
   setting,
   failed,
+  loading,
   onRetry,
   canEdit,
 }: {
   setting: ExtraFareSetting | null | undefined;
   failed: boolean;
+  loading: boolean;
   onRetry: () => void;
   canEdit: boolean;
 }) {
+  if (setting === null || (!setting && !failed)) return null;
   const mode = setting?.staged ?? setting?.saved;
   return (
     <>
@@ -92,29 +98,19 @@ export function ExtraFareSection({
             ? ' You chose a new setting. It applies when you confirm your changes.'
             : null}
         </p>
-        {setting === undefined ? (
-          failed ? (
-            <InlineNotice
-              tone="error"
-              className="mt-2"
-              action={{ label: 'Try again', onClick: onRetry }}
-            >
-              We could not load this setting.
-            </InlineNotice>
-          ) : (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Loading this setting…
-            </p>
-          )
-        ) : setting === null ? (
+        {setting ? null : loading ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Loading this setting…
+          </p>
+        ) : (
           <InlineNotice
-            tone="info"
+            tone="error"
             className="mt-2"
+            action={{ label: 'Try again', onClick: onRetry }}
           >
-            This setting needs a newer version of our API. Until then we collect
-            every extra fare as in Persistent.
+            We could not load this setting.
           </InlineNotice>
-        ) : null}
+        )}
       </BorderedPageSection>
       {setting && (
         <MetricsGridFive extraClass="mb-3">

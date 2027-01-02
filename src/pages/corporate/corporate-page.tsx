@@ -55,7 +55,9 @@ import type {
   UpdateCompanyRequest,
 } from '../../types';
 import { formatDate, formatMoney } from '../../utils/formatters';
+import { getActionError } from '../../utils/answer-limit';
 import { adminQueryKeys } from '../../utils/admin-query';
+import { bindToLogin, followLogin } from '../../utils/same-login';
 import {
   EcorideAddIcon,
   EcorideArrowUpIcon,
@@ -399,9 +401,11 @@ export default function CorporatePage() {
 
   // Create mutation
   const createMutation = useMutation({
+    onMutate: () => followLogin(),
     mutationFn: ({ request }: CreateCompanyVariables) => createCompany(request),
-    onSuccess: (company, variables) => {
-      removeCreateCorporateCompanyDraft();
+    onSuccess: (company, variables, isSameLogin) => {
+      // The draft can belong to the next person by now.
+      if (isSameLogin()) removeCreateCorporateCompanyDraft();
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.companies,
       });
@@ -451,6 +455,14 @@ export default function CorporatePage() {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.stats,
       });
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.companies,
+      });
+      void dialog.alert(
+        getActionError(error, 'The company could not be deleted. Try again.'),
+      );
     },
   });
 
@@ -667,6 +679,7 @@ export default function CorporatePage() {
     }
 
     setIsGrantingAdmins(true);
+    const checkLogin = bindToLogin();
     for (const draft of adminDrafts.filter(
       (value) => value.status !== 'granted',
     )) {
@@ -675,6 +688,7 @@ export default function CorporatePage() {
         error: undefined,
       });
       try {
+        checkLogin();
         const result = await grantAdminAccess({
           email: draft.email,
           adminRole: 'corporate_admin',
@@ -1165,6 +1179,7 @@ export default function CorporatePage() {
       {(modalMode === 'create' || modalMode === 'edit') && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={createMutation.isPending || updateMutation.isPending}
           onClose={closeModal}
           size="md"
         >
@@ -1451,6 +1466,9 @@ export default function CorporatePage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={
+                      createMutation.isPending || updateMutation.isPending
+                    }
                     onClick={closeModal}
                     className="btn-secondary inline-flex items-center gap-2 justify-center"
                   >
@@ -2005,6 +2023,7 @@ function CsvUploadModal({
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-4'}
+      closeDisabled={uploadMutation.isPending}
       onClose={onClose}
       size="md"
     >
@@ -2028,6 +2047,7 @@ function CsvUploadModal({
             </div>
             <button
               type="button"
+              disabled={uploadMutation.isPending}
               onClick={onClose}
               aria-label="Close employee upload"
               className="admin-touch-target inline-flex shrink-0 items-center justify-center p-2 hover:bg-muted rounded-lg max-sm:min-w-11"
@@ -2171,6 +2191,7 @@ function CsvUploadModal({
         >
           <button
             type="button"
+            disabled={uploadMutation.isPending}
             onClick={onClose}
             className="btn-secondary"
           >

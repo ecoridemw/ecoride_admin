@@ -236,7 +236,7 @@ Decides how we collect the extra fare when a trip becomes longer than booked (`O
 - **Persistent** (default): the ride stays open until the extra fare is settled or our team completes it.
 - **Loose**: the ride ends at once. We take the extra fare from the rider's wallet, which can go below zero, and the next ride collects the debt.
 
-Cash rides work the same with both settings. A change counts for extra fares that start after it. The setting is not in the General Settings list, because it always needs a value. With an API version that does not know the setting, the card says so and offers no edit.
+Cash rides work the same with both settings. A change counts for extra fares that start after it. The setting is not in the General Settings list, because it always needs a value. With an API version that does not know the setting, the card does not show.
 
 ## 8. Known gaps
 

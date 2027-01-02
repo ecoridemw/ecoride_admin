@@ -92,7 +92,8 @@ export function DriverPerformanceCards({
         onChange={setPeriod}
         ariaLabel="Driver performance period"
       />
-      <MetricsGridFive>
+      {/* A clickable card is a button, which centres its content in a taller row. */}
+      <MetricsGridFive extraClass="border-t border-border items-start">
         <div className="flex min-w-0 items-start justify-between gap-1">
           <MetricCard
             label={showDistance ? 'Distance / trips' : 'Earnings / trips'}

@@ -755,7 +755,30 @@ async function clickButtonContaining(page: RolloutPage, text: string) {
   await clickVisibleButton(page, text, 'includes');
 }
 
+async function openPromotionActions(page: RolloutPage, title: string) {
+  const trigger = `tr button[aria-label="Actions for ${title}"]`;
+  await page.waitForSelector(trigger, { visible: true });
+  await page.click(trigger);
+}
+
+/** A setting without a saved value stays in the list, with a dash as its value. */
+const showsSavedPair = (isSaved: boolean) => {
+  const value = document.querySelector('[title="Qa:DummyUserPairs"]')?.closest('tr')?.cells[1]?.textContent?.trim();
+  return Boolean(value && value !== '—') === isSaved;
+};
+
+/** The list is built again when the catalogue arrives, so a button from before that is replaced by a new one. */
 async function clickRowActionsTrigger(page: RolloutPage, configKey: string) {
+  const element = await findRowActionsTrigger(page, configKey);
+  try {
+    await clickElementHandle(page, element);
+  } catch (error) {
+    if (await element.evaluate((button) => button.isConnected)) throw error;
+    await clickElementHandle(page, await findRowActionsTrigger(page, configKey));
+  }
+}
+
+async function findRowActionsTrigger(page: RolloutPage, configKey: string) {
   const handle = await page.waitForFunction(
     (key): HTMLButtonElement | null => {
       const row = document.querySelector(`[title="${key}"]`)?.closest('tr');
@@ -770,7 +793,7 @@ async function clickRowActionsTrigger(page: RolloutPage, configKey: string) {
   );
   const element = handle.asElement() as import('puppeteer').ElementHandle<HTMLButtonElement> | null;
   if (!element) throw new Error(`Missing row actions trigger for ${configKey}`);
-  await clickElementHandle(page, element);
+  return element;
 }
 
 async function getVisibleMenuItems(page: RolloutPage): Promise<string[]> {
@@ -1216,7 +1239,10 @@ api.defaults.adapter = async (config) => {
         ...(['Maps:StopDotUxStyle', 'Dispatch:ChainedRideEnabled', 'Dispatch:ChainedRideMinProgressPercent'].map((key) => ({
           key, label: key, description: key, dataType: 'string', defaultValue: '', layer: 'db', category: key.split(':')[0],
         }))),
-      ] : []),
+      ] : [
+        // One setting is always left to add, so "Add Configuration" is off only while a save is open.
+        { key: 'General:NeverSaved', label: 'Never saved', description: 'Setting without a value.', dataType: 'string', defaultValue: '', layer: 'db', category: 'General' },
+      ]),
     ];
   } else if ((sessionScenario || scenario === 'config-dispatch-switch') && config.headers.get('Authorization') === ('Bearer ' + fixtureAccessToken('next-login-')) && config.url.endsWith('/system-configurations')) {
     await new Promise((resolve) => { window.releaseNextLoginConfigs = resolve; });
@@ -1575,13 +1601,12 @@ if (scenario === 'config-peer') {
       window.remountConfigPage = () => setMounted(true);
       return mounted ? configPage : null;
     }
-    page = React.createElement(AuthProvider, null, React.createElement(ConfigPageHost));
+    page = React.createElement(AuthProvider, null, React.createElement(AdminDialogProvider, null, React.createElement(ConfigPageHost)));
   } else {
     const auth = { user: adminUser, isAuthenticated: true };
-    page = React.createElement(AuthContext.Provider, { value: auth }, page);
+    page = React.createElement(AuthContext.Provider, { value: auth }, React.createElement(AdminDialogProvider, null, page));
   }
-  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client },
-    React.createElement(AdminDialogProvider, null, page)));
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, page));
 } else {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, allowSms: scenario !== 'bulk-driver-update', onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
 }
@@ -1690,7 +1715,7 @@ describe('Acceptance pair configuration', () => {
       await page.waitForSelector('.promotion-grid button[role="switch"]:enabled');
       expect(await page.$$('.promotion-grid')).toHaveLength(1);
       expect(await page.$$('.promotion-grid button[role="switch"]')).toHaveLength(5);
-      expect(await page.$eval('[role="tab"]', (tab) => tab.textContent?.replace(/\s+/g, ''))).toBe('GeneralSettings3');
+      expect(await page.$eval('[role="tab"]', (tab) => tab.textContent?.replace(/\s+/g, ''))).toBe('GeneralSettings18');
       expect(await page.$$eval('.promotion-preference code', (keys) => keys.map((key) => key.textContent))).toEqual([
         'DriverPromotions:Enabled', 'DriverPromotions:PauseSettlement', 'DriverPromotions:WinnerNotificationsEnabled',
         'DriverPromotions:ShowPreviousWinners', 'DriverPromotions:ShowSubscriptionPreference',
@@ -1699,7 +1724,7 @@ describe('Acceptance pair configuration', () => {
       expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/Most Rides|Short Rides Champion|DistanceCampaign/);
       expect(await page.$('a[href^="/driver-promotions"]')).toBeNull();
       expect(await capturedRequests(page, '/driver-promotions/definitions')).toHaveLength(0);
-      await page.type('[aria-label="Search configurations by name or description"]', 'DistanceCampaign:');
+      await page.type('[aria-label="Search configurations by key, name or description"]', 'DistanceCampaign:');
       await page.waitForSelector('.promotion-grid', { hidden: true });
       expect(await page.$('[title^="DistanceCampaign:"]')).toBeNull();
     });
@@ -1707,8 +1732,8 @@ describe('Acceptance pair configuration', () => {
 
   it('keeps the Driver Promotions review and audited confirmation independent of System Configs UI', async () => {
     await withRolloutDialog(false, 'config-review-promotions', async (page) => {
-      await waitForText(page, 'Campaign management');
-      await clickButton(page, 'Stop admission');
+      await openPromotionActions(page, 'Most Rides');
+      await clickMenuItem(page, 'Stop admission');
       await waitForText(page, 'Stop Campaign Admission');
       await clickButton(page, 'Review Change');
       await waitForText(page, 'Stop campaign admission.');
@@ -1727,15 +1752,19 @@ describe('Acceptance pair configuration', () => {
         pricingRuleChanges: [], sendEmailNotification: false,
       });
       await clickButton(page, 'Back to Driver Promotions');
-      await waitForText(page, 'Campaign management');
+      await openPromotionActions(page, 'Most Rides');
       expect(await page.$('.promotion-grid')).toBeNull();
-      await page.waitForFunction(() => !Array.from(document.querySelectorAll('button')).some((button) => button.textContent?.trim() === 'Stop admission'));
+      await page.waitForFunction(() => {
+        const items = [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((item) => item.textContent?.trim());
+        return items.includes('Hold settlement') && !items.includes('Stop admission');
+      });
     });
   }, 120_000);
 
   it('confirms a Driver Promotions settlement hold without modifying admission', async () => {
     await withRolloutDialog(false, 'config-hold-promotions', async (page) => {
-      await clickButton(page, 'Hold settlement');
+      await openPromotionActions(page, 'Most Rides');
+      await clickMenuItem(page, 'Hold settlement');
       await waitForText(page, 'Hold Campaign Settlement');
       await clickButton(page, 'Review Change');
       await waitForText(page, 'Hold campaign settlement.');
@@ -1777,7 +1806,8 @@ describe('Acceptance pair configuration', () => {
 
   it('restores a Driver Promotions draft after cancelling review', async () => {
     await withRolloutDialog(false, 'config-draft-promotions', async (page) => {
-      await clickButton(page, 'Manage');
+      await openPromotionActions(page, 'Archived Most Rides');
+      await clickMenuItem(page, 'Manage');
       await waitForText(page, 'Edit Driver Promotion');
       const title = 'input[id$="-title"]';
       await clearFieldWithKeyboard(page, title);
@@ -1786,7 +1816,8 @@ describe('Acceptance pair configuration', () => {
       await waitForText(page, 'Review Driver Promotion · Locally staged title');
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
       await clickButton(page, 'Cancel');
-      await clickButton(page, 'Manage');
+      await openPromotionActions(page, 'Archived Most Rides');
+      await clickMenuItem(page, 'Manage');
       await waitForText(page, 'Local draft restored');
       expect(await page.$eval(title, (input) => (input as HTMLInputElement).value)).toBe('Locally staged title');
     });
@@ -1813,7 +1844,7 @@ describe('Acceptance pair configuration', () => {
       expect(new Set(narrow.policies).size).toBe(2);
       expect(narrow.overflow).toBe(false);
       await page.setViewport({ width: 1640, height: 920 });
-      await page.type('[aria-label="Search configurations by name or description"]', 'Maps:StopDotUxStyle');
+      await page.type('[aria-label="Search configurations by key, name or description"]', 'Maps:StopDotUxStyle');
       await page.waitForSelector('.config-policy-grid', { hidden: true });
       expect(await page.$('.config-maps')).toBeTruthy();
       expect(await page.$('.config-dispatch')).toBeNull();
@@ -2179,6 +2210,7 @@ describe('Acceptance pair configuration', () => {
     ['config-session-post', 'legacy-logout'],
   ] as const)('scopes %s across a same-admin %s in another tab', async (scenario, action) => {
     await withRolloutDialog(false, scenario, async (page) => {
+      await page.waitForFunction(showsSavedPair, {}, true);
       await stageEmptyAcceptancePairs(page);
       const originalSession = await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession());
       const initialPair = await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue());
@@ -2215,7 +2247,7 @@ describe('Acceptance pair configuration', () => {
         expect(nextSession.id).toBeTruthy();
         expect(nextSession.id).not.toBe(originalSession.id);
         expect(nextSession.token).toBe(fixtureAccessToken('next-login-'));
-        await page.waitForFunction(() => !document.querySelector('[title="Qa:DummyUserPairs"]'));
+        await page.waitForFunction(showsSavedPair, {}, false);
         if (scenario === 'config-session-read') {
           await page.waitForFunction(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted());
         } else {
@@ -2231,7 +2263,7 @@ describe('Acceptance pair configuration', () => {
           return typeof fixture.releaseNextLoginConfigs === 'function' &&
             typeof fixture.releaseNextLoginPricing === 'function';
         });
-        expect(await page.$('[title="Qa:DummyUserPairs"]')).toBeNull();
+        expect(await page.evaluate(showsSavedPair, false)).toBe(true);
         expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBeUndefined();
         expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
         await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseNextLoginConfigs());

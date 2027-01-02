@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useSyncExternalStore } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -13,10 +13,25 @@ import type {
   DriverRestrictionReasonType,
   RestrictDriverAccessRequest,
 } from '../types';
+import { useLateRefusal } from '../hooks/use-late-refusal';
+import { useUpdateSmsDoubt } from '../hooks/use-update-sms-doubt';
+import {
+  mayHaveWorked,
+  OUTCOME_UNKNOWN,
+  withAnswerLimit,
+} from '../utils/answer-limit';
 import {
   buildVersionUpdateSmsText,
   isDriverVersionOutdated,
 } from '../utils/version-utils';
+import {
+  confirmedDriverAccess,
+  runningDriverAccess,
+  subscribeDriverAccess,
+  trackDriverAccess,
+  type DriverAccessAction,
+} from '../utils/driver-access-requests';
+import { bindToLogin } from '../utils/same-login';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -26,6 +41,11 @@ import { InlineNotice } from './inline-notice';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+
+const RESTRICT_FAILED = 'Failed to restrict driver access.';
+const LIFT_FAILED = 'Failed to lift driver restriction.';
+const SMS_NOT_SENT = 'restricted, but the SMS could not be sent.';
+const SMS_UNKNOWN = "restricted. We don't know whether the SMS was sent.";
 
 export function RestrictDriverAccessDialog({
   driverId,
@@ -38,6 +58,7 @@ export function RestrictDriverAccessDialog({
   existingReason,
   onClose,
   onSuccess,
+  onSmsProblem,
 }: {
   driverId: string;
   driverName: string;
@@ -49,6 +70,8 @@ export function RestrictDriverAccessDialog({
   existingReason?: string;
   onClose: () => void;
   onSuccess?: (msg: string) => void;
+  /** The restriction is saved, but its SMS is not confirmed. The page shows this, because the panel closes. */
+  onSmsProblem: (message: string) => void;
 }) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
@@ -70,13 +93,61 @@ export function RestrictDriverAccessDialog({
   const [capabilities, setCapabilities] = useState<DriverCapability[]>(['all']);
   const [sendSmsNotice, setSendSmsNotice] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const reportRefusal = useLateRefusal(driverName);
+  const refresh = () => {
+    for (const queryKey of [['driver', driverId], ['drivers'], ['stats']])
+      void queryClient.invalidateQueries({ queryKey });
+  };
+  const showFailure = (error: unknown, fallback: string) => {
+    const reason = mayHaveWorked(error)
+      ? OUTCOME_UNKNOWN
+      : getUserFacingError(error, fallback);
+    setErrorMsg(reason);
+    reportRefusal('Access restriction of', reason);
+    refresh();
+  };
+  const running = useSyncExternalStore(subscribeDriverAccess, () =>
+    runningDriverAccess(driverId),
+  );
+  /**
+   * After the limit the panel can close, but no second request goes out before this one has ended. What our server
+   * says later replaces "We don't know".
+   */
+  const waitForAnswer = <T,>(
+    action: DriverAccessAction,
+    request: Promise<T>,
+    fallback: string,
+    onLateSuccess: () => void,
+  ) => {
+    let isConfirmed = false;
+    const tracked = trackDriverAccess(driverId, action, request);
+    tracked.then(
+      () => {
+        isConfirmed = true;
+      },
+      () => undefined,
+    );
+    return withAnswerLimit(tracked, (refusal) => {
+      if (refusal) showFailure(refusal, fallback);
+      else refresh();
+      if (isConfirmed) onLateSuccess();
+    });
+  };
 
+  const showRestricted = (smsProblem: string | null) =>
+    smsProblem
+      ? onSmsProblem(`${driverName} is ${smsProblem}`)
+      : onSuccess?.('Driver access restricted successfully.');
+  const showLifted = () =>
+    onSuccess?.('Driver access restriction lifted successfully.');
+
+  const shouldSendVersionSms =
+    reasonType === 'outdated_app_version' &&
+    sendSmsNotice &&
+    Boolean(phoneNumber);
+  const doubt = useUpdateSmsDoubt();
   const restrictMutation = useMutation({
     mutationFn: async () => {
-      const shouldSendVersionSms =
-        reasonType === 'outdated_app_version' &&
-        sendSmsNotice &&
-        Boolean(phoneNumber);
       if (shouldSendVersionSms && !normalizedRequiredVersion) {
         throw new Error(
           'The current driver app-version policy is unavailable. Reload the page before sending SMS.',
@@ -97,7 +168,23 @@ export function RestrictDriverAccessDialog({
         restrictedCapabilities: capabilities,
       };
 
-      const updated = await restrictDriverAccess(driverId, payload);
+      const checkLogin = bindToLogin();
+      const settleDoubt = shouldSendVersionSms
+        ? doubt.start([driverId])
+        : undefined;
+      const notSent = { sentIds: [], unknownIds: [] };
+      // An answer after the limit never sends the SMS: we have said by then that we do not know.
+      try {
+        await waitForAnswer(
+          'restrict',
+          restrictDriverAccess(driverId, payload),
+          RESTRICT_FAILED,
+          () => showRestricted(shouldSendVersionSms ? SMS_NOT_SENT : null),
+        );
+      } catch (error) {
+        settleDoubt?.(notSent);
+        throw error;
+      }
 
       if (shouldSendVersionSms && phoneNumber && normalizedRequiredVersion) {
         const smsText = buildVersionUpdateSmsText({
@@ -106,53 +193,66 @@ export function RestrictDriverAccessDialog({
           requiredVersion: normalizedRequiredVersion,
           platform,
         });
-        await sendDriverAppUpdateSms({
-          driverIds: [driverId],
-          messageText: smsText,
-          targetVersion: normalizedRequiredVersion,
-        });
+        // The restriction is saved by now, so a failed SMS must not look like a failed restriction.
+        try {
+          checkLogin();
+          const sms = await withAnswerLimit(
+            sendDriverAppUpdateSms({
+              driverIds: [driverId],
+              messageText: smsText,
+              targetVersion: normalizedRequiredVersion,
+            }),
+            () => undefined,
+          );
+          // Our server answers with success also when it could not send.
+          const wasSent = sms.sentCount > 0;
+          settleDoubt?.({ ...notSent, sentIds: wasSent ? [driverId] : [] });
+          if (!wasSent) return SMS_NOT_SENT;
+        } catch (error) {
+          const isUnknown = mayHaveWorked(error);
+          settleDoubt?.({
+            ...notSent,
+            unknownIds: isUnknown ? [driverId] : [],
+          });
+          return isUnknown ? SMS_UNKNOWN : SMS_NOT_SENT;
+        }
       }
-
-      return updated;
+      return null;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', driverId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['drivers'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['stats'],
-      });
-      onSuccess?.(`Driver access restricted successfully.`);
+    onSuccess: (smsProblem) => {
+      refresh();
+      showRestricted(smsProblem);
       onClose();
     },
-    onError: (err) =>
-      setErrorMsg(getUserFacingError(err, 'Failed to restrict driver access.')),
+    onError: (err) => showFailure(err, RESTRICT_FAILED),
   });
 
   const liftMutation = useMutation({
     mutationFn: () =>
-      liftDriverRestriction(driverId, restrictionNotes.trim() || undefined),
+      waitForAnswer(
+        'lift',
+        liftDriverRestriction(driverId, restrictionNotes.trim() || undefined),
+        LIFT_FAILED,
+        showLifted,
+      ),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['driver', driverId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['drivers'],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['stats'],
-      });
-      onSuccess?.('Driver access restriction lifted successfully.');
+      refresh();
+      showLifted();
       onClose();
     },
-    onError: (err) =>
-      setErrorMsg(
-        getUserFacingError(err, 'Failed to lift driver restriction.'),
-      ),
+    onError: (err) => showFailure(err, LIFT_FAILED),
   });
+
+  const restrict = async () => {
+    if (
+      !shouldSendVersionSms ||
+      (await doubt.maySend(
+        [driverId],
+        ' To restrict without an SMS, clear “Send Enforcement SMS Notification” first.',
+      ))
+    )
+      restrictMutation.mutate();
+  };
 
   const toggleCapability = (cap: DriverCapability) => {
     if (cap === 'all') {
@@ -168,10 +268,22 @@ export function RestrictDriverAccessDialog({
     }
   };
 
+  const busy = restrictMutation.isPending || liftMutation.isPending;
+  const isLocked = busy || !!running;
+  const confirmed = useSyncExternalStore(subscribeDriverAccess, () =>
+    confirmedDriverAccess(driverId),
+  );
+  const [confirmedBefore] = useState(confirmed);
+  // Our server confirmed a request after the limit, so this panel must not offer a second one.
+  useEffect(() => {
+    if (!busy && confirmed !== confirmedBefore) onClose();
+  }, [busy, confirmed, confirmedBefore, onClose]);
+
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
       onClose={onClose}
+      closeDisabled={busy}
       size="md"
     >
       <div
@@ -205,6 +317,7 @@ export function RestrictDriverAccessDialog({
           <div className="-mx-4 flex border-b border-border bg-muted">
             <button
               type="button"
+              disabled={isLocked}
               onClick={() => setMode('lift')}
               className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'lift'
@@ -216,6 +329,7 @@ export function RestrictDriverAccessDialog({
             </button>
             <button
               type="button"
+              disabled={isLocked}
               onClick={() => setMode('restrict')}
               className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'restrict'
@@ -228,7 +342,11 @@ export function RestrictDriverAccessDialog({
           </div>
         )}
 
-        <div className="space-y-4 py-5">
+        {/* What we type while a request runs would be lost when the panel closes. */}
+        <fieldset
+          disabled={isLocked}
+          className="min-w-0 space-y-4 py-5"
+        >
           {errorMsg ? (
             <InlineNotice tone="error">{errorMsg}</InlineNotice>
           ) : null}
@@ -441,13 +559,14 @@ export function RestrictDriverAccessDialog({
               </div>
             </div>
           )}
-        </div>
+        </fieldset>
 
         {/* Footer */}
         <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
           <button
             type="button"
             onClick={onClose}
+            disabled={busy}
             className="btn-outline"
           >
             Cancel
@@ -456,21 +575,21 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => liftMutation.mutate()}
-              disabled={liftMutation.isPending}
+              disabled={isLocked}
               className="btn-green"
             >
-              {liftMutation.isPending
+              {liftMutation.isPending || running === 'lift'
                 ? 'Lifting Restriction...'
                 : 'Lift Access Restriction'}
             </button>
           ) : (
             <button
               type="button"
-              onClick={() => restrictMutation.mutate()}
-              disabled={restrictMutation.isPending}
+              onClick={() => void restrict()}
+              disabled={isLocked}
               className="btn-red"
             >
-              {restrictMutation.isPending
+              {restrictMutation.isPending || running === 'restrict'
                 ? 'Applying Restriction...'
                 : 'Apply Access Restriction'}
             </button>

@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type {
   PendingSystemConfigurationChange,
@@ -10,6 +12,7 @@ import {
   isExtraFareOutdated,
   readExtraFare,
 } from './extra-fare-setting';
+import { ExtraFareSection } from './extra-fare-section';
 import PAGE_SOURCE from './system-configs-page.tsx?raw';
 
 const AT = '2026-12-24T18:02:11.123456Z';
@@ -135,5 +138,48 @@ describe('answers of the API', () => {
 });
 
 it('is not in the general list, where it could be deleted', () => {
-  expect(PAGE_SOURCE).toContain('key !== EXTRA_FARE_KEY');
+  expect(PAGE_SOURCE).toContain(
+    'catalogueRows(catalogueEntries, configs, hiddenConfig)',
+  );
+  expect(PAGE_SOURCE).toContain(
+    'key === EXTRA_FARE_KEY || campaignConfig(key)',
+  );
+});
+
+describe('the card', () => {
+  const card = (props: {
+    setting: ReturnType<typeof readExtraFare> | undefined;
+    failed?: boolean;
+    loading?: boolean;
+  }) =>
+    renderToStaticMarkup(
+      createElement(ExtraFareSection, {
+        failed: false,
+        loading: false,
+        onRetry: () => {},
+        canEdit: true,
+        ...props,
+      }),
+    );
+
+  it('does not show when our API does not offer the setting', () => {
+    expect(card({ setting: readExtraFare([], [], []) })).toBe('');
+  });
+
+  it('does not show while we do not know it yet', () => {
+    expect(card({ setting: undefined, loading: true })).toBe('');
+  });
+
+  it('shows the setting when our API offers it', () => {
+    const html = card({ setting: readExtraFare(catalogue, [], []) });
+    expect(html).toContain('Persistent');
+    expect(html).not.toContain('Try again');
+  });
+
+  it('stays with a retry when the connection is lost', () => {
+    const html = card({ setting: undefined, failed: true });
+    expect(html).toContain('We could not load this setting.');
+    expect(html).toContain('Try again');
+    expect(html).not.toContain('Persistent');
+  });
 });

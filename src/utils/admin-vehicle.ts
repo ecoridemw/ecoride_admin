@@ -1,6 +1,11 @@
 import axios from 'axios';
 import type { VehicleRegisterQuery } from '../api';
-import type { Driver, Vehicle, VehicleRequest } from '../types';
+import type {
+  Driver,
+  DriverVehicleRequest,
+  Vehicle,
+  VehicleRequest,
+} from '../types';
 import { dateInBusinessTimezone } from './corporate-reporting';
 import { formatDate } from './formatters';
 
@@ -105,4 +110,27 @@ export function registerUpdateNotice(
       description: 'The vehicle is no longer visible on this page.',
     };
   return null;
+}
+
+/** Whether a request that waits for our review brings a new document of this type for this vehicle. */
+export function requestBringsDocument(
+  request: DriverVehicleRequest,
+  vehicle: Vehicle,
+  type: 'cof' | 'insurance',
+  driverId?: string,
+): boolean {
+  return (
+    request.status === 'pending' &&
+    // An add for the same driver and plate reuses this vehicle on approval.
+    (request.requestType === 'update'
+      ? request.vehicleId === vehicle.id
+      : request.requestType === 'add' &&
+        Boolean(driverId) &&
+        request.driverId === driverId &&
+        (request.licensePlate ?? '').trim().toUpperCase() ===
+          vehicle.licensePlate.trim().toUpperCase()) &&
+    Boolean(
+      type === 'cof' ? request.cofPictureUrl : request.insurancePictureUrl,
+    )
+  );
 }
