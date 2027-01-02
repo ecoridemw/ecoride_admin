@@ -1321,6 +1321,8 @@ export interface AdminStats {
 }
 
 export interface AdminShellSummary {
+  /** What this API offers beyond the older ones; missing from those. */
+  features?: string[];
   pendingApprovals: number;
   pendingDocuments: number;
   pendingCorporateRequests: number;

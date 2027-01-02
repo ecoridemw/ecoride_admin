@@ -142,9 +142,7 @@ it('is not in the general list, where it could be deleted', () => {
   expect(PAGE_SOURCE).toContain(
     'catalogueRows(catalogueEntries, configs, hiddenConfig)',
   );
-  expect(PAGE_SOURCE).toContain(
-    'key === EXTRA_FARE_KEY || campaignConfig(key)',
-  );
+  expect(PAGE_SOURCE).toContain('key === EXTRA_FARE_KEY ||');
 });
 
 it('does not promise that nobody owes us money', () => {

@@ -30,6 +30,7 @@ import {
 } from './extra-fare-setting';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import { ServiceStatusSection } from './service-status-section';
+import { SmsProvidersSection } from './sms-providers-section';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -108,11 +109,13 @@ import {
   BorderedPageSectionHeader,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
+import { useOfferedFeature } from '../../hooks/use-offered-feature';
 import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { getActionError } from '../../utils/answer-limit';
 import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
+import { MALAWI_SMS_ROUTER_KEY, isSmsRouteConfig } from '../../utils/sms-providers';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
 import {
   DRIVER_PROMOTION_AUDIT_QUERY_KEY,
@@ -205,6 +208,7 @@ type TabType =
   | 'pricing'
   | 'corporate_billing'
   | 'mobile_money'
+  | 'sms_providers'
   | 'app_version'
   | 'maps_limits'
   | 'service_status';
@@ -1748,8 +1752,12 @@ function SettingsConfirmationForAdmin({
     [configCatalogue],
   );
   const campaignConfig = useMemo(() => campaignFilter(configCatalogue, configs), [configCatalogue, configs]);
+  const offersSmsProviders = useOfferedFeature('sms_providers');
   // The extra fare has its own place on the Pricing Rules tab, and the API refuses to delete it.
-  const hiddenConfig = useCallback((key: string) => key === EXTRA_FARE_KEY || campaignConfig(key), [campaignConfig]);
+  // The SMS Providers tab replaces the setting for Malawi. Without the tab it stays here.
+  const hiddenConfig = useCallback((key: string) =>
+    key === EXTRA_FARE_KEY || isSmsRouteConfig(key) ||
+    (offersSmsProviders && key === MALAWI_SMS_ROUTER_KEY) || campaignConfig(key), [campaignConfig, offersSmsProviders]);
   const rawCampaignDrafts = pendingConfigChanges.filter(({ key }) => campaignConfig(key));
   const reviewDefinition = promotionDefinitionsQuery.data?.definitions.find(
     ({ kind }) => kind === driverPromotionReview?.draft.kind,
@@ -2750,6 +2758,9 @@ function SettingsConfirmationForAdmin({
       label: 'Mobile Money Settings',
       count: paymentProviders.length,
     },
+    ...(offersSmsProviders
+      ? [{ value: 'sms_providers' as const, label: 'SMS Providers' }]
+      : []),
     {
       value: 'app_version',
       label: 'Driver App Version Policy',
@@ -2758,6 +2769,8 @@ function SettingsConfirmationForAdmin({
     { value: 'maps_limits', label: 'Maps Limits + Policy' },
     { value: 'service_status', label: 'Service Status' },
   ];
+  // Our server no longer offers the open tab, for example after a rollback.
+  if (!tabs.some(({ value }) => value === activeTab)) setActiveTab('configs');
 
   const groupTabs = useMemo(() => configGroupTabs(displayConfigs), [displayConfigs]);
   const activeGroup = groupTabs.some(tab => tab.value === selectedGroup) ? selectedGroup : 'All';
@@ -4363,6 +4376,14 @@ function SettingsConfirmationForAdmin({
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === 'sms_providers' && (
+        <SmsProvidersSection
+          onOpenChangelog={(key, title) =>
+            setChangelogTarget({ type: 'config', key, title })
+          }
+        />
       )}
 
       {activeTab === 'mobile_money' && (
