@@ -866,6 +866,8 @@ Provider used to send verification codes to +265 numbers: Africa's Talking or Tw
 
 **Type** `string` · **Default** `Africa's Talking` · **Range** Africa's Talking, Twilio Verify · **Applies to** Rider and driver apps (sign-in and phone verification)
 
+The **SMS Providers** tab replaces this setting. It sets the first provider and the fallback for sign-up codes per country, and it shows whether each provider works. All administrators see the tab; only super administrators change it. Africa's Talking can be chosen for a country only after both boxes are ticked: it has confirmed the country for our account, and a real code has arrived there. **None: send no codes** stops codes to a country, so people with such a number cannot sign up or sign in by SMS; it is not offered for Malawi. With the tab, this setting is not in the General Settings list. An API version without this feature has no tab, and this setting stays in the list.
+
 ### 16.2 `DriverRegistration:GeoLookupUrlTemplate`
 
 Optional HTTPS endpoint that turns a registration IP address into a city and country code. The URL must contain `{ip}`. The lookup times out after two seconds. When blank, only the request IP is kept.

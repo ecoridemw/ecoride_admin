@@ -192,6 +192,11 @@ import type {
   AdminDriverMapLocationsResponse,
   AdminDriverTrackingSnapshot,
 } from './types';
+import {
+  normalizeSmsProviders,
+  type SmsCountryRoute,
+  type SmsProviders,
+} from './utils/sms-providers';
 import { portalScope } from './config/portal-scope';
 import {
   UserFacingError,
@@ -1191,6 +1196,29 @@ export async function setPaymentProviderActive(
     { isActive },
   );
   return response.data;
+}
+
+/** Which provider sends our sign-up codes to which country. */
+export async function getSmsProviders(
+  signal?: AbortSignal,
+): Promise<SmsProviders> {
+  const response = await api.get<unknown>(
+    '/admin/system-configurations/sms-providers',
+    { signal },
+  );
+  return normalizeSmsProviders(response.data);
+}
+
+/** Super administrators only. 409 when somebody else saved this country first. */
+export async function saveSmsCountryRoute(
+  code: string,
+  route: SmsCountryRoute,
+): Promise<SmsProviders> {
+  const response = await api.put<unknown>(
+    `/admin/system-configurations/sms-providers/countries/${encodeURIComponent(code)}`,
+    route,
+  );
+  return normalizeSmsProviders(response.data);
 }
 
 export async function getPaymentProviders(): Promise<PaymentProviderAdmin[]> {

@@ -229,6 +229,15 @@ The free cancellation window is also the rider's free-cancellation grace reporte
 
 The waiting fee applies to all ride types, so each ride type's card shows the same values. Editing it from any of them changes the `WaitingFee:*` keys: on or off, free waiting (1–30 minutes), first tier length (1–120 minutes), and the first and second tier fees (MWK 0–100,000; the second must not be below the first). Arrivals after the change use the new settings.
 
+### 7.3 Extra fare after a longer trip
+
+Decides how we collect the extra fare when a trip becomes longer than booked (`Overdrive:CollectionMode`). It applies to all ride types except corporate rides, so each ride type's card shows the same value. All administrators see it; only super administrators see **Edit Extra Fare**.
+
+- **Persistent** (default): the ride stays open until the extra fare is settled or our team completes it.
+- **Loose**: the ride ends at once. We take the extra fare from the rider's wallet, which can go below zero, and the next ride collects the debt.
+
+Cash rides work the same with both settings. A change counts for extra fares that start after it. The setting is not in the General Settings list, because it always needs a value. With an API version that does not know the setting, the card does not show.
+
 ## 8. Known gaps
 
 | Item | What happens today | Suggested action |
