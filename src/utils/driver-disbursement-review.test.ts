@@ -7,6 +7,8 @@ import {
   reviewQueueParams,
   payoutActionMessage,
   scheduledPayoutRetry,
+  asksForProviderFailure,
+  isHoldReleased,
 } from './driver-disbursement-review';
 
 describe('driver disbursement review queue', () => {
@@ -88,4 +90,36 @@ describe('manual payout verification', () => {
     expect(payoutResendSeconds(1000, 61000)).toBe(0);
     expect(payoutResendSeconds(1000, 70000)).toBe(0);
   });
+});
+
+it.each([
+  ['asks for it', true, true],
+  ['does not need it', false, false],
+  ['cannot tell', undefined, true],
+])(
+  'asks for the word of our payment provider when our server %s',
+  (_case, releaseNeedsProviderFailure, expected) => {
+    expect(
+      asksForProviderFailure('payout-1', {
+        id: 'payout-1',
+        releaseNeedsProviderFailure,
+      }),
+    ).toBe(expected);
+  },
+);
+
+it('asks when the details of this payout are not loaded', () => {
+  expect(asksForProviderFailure('payout-1', undefined)).toBe(true);
+  expect(
+    asksForProviderFailure('payout-1', {
+      id: 'payout-2',
+      releaseNeedsProviderFailure: false,
+    }),
+  ).toBe(true);
+});
+
+it('says that a hold was released only when the payout was cancelled', () => {
+  expect(isHoldReleased('cancelled')).toBe(true);
+  expect(isHoldReleased('succeeded')).toBe(false);
+  expect(isHoldReleased(undefined)).toBe(false);
 });
