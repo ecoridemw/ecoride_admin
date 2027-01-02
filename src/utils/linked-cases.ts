@@ -93,8 +93,10 @@ export const CASE_TEXTS = {
   caseNotUnlinked: 'The case could not be unlinked. Try again.',
   casesNotLinked: 'The cases could not be linked. Try again.',
   casesNotLoaded: 'The cases could not be loaded.',
-  comeAlong: (count: number) =>
-    `Its ${count} linked ${count === 1 ? 'case comes' : 'cases come'} along.`,
+  comeAlong: (count: number | undefined) =>
+    count
+      ? `Its ${count} linked ${count === 1 ? 'case comes' : 'cases come'} along.`
+      : null,
   linksNotLoaded: 'The linked cases could not be loaded.',
   more: (count: number) => `${count} more. Use “Find a case”.`,
   noMoneyMoved: 'No money moved.',

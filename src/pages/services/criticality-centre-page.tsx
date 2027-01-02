@@ -277,6 +277,8 @@ export default function CriticalityCentrePage() {
     caseId: string;
     action: CaseAction | 'reopen';
   } | null>(null);
+  const closeStepOf = (id: string) =>
+    setOpenStep((now) => (now?.caseId === id ? null : now));
   const openCase = (id: string) => {
     setOpenStep(null);
     void leaveCase({ case: id });
@@ -508,10 +510,10 @@ export default function CriticalityCentrePage() {
       );
     },
     onMutate: () => setActionMessage(null),
-    onSuccess: (answer) => {
+    onSuccess: (answer, { id }) => {
       showRefundOutcome(answer);
       // Without an answer for each case there is nothing to show in the last step.
-      if (!answer.result.cases) setOpenStep(null);
+      if (!answer.result.cases) closeStepOf(id);
     },
     onSettled: refreshAfterMoney,
   });
@@ -566,10 +568,10 @@ export default function CriticalityCentrePage() {
       );
     },
     onMutate: () => setActionMessage(null),
-    onSuccess: (answer) => {
+    onSuccess: (answer, { id }) => {
       showRefundOutcome(answer);
       // Without an answer for each case there is nothing to show in the last step.
-      if (!answer.result.cases) setOpenStep(null);
+      if (!answer.result.cases) closeStepOf(id);
     },
     onSettled: refreshAfterMoney,
   });
@@ -675,8 +677,8 @@ export default function CriticalityCentrePage() {
       sendStep(id, 'resolve', step, (key, login) =>
         resolveWithLinkedCases(id, step, key, login),
       ),
-    onSuccess: ({ cases }) => {
-      if (!cases) setOpenStep(null);
+    onSuccess: ({ cases }, { id }) => {
+      if (!cases) closeStepOf(id);
     },
     onSettled: () => void refresh(),
   });
@@ -871,12 +873,15 @@ export default function CriticalityCentrePage() {
       detail.data.refundStatus === 'failed' ||
       detail.data.status === 'action_pending');
   /** The same refund can go out again. A new one waits until no other payment of this case is open. */
-  const canRefundNow = (own: MoneyRecord | null, other: MoneyRecord | null) =>
+  const canStartRefund = (own: MoneyRecord | null, other: MoneyRecord | null) =>
     canRefund &&
-    (own !== null || notificationMethodAvailable) &&
     !withdrawal.isPending &&
     !!money?.canRefund &&
     (own !== null || other === null);
+  const canRefundNow = (own: MoneyRecord | null, other: MoneyRecord | null) =>
+    canStartRefund(own, other) && (own !== null || notificationMethodAvailable);
+  /** The last step has the field for the notification, so the button that opens it does not wait for that. */
+  const canPressRefund = hasLinkedCases ? canStartRefund : canRefundNow;
   const caseId = detail.data?.id;
   const activeStep =
     hasLinkedCases && openStep && openStep.caseId === caseId
@@ -1116,7 +1121,7 @@ export default function CriticalityCentrePage() {
                   ? 'Refund to mobile money'
                   : 'Refund to source',
             onSelect: () => pressRefund('refund_to_source', openSourceRefund),
-            disabled: !canRefundNow(openSourceRefund, openWalletRefund),
+            disabled: !canPressRefund(openSourceRefund, openWalletRefund),
             isMain: true,
           },
           ...(isRegistrationRefund
@@ -1126,7 +1131,7 @@ export default function CriticalityCentrePage() {
                   label: refund.isPending ? 'Refunding…' : 'Refund to wallet',
                   onSelect: () =>
                     pressRefund('refund_to_wallet', openWalletRefund),
-                  disabled: !canRefundNow(openWalletRefund, openSourceRefund),
+                  disabled: !canPressRefund(openWalletRefund, openSourceRefund),
                   isMain: false,
                 },
               ]),
@@ -1193,18 +1198,21 @@ export default function CriticalityCentrePage() {
       </p>
     </div>
   ) : null;
+  /** Another case can be open by the time the answer comes. */
+  const isForThisCase = ({ variables }: { variables?: { id: string } }) =>
+    variables?.id === caseId;
   const refundStep = (
     mutation: typeof refund | typeof sourceRefund,
     open: MoneyRecord | null,
     other: MoneyRecord | null,
   ) => {
     const answer =
-      mutation.isSuccess && mutation.variables.id === caseId
+      mutation.isSuccess && isForThisCase(mutation)
         ? mutation.data.result
         : undefined;
     return {
       sent: sentStep(open),
-      isSending: mutation.isPending,
+      isSending: mutation.isPending && isForThisCase(mutation),
       isBlocked: !canRefundNow(open, other),
       result: answer?.cases ? { ...answer, cases: answer.cases } : undefined,
       notify: open ? null : notifyField,
@@ -1219,18 +1227,19 @@ export default function CriticalityCentrePage() {
     ),
     refund_to_wallet: refundStep(refund, openWalletRefund, openSourceRefund),
     credit_topup: {
-      isSending: credit.isPending,
+      isSending: credit.isPending && isForThisCase(credit),
       isBlocked: !canCredit,
-      result: credit.data,
+      result: isForThisCase(credit) ? credit.data : undefined,
       onSend: (step: CaseStep) =>
         void (caseId && credit.mutate({ id: caseId, step })),
     },
     resolve: {
-      isSending: resolveTogether.isPending,
+      isSending: resolveTogether.isPending && isForThisCase(resolveTogether),
       isBlocked: !canResolveCase,
-      result: resolveTogether.data?.cases
-        ? { cases: resolveTogether.data.cases }
-        : undefined,
+      result:
+        isForThisCase(resolveTogether) && resolveTogether.data?.cases
+          ? { cases: resolveTogether.data.cases }
+          : undefined,
       onSend: (step: CaseStep) =>
         void (caseId && resolveTogether.mutate({ id: caseId, step })),
     },

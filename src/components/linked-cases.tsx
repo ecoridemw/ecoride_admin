@@ -15,6 +15,9 @@ import {
 import type { CriticalityCase } from '../types';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import { getActionError } from '../utils/answer-limit';
+import { hasReason } from '../utils/cancelled-request';
+import { isConflict } from '../utils/money-request';
+import { getUserFacingError } from '../utils/user-facing-error';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import {
   CASE_ACTION_NAMES,
@@ -88,10 +91,12 @@ function CaseName({
   item,
   onOpen,
   hasAmount = false,
+  note,
 }: {
   item: RelatedCase;
   onOpen?: (id: string) => void;
   hasAmount?: boolean;
+  note?: string | null;
 }) {
   return (
     <>
@@ -119,6 +124,11 @@ function CaseName({
         <div className="text-xs text-muted-foreground">
           {caseAmountText(item)}
         </div>
+      )}
+      {note && (
+        <p className="mt-1 text-xs text-[color:var(--status-warning-fg)]">
+          {note}
+        </p>
       )}
     </>
   );
@@ -247,6 +257,11 @@ export function LinkedCasesSection({
                         <CaseName
                           item={other}
                           onOpen={onOpen}
+                          note={
+                            group.isLinked
+                              ? null
+                              : CASE_TEXTS.comeAlong(other.linkedCaseCount)
+                          }
                         />
                       </div>
                       <StatusPill
@@ -337,6 +352,11 @@ export function LinkedCasesSection({
                             item={other}
                             onOpen={onOpen}
                             hasAmount
+                            note={
+                              group.isLinked
+                                ? null
+                                : CASE_TEXTS.comeAlong(other.linkedCaseCount)
+                            }
                           />
                         </td>
                         <td className="px-3 py-2">{inCommonText(other)}</td>
@@ -640,9 +660,7 @@ function FindCasePanel({
             isChosen: chosen.includes(other.id),
             isFixed: isBusy,
             inCommon: other.inCommon ? formatStatus(other.inCommon) : '—',
-            note: other.linkedCaseCount
-              ? CASE_TEXTS.comeAlong(other.linkedCaseCount)
-              : null,
+            note: CASE_TEXTS.comeAlong(other.linkedCaseCount),
             onToggle: () => toggle(other),
           }))}
         />
@@ -664,6 +682,13 @@ function FindCasePanel({
   );
 }
 
+const closingButton = (verb: string, count: number) =>
+  count > 1
+    ? `${verb} and close ${count} cases`
+    : count
+      ? `${verb} and close`
+      : verb;
+
 const ACTIONS: Record<
   CaseAction,
   {
@@ -677,8 +702,7 @@ const ACTIONS: Record<
   credit_topup: {
     isLater: false,
     ask: (amount, name) => `${amount} goes to the wallet of ${name}.`,
-    button: (count) =>
-      count > 1 ? `Credit and close ${count} cases` : 'Credit and close',
+    button: (count) => closingButton('Credit', count),
     done: 'Top-up credited',
     doneText: (amount, name) => `${amount} is in the wallet of ${name}.`,
   },
@@ -694,8 +718,7 @@ const ACTIONS: Record<
   refund_to_wallet: {
     isLater: false,
     ask: (amount, name) => `${amount} goes to the wallet of ${name}.`,
-    button: (count) =>
-      count > 1 ? `Refund and close ${count} cases` : 'Refund and close',
+    button: (count) => closingButton('Refund', count),
     done: 'Refund completed',
     doneText: (amount, name) => `${amount} is in the wallet of ${name}.`,
   },
@@ -818,7 +841,6 @@ export function CaseActionPanel({
           </button>
         }
       >
-        {notices}
         <ResultTable
           items={result.cases}
           known={[self, ...sentCases.current, ...others]}
@@ -828,6 +850,31 @@ export function CaseActionPanel({
       </FlowPanel>
     );
   }
+
+  // This action cannot run at all, for example while another refund of the payment is open.
+  if (isConflict(related.error) && hasReason(related.error))
+    return (
+      <FlowPanel
+        id="case-action-title"
+        title={title}
+        subtitle=""
+        onClose={onClose}
+        footer={
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={onClose}
+          >
+            Close
+          </button>
+        }
+      >
+        {notices}
+        <InlineNotice tone="warning">
+          {getUserFacingError(related.error, CASE_TEXTS.linksNotLoaded)}
+        </InlineNotice>
+      </FlowPanel>
+    );
 
   return (
     <FlowPanel
