@@ -482,12 +482,17 @@ export function CaseReviewControls({
   const clearRefund = () => {
     setAmount(undefined);
     setRefundNote('');
-    if (mutation.isError && mutation.variables === 'refund') mutation.reset();
+    if (mutation.isError && mutation.variables === 'refund') {
+      mutation.reset();
+      setFeedback(undefined);
+    }
   };
   // After a refusal the fields must hold what we sent, also when the page was opened again in between.
   const openRefundKey = openRefund?.key;
   /** The payment that the fields belong to. Without one, somebody is writing a new refund. */
   const [draftKey, setDraftKey] = useState<string>();
+  /** This payment is done, maybe seen by another tab. We say it once the case here shows the refund. */
+  const [doneKey, setDoneKey] = useState<string>();
   useEffect(() => {
     if (!refundAttempt) return;
     setAmount(refundAttempt.amount);
@@ -519,10 +524,19 @@ export function CaseReviewControls({
       return;
     setDraftKey(undefined);
     clearRefund();
+    setDoneKey(draftKey);
     if (!refundRecord || !showsRefundOf(refundRecord, item.refundId))
       void refresh();
-    // Another tab can have seen the result while we still waited for our answer.
-    else if (refundRecord.key === draftKey) showRecorded();
+  });
+  useEffect(() => {
+    if (
+      !doneKey ||
+      refundRecord?.key !== doneKey ||
+      !showsRefundOf(refundRecord, item.refundId)
+    )
+      return;
+    setDoneKey(undefined);
+    showRecorded();
   });
   useRefundSettlement({
     scope: refundScope,
