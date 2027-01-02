@@ -1306,7 +1306,7 @@ export function DriverDisbursementOperations({
           }
         />
         <MetricCard
-          label="Our Payment Provider Balance"
+          label="Payment Provider Account Balance"
           value={
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span>
@@ -3567,7 +3567,7 @@ export function DriverDisbursementOperations({
                     className="input-corporate"
                     value={paymentMethod}
                     onChange={(event) => setPaymentMethod(event.target.value)}
-                    placeholder="e.g. our payment provider or bank transfer"
+                    placeholder="e.g. mobile money through our payment provider, or bank transfer"
                     maxLength={100}
                     disabled={manualEvidenceLocked}
                     required
