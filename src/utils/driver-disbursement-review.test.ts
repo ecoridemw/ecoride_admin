@@ -99,11 +99,24 @@ it.each([
 ])(
   'asks for the word of our payment provider when our server %s',
   (_case, releaseNeedsProviderFailure, expected) => {
-    expect(asksForProviderFailure({ releaseNeedsProviderFailure })).toBe(
-      expected,
-    );
+    expect(
+      asksForProviderFailure('payout-1', {
+        id: 'payout-1',
+        releaseNeedsProviderFailure,
+      }),
+    ).toBe(expected);
   },
 );
+
+it('asks when the details of this payout are not loaded', () => {
+  expect(asksForProviderFailure('payout-1', undefined)).toBe(true);
+  expect(
+    asksForProviderFailure('payout-1', {
+      id: 'payout-2',
+      releaseNeedsProviderFailure: false,
+    }),
+  ).toBe(true);
+});
 
 it('says that a hold was released only when the payout was cancelled', () => {
   expect(isHoldReleased('cancelled')).toBe(true);

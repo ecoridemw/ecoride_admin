@@ -506,8 +506,7 @@ export function DriverDisbursementOperations({
   const selectedDisbursement = payoutDetailQuery.data;
   const needsProviderFailure =
     actionDialog?.kind === 'release-hold' &&
-    selectedDisbursement?.id === actionDialog.id &&
-    asksForProviderFailure(selectedDisbursement);
+    asksForProviderFailure(actionDialog.id, selectedDisbursement);
   const retryAt = selectedDisbursement
     ? scheduledPayoutRetry(selectedDisbursement)
     : null;
@@ -1131,10 +1130,10 @@ export function DriverDisbursementOperations({
       reason: actionReason.trim(),
       reference: actionReference.trim(),
       confirmedNoTransfer,
-      // A server that did not ask for it does not know this field.
+      // A server that did not ask for it does not know this field. The details can be closed by now.
       confirmedProviderFailed:
-        selectedDisbursement?.releaseNeedsProviderFailure === true &&
-        confirmedProviderFailed,
+        queryClient.getQueryData(payoutDetailOptions(actionDialog.id).queryKey)
+          ?.releaseNeedsProviderFailure === true && confirmedProviderFailed,
     });
   };
 
