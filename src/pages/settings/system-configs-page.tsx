@@ -29,6 +29,7 @@ import {
   type ExtraFareSetting,
 } from './extra-fare-setting';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
+import { ServerLoadSection } from './server-load-section';
 import { ServiceStatusSection } from './service-status-section';
 import { SmsProvidersSection } from './sms-providers-section';
 import {
@@ -211,7 +212,8 @@ type TabType =
   | 'sms_providers'
   | 'app_version'
   | 'maps_limits'
-  | 'service_status';
+  | 'service_status'
+  | 'server_load';
 type ChangelogTarget =
   | { type: 'config'; key: string; title: string }
   | { type: 'pricing'; id: string; title: string };
@@ -1549,6 +1551,7 @@ function SettingsConfirmationForAdmin({
   const configCategoryMenu = useDropdownMenu();
 
   const [activeTab, setActiveTab] = useState<TabType>('configs');
+  const offersServerLoad = useOfferedFeature('server_load');
   const [openDocument, setOpenDocument] = useState<AdminDocumentSlug | null>(
     null,
   );
@@ -2768,6 +2771,9 @@ function SettingsConfirmationForAdmin({
     },
     { value: 'maps_limits', label: 'Maps Limits + Policy' },
     { value: 'service_status', label: 'Service Status' },
+    ...(offersServerLoad
+      ? [{ value: 'server_load' as const, label: 'Server Load' }]
+      : []),
   ];
   // Our server no longer offers the open tab, for example after a rollback.
   if (!tabs.some(({ value }) => value === activeTab)) setActiveTab('configs');
@@ -4579,6 +4585,8 @@ function SettingsConfirmationForAdmin({
       {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
 
       {activeTab === 'service_status' && <ServiceStatusSection />}
+
+      {activeTab === 'server_load' && <ServerLoadSection />}
 
       {isConfigModalOpen && (
         <AdminSidePanel
