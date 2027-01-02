@@ -10,10 +10,33 @@ import {
   transitionCriticalityCase,
   updateCasePlaybook,
 } from '../api';
-import type { CriticalityCase, RefundNotificationMethod } from '../types';
+import type {
+  CriticalityCase,
+  RefundNotificationMethod,
+  RefundToWalletResult,
+} from '../types';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import {
+  useMoneyRecord,
+  useRefundSettlement,
+} from '../hooks/use-open-money-request';
+import { useLateRefusal } from '../hooks/use-late-refusal';
+import { mayHaveWorked, withAnswerLimit } from '../utils/answer-limit';
+import { UserFacingError } from '../utils/user-facing-error';
+import { checkCaseBeforePayment } from '../utils/case-payment-check';
+import {
+  getMoneyActionError,
+  isNotSent,
+  isNamedBy,
+  moneyRecord,
+  refusalOf,
+  sendMoneyRequest,
+  showsRefundOf,
+  startMoneyPress,
+} from '../utils/money-request';
+import { isFinalStatus, refundProof } from '../utils/wallet-withdrawal';
 import { createRequestId } from '../utils/request-id';
-import { formatDate, formatMoney } from '../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
 import {
   FORM_LABEL_CLASS,
@@ -154,13 +177,22 @@ export function CaseReviewControls({
   const [refundNote, setRefundNote] = useState('');
   const [destination, setDestination] = useState('wallet');
   const [method, setMethod] = useState<RefundNotificationMethod>('push');
-  const [refundAttempt, setRefundAttempt] = useState<{
-    id: string;
-    amount: number;
-    note: string;
-    destination: string;
-    method: RefundNotificationMethod;
-  }>();
+  // The refund that we do not know the result of, also after a reload. Only exactly the same one can go out again.
+  const refundScope = `refund-fare:${item.id}`;
+  const refundRecord = useMoneyRecord(refundScope);
+  // Once the case names our refund, the case itself shows it and blocks the next one. The record waits for its result.
+  const openRefund =
+    refundRecord &&
+    !refundRecord.end &&
+    !isNamedBy(refundRecord, refundProof(item))
+      ? refundRecord
+      : null;
+  const refundAttempt = openRefund && {
+    amount: openRefund.amount ?? 0,
+    note: openRefund.instruction.note,
+    destination: openRefund.instruction.destination,
+    method: openRefund.instruction.method as RefundNotificationMethod,
+  };
   const [progressAttempt, setProgressAttempt] = useState<{
     id: string;
     revision: number;
@@ -233,10 +265,9 @@ export function CaseReviewControls({
   const owner = item.assignedTo === actorId;
   const dirty = !!(
     note ||
-    refundNote ||
-    amount != null ||
+    // The browser keeps an open refund, so leaving the page loses nothing of it.
+    (!openRefund && (refundNote || amount != null)) ||
     followUpAt ||
-    refundAttempt ||
     progressAttempt
   );
   const validNote = note.trim().length >= 3 && note.trim().length <= 2000;
@@ -256,6 +287,12 @@ export function CaseReviewControls({
       }),
     ]);
   };
+  const reportLate = useLateRefusal(`CR-${item.caseNumber}`);
+  const refundError = (error: unknown) =>
+    getMoneyActionError(
+      error,
+      'Review the current case evidence before retrying.',
+    );
   const mutation = useMutation({
     mutationFn: async (
       action:
@@ -298,29 +335,73 @@ export function CaseReviewControls({
         };
       }
       if (action === 'refund') {
+        const press = startMoneyPress([`case:${item.id}`], [refundScope]);
         const request = refundAttempt ?? {
-          id: createRequestId(),
           amount: amount!,
           note: refundNote.trim(),
           destination,
           method,
         };
-        setRefundAttempt(request);
+        // The open page can be old: another refund can be on record since, also from another tab.
+        const { item: fresh } = await checkCaseBeforePayment(
+          item.id,
+          () => false,
+        );
+        if (
+          // A repeat continues the refund only while the case shows no other one.
+          (openRefund
+            ? isNamedBy(openRefund, refundProof(fresh))
+            : (fresh.refundId ?? null) !== (item.refundId ?? null)) ||
+          (fresh.refundId && !isFinalStatus(fresh.refundStatus))
+        )
+          throw new UserFacingError(
+            `We did not send this. The case now has a refund (${formatStatus(fresh.refundStatus ?? 'unknown')}). Check it first.`,
+          );
         const operation =
           request.destination === 'wallet'
             ? refundCriticalityCaseToWallet
             : refundCriticalityCaseToSource;
-        return {
-          action,
-          result: await operation(
-            item.id,
-            request.amount,
-            request.note,
-            request.method,
-            'fare_dispute_adjustment',
-            request.id,
+        const { result } = await withAnswerLimit(
+          sendMoneyRequest(
+            {
+              press,
+              scope: refundScope,
+              amount: request.amount,
+              instruction: {
+                note: request.note,
+                destination: request.destination,
+                method: request.method,
+              },
+              before: fresh.refundId ?? undefined,
+              expectedKey: openRefund?.key,
+              idOf: ({ refundId }: RefundToWalletResult) => refundId,
+              isFinal: ({ status }) => isFinalStatus(status),
+              mustBeNamed: true,
+            },
+            (key, login) =>
+              operation(
+                item.id,
+                request.amount,
+                request.note,
+                request.method,
+                'fare_dispute_adjustment',
+                key,
+                login,
+              ),
           ),
-        };
+          (error) => {
+            if (error && refusalOf(moneyRecord(refundScope)) === error) {
+              setFeedback({
+                tone: 'error',
+                title: 'Case action could not be completed',
+                description: refundError(error),
+              });
+              reportLate('Payment of case', refundError(error));
+            }
+            void refresh();
+          },
+        );
+        return { action, result };
       }
       return {
         action,
@@ -345,7 +426,6 @@ export function CaseReviewControls({
           title: `Refund ${result.status}`,
           description: `Communication status: ${result.communicationStatus}${result.notificationMethod ? ` (${result.notificationMethod})` : ''}. A submitted refund must complete before resolving.`,
         });
-        setRefundAttempt(undefined);
         setAmount(undefined);
         setRefundNote('');
       } else {
@@ -380,6 +460,10 @@ export function CaseReviewControls({
       await refresh();
     },
     onError: (error, action) => {
+      if (action === 'refund') {
+        reportLate('Payment of case', refundError(error));
+        void refresh();
+      }
       const validationRejected =
         action === 'progress' &&
         (error as { response?: { status?: number } })?.response?.status === 400;
@@ -398,6 +482,75 @@ export function CaseReviewControls({
     onSettled: () => {
       working.current = false;
     },
+  });
+  /** The refund is answered, so another press must not find its amount, its reason or its old error. */
+  const clearRefund = () => {
+    setAmount(undefined);
+    setRefundNote('');
+    if (mutation.isError && mutation.variables === 'refund') {
+      mutation.reset();
+      setFeedback(undefined);
+    }
+  };
+  // After a refusal the fields must hold what we sent, also when the page was opened again in between.
+  const openRefundKey = openRefund?.key;
+  /** The payment that the fields belong to. Without one, somebody is writing a new refund. */
+  const [draft, setDraft] = useState<{ key: string; startedAt: number }>();
+  /** This payment is done, maybe seen by another tab. We say it once the case here shows the refund. */
+  const [doneKey, setDoneKey] = useState<string>();
+  useEffect(() => {
+    if (!openRefund || !refundAttempt) return;
+    setAmount(refundAttempt.amount);
+    setRefundNote(refundAttempt.note);
+    setDraft(openRefund);
+    setDestination(refundAttempt.destination);
+    setMethod(refundAttempt.method);
+    // Only once for each request: `refundAttempt` is a new object on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRefundKey]);
+  const showRecorded = () => {
+    // The answer itself said more already.
+    if (mutation.isSuccess && mutation.variables === 'refund') return;
+    setFeedback({
+      tone: 'info',
+      title: 'The case now has a refund',
+      description: `Status: ${formatStatus(item.refundStatus ?? 'unknown')}. Check it before you send another one.`,
+    });
+  };
+  // Once the payment is done, or another one has taken its place, the fields must not offer it again. After a refusal
+  // they stay, because it can be corrected.
+  useEffect(() => {
+    if (
+      mutation.isPending ||
+      !draft ||
+      openRefund ||
+      // It never left, so nothing has happened to it.
+      !refundRecord ||
+      refundRecord.startedAt < draft.startedAt ||
+      (refundRecord.key === draft.key && refundRecord.end === 'refused')
+    )
+      return;
+    setDraft(undefined);
+    clearRefund();
+    setDoneKey(draft.key);
+    if (!showsRefundOf(refundRecord, item.refundId)) void refresh();
+  });
+  useEffect(() => {
+    if (
+      !doneKey ||
+      refundRecord?.key !== doneKey ||
+      !showsRefundOf(refundRecord, item.refundId)
+    )
+      return;
+    setDoneKey(undefined);
+    showRecorded();
+  });
+  useRefundSettlement({
+    scope: refundScope,
+    request: refundRecord,
+    item,
+    isSending: mutation.isPending,
+    onRecorded: showRecorded,
   });
   useEffect(() => {
     onGuardChange({
@@ -418,15 +571,34 @@ export function CaseReviewControls({
     });
     mutation.mutate(action);
   };
-  const errorData = (
-    mutation.error as {
-      response?: {
-        status?: number;
-        data?: { error?: string };
-      };
-    } | null
-  )?.response;
-  const conflict = errorData?.status === 409;
+  const ownError = mutation.error;
+  const conflict =
+    (ownError as { response?: { status?: number } } | null)?.response
+      ?.status === 409;
+  const isRefundError = mutation.variables === 'refund';
+  /** The record knows the refusal of a refund. Its press adds that it sent nothing, or that we do not know the result. */
+  const errors = [
+    refusalOf(refundRecord),
+    !isRefundError ||
+    isNotSent(ownError) ||
+    (openRefund && !openRefund.answerId && mayHaveWorked(ownError))
+      ? ownError
+      : null,
+  ].filter((error, index, all) => error && all.indexOf(error) === index);
+  const errorText = (error: unknown) => {
+    const response = (
+      error as { response?: { status?: number; data?: { error?: string } } }
+    ).response;
+    if (response?.status === 400 || response?.status === 409)
+      return (
+        response.data?.error ??
+        'Review the current case evidence before retrying.'
+      );
+    return !mayHaveWorked(error) &&
+      (error instanceof UserFacingError || error !== ownError || isRefundError)
+      ? refundError(error)
+      : 'The operation could not be confirmed. Your notes are retained; retry uses the same request identity.';
+  };
   const notificationAvailable =
     method === 'push'
       ? !!item.userId
@@ -854,7 +1026,7 @@ export function CaseReviewControls({
                           <>
                             <NumberInputField
                               label="Refund amount (MWK)"
-                              value={amount}
+                              value={refundAttempt?.amount ?? amount}
                               onChange={setAmount}
                               min={0}
                               max={evidence?.appliedToFare ?? undefined}
@@ -862,7 +1034,7 @@ export function CaseReviewControls({
                             />
                             <TextAreaField
                               label="Refund reason (required)"
-                              value={refundNote}
+                              value={refundAttempt?.note ?? refundNote}
                               onChange={setRefundNote}
                               rows={3}
                               maxLength={2000}
@@ -924,7 +1096,7 @@ export function CaseReviewControls({
                                 />
                               </>
                             )}
-                            {refundAttempt && (
+                            {refundAttempt && !mutation.isPending && (
                               <p className="text-xs text-muted-foreground">
                                 This request is fixed to{' '}
                                 {formatMoney(
@@ -932,10 +1104,12 @@ export function CaseReviewControls({
                                   item.currency,
                                 )}{' '}
                                 to{' '}
-                                {refundAttempt.destination.replace(/_/g, ' ')}.
-                                Retry uses the same request identity;
-                                investigate uncertain results before starting
-                                another adjustment.
+                                {refundAttempt.destination.replace(/_/g, ' ')}.{' '}
+                                {openRefund.answerId
+                                  ? 'Our server has recorded it, but the case does not show it yet.'
+                                  : "We don't know its result yet."}{' '}
+                                We can only send exactly the same one again: our
+                                server does not make a second one of it.
                               </p>
                             )}
                             <button
@@ -1083,7 +1257,7 @@ export function CaseReviewControls({
           )}
         </>
       )}
-      {mutation.isError && (
+      {errors.length > 0 && (
         <InlineNotice
           tone="error"
           action={{
@@ -1092,10 +1266,9 @@ export function CaseReviewControls({
             disabled: mutation.isPending,
           }}
         >
-          {errorData?.status === 400 || conflict
-            ? (errorData.data?.error ??
-              'Review the current case evidence before retrying.')
-            : 'The operation could not be confirmed. Your notes are retained; retry uses the same request identity.'}
+          {errors.map(errorText).map((message) => (
+            <p key={message}>{message}</p>
+          ))}
         </InlineNotice>
       )}
       {feedback && (

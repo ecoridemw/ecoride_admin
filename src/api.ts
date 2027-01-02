@@ -1,3 +1,4 @@
+import { cancelledRequest, NEVER_SENT } from './utils/cancelled-request';
 import { validEmergencyOrder } from './utils/showcase-emergency';
 import { combineCorporateCsv } from './utils/corporate-csv';
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
@@ -179,6 +180,7 @@ import type {
   CriticalityCaseListResponse,
   CriticalityCase,
   RefundToWalletResult,
+  WalletWithdrawal,
   RefundNotificationMethod,
   AdminWalletSearchResponse,
   AdminWalletAudit,
@@ -720,7 +722,7 @@ api.interceptors.request.use((config: RetryableRequestConfig) => {
     if (config.skipAuthRetry) {
       throw new ConfirmSystemChangesAuthError();
     }
-    throw new axios.CanceledError();
+    throw cancelledRequest(NEVER_SENT);
   }
   if (session) {
     setAuthorizationHeader(config, session.accessToken);
@@ -746,12 +748,13 @@ api.interceptors.response.use(
     const originalRequest = error.config as RetryableRequestConfig | undefined;
     if (originalRequest?.skipAuthRetry) return Promise.reject(error);
     if (originalRequest && isExpiredLoginRequest(originalRequest)) {
-      return Promise.reject(new axios.CanceledError());
+      // The next person sees nothing of the answer. Its status alone tells a payment whether it was refused.
+      return Promise.reject(cancelledRequest(error));
     }
 
     const storedToken = getStoredAdminToken();
     if (error.response?.status === 401 && originalRequest?.sentAdminToken !== storedToken) {
-      return Promise.reject(new axios.CanceledError());
+      return Promise.reject(cancelledRequest(401));
     }
     const hasRefreshToken = !!getStoredAdminRefreshToken();
 
@@ -775,7 +778,12 @@ api.interceptors.response.use(
         if (!getStoredAdminToken() && !axios.isCancel(refreshError)) {
           await notifyAdminSessionExpired(null);
         }
-        return Promise.reject(refreshError);
+        // Our server refused the old token, and there is no new one. So the request did nothing.
+        return Promise.reject(
+          refreshError instanceof Error
+            ? Object.assign(refreshError, { status: NEVER_SENT })
+            : refreshError,
+        );
       }
     }
 
@@ -1294,10 +1302,11 @@ export async function getCriticalityCases(
 }
 
 export async function getCriticalityCase(id: string): Promise<CriticalityCase> {
+  const readAt = Date.now();
   const response = await api.get<CriticalityCase>(
     `/admin/criticality/cases/${encodeURIComponent(id)}`,
   );
-  return response.data;
+  return { ...response.data, readAt };
 }
 
 export async function claimCriticalityCase(
@@ -1330,6 +1339,12 @@ export async function transitionCriticalityCase(
   return response.data;
 }
 
+/** A payment goes out with its key, and only under the sign-in that started it. */
+const paymentConfig = (
+  requestId: string,
+  adminLoginSessionId?: string | null,
+) => ({ headers: { 'Idempotency-Key': requestId }, adminLoginSessionId });
+
 export async function refundCriticalityCaseToWallet(
   id: string,
   amount?: number,
@@ -1337,6 +1352,7 @@ export async function refundCriticalityCaseToWallet(
   notificationMethod: RefundNotificationMethod = 'sms',
   reasonCode = 'service_not_honoured',
   requestId = createRequestId(),
+  adminLoginSessionId?: string | null,
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-wallet`,
@@ -1346,7 +1362,7 @@ export async function refundCriticalityCaseToWallet(
       note,
       notificationMethod,
     },
-    { headers: { 'Idempotency-Key': requestId } },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }
@@ -1358,6 +1374,7 @@ export async function refundCriticalityCaseToSource(
   notificationMethod: RefundNotificationMethod = 'sms',
   reasonCode = 'service_not_honoured',
   requestId = createRequestId(),
+  adminLoginSessionId?: string | null,
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-source`,
@@ -1367,7 +1384,7 @@ export async function refundCriticalityCaseToSource(
       note,
       notificationMethod,
     },
-    { headers: { 'Idempotency-Key': requestId } },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }
@@ -1447,11 +1464,13 @@ export async function withdrawCriticalityWallet(
   id: string,
   grossAmount: number,
   providerCode: string,
-): Promise<unknown> {
-  const response = await api.post(
+  requestId: string,
+  adminLoginSessionId?: string | null,
+): Promise<WalletWithdrawal> {
+  const response = await api.post<WalletWithdrawal>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/wallet-withdrawal`,
     { grossAmount, providerCode },
-    { headers: { 'Idempotency-Key': createRequestId() } },
+    paymentConfig(requestId, adminLoginSessionId),
   );
   return response.data;
 }

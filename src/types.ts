@@ -3295,6 +3295,8 @@ export interface CriticalityEvent {
 
 export interface CriticalityCase {
   id: string;
+  /** When `getCriticalityCase` sent its request, by our own clock. Lists do not have it. */
+  readAt?: number;
   caseNumber: number;
   category: string;
   severity: string;
@@ -3348,6 +3350,19 @@ export interface CriticalityCaseListResponse {
   pageSize: number;
   totalCount: number;
   items: CriticalityCase[];
+}
+
+export interface WalletWithdrawal {
+  id: string;
+  grossAmount: number;
+  feeAmount: number;
+  netAmount: number;
+  currency: string;
+  providerCode: string;
+  status: string;
+  failureMessage?: string | null;
+  requestedAt: string;
+  completedAt?: string | null;
 }
 
 export interface RefundToWalletResult {
