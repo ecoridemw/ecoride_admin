@@ -54,6 +54,8 @@ import type {
 import { formatDate, formatMoney } from '../utils/formatters';
 import { adminPollingTiers, shouldRetryAdminQuery } from '../utils/admin-query';
 import {
+  asksForProviderFailure,
+  isHoldReleased,
   ownsPayoutDialog,
   payoutResendSeconds,
   clampReviewPage,
@@ -466,6 +468,7 @@ export function DriverDisbursementOperations({
   const [actionReference, setActionReference] = useState('');
   const [manualReceipt, setManualReceipt] = useState('');
   const [confirmedNoTransfer, setConfirmedNoTransfer] = useState(false);
+  const [confirmedProviderFailed, setConfirmedProviderFailed] = useState(false);
   const [manualReconciliation, setManualReconciliation] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('');
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
@@ -501,6 +504,9 @@ export function DriverDisbursementOperations({
     refetchIntervalInBackground: false,
   });
   const selectedDisbursement = payoutDetailQuery.data;
+  const needsProviderFailure =
+    actionDialog?.kind === 'release-hold' &&
+    asksForProviderFailure(actionDialog.id, selectedDisbursement);
   const retryAt = selectedDisbursement
     ? scheduledPayoutRetry(selectedDisbursement)
     : null;
@@ -765,6 +771,7 @@ export function DriverDisbursementOperations({
       reason,
       reference,
       confirmedNoTransfer,
+      confirmedProviderFailed,
     }: {
       action:
         | 'reconcile'
@@ -780,6 +787,7 @@ export function DriverDisbursementOperations({
       reason?: string;
       reference?: string;
       confirmedNoTransfer?: boolean;
+      confirmedProviderFailed?: boolean;
     }) => {
       if (action === 'reconcile') {
         return { status: (await reconcileDriverDisbursement(id)).status };
@@ -810,6 +818,7 @@ export function DriverDisbursementOperations({
           id,
           reason,
           confirmedNoTransfer,
+          confirmedProviderFailed,
         );
         return { status: payout.status };
       } else if (action === 'restart' && reason) {
@@ -840,14 +849,15 @@ export function DriverDisbursementOperations({
             : current,
         );
       }
-      const message =
-        action === 'release-hold'
-          ? 'Payout hold released. Use Trigger Disbursement from the driver’s financial position to send a new payout.'
-          : action === 'restart'
-            ? 'Automatic retry cycle restarted.'
-            : action === 'resolve-manual' && result.status === 'succeeded'
-              ? 'Manual payout reconciled.'
-              : payoutActionMessage(result.status);
+      const isReleased =
+        action === 'release-hold' && isHoldReleased(result.status);
+      const message = isReleased
+        ? 'Payout hold released. Use Trigger Disbursement from the driver’s financial position to send a new payout.'
+        : action === 'restart'
+          ? 'Automatic retry cycle restarted.'
+          : action === 'resolve-manual' && result.status === 'succeeded'
+            ? 'Manual payout reconciled.'
+            : payoutActionMessage(result.status);
       setOperationMessage(`${message} Refreshing the queue and balances.`);
       try {
         await Promise.all([
@@ -857,7 +867,7 @@ export function DriverDisbursementOperations({
             : undefined,
         ]);
         setOperationMessage(
-          action === 'release-hold'
+          isReleased
             ? message
             : `${message} Check the queue for current details.`,
         );
@@ -867,8 +877,13 @@ export function DriverDisbursementOperations({
         );
       }
     },
-    onError: async (_error, { action, id }) => {
+    onError: async (_error, { action, dialog, id }) => {
       if (action === 'release-hold') {
+        // The payout can have changed, so each confirmation is needed again. The reason stays.
+        if (ownsPayoutDialog(currentDialog.current, dialog)) {
+          setConfirmedNoTransfer(false);
+          setConfirmedProviderFailed(false);
+        }
         await Promise.allSettled([refreshSelectedPayout(id), invalidate()]);
       }
     },
@@ -1036,6 +1051,7 @@ export function DriverDisbursementOperations({
     setManualReceipt('');
     setActionStatus('succeeded');
     setConfirmedNoTransfer(false);
+    setConfirmedProviderFailed(false);
     setManualReconciliation(false);
     setPaymentMethod('');
     clearManualVerification();
@@ -1079,7 +1095,12 @@ export function DriverDisbursementOperations({
       (reasonBelowMinimum || actionReasonLength > 500)
     )
       return;
-    if (actionDialog.kind === 'release-hold' && !confirmedNoTransfer) return;
+    if (
+      actionDialog.kind === 'release-hold' &&
+      (!confirmedNoTransfer ||
+        (needsProviderFailure && !confirmedProviderFailed))
+    )
+      return;
     if (actionDialog.kind === 'resolve' && manualReconciliation) {
       if (!usingManualReconciliation || !validManualEvidence || manualBusy) return;
       if (!manualOtp) {
@@ -1109,6 +1130,10 @@ export function DriverDisbursementOperations({
       reason: actionReason.trim(),
       reference: actionReference.trim(),
       confirmedNoTransfer,
+      // A server that did not ask for it does not know this field. The details can be closed by now.
+      confirmedProviderFailed:
+        queryClient.getQueryData(payoutDetailOptions(actionDialog.id).queryKey)
+          ?.releaseNeedsProviderFailure === true && confirmedProviderFailed,
     });
   };
 
@@ -3517,8 +3542,21 @@ export function DriverDisbursementOperations({
                           setConfirmedNoTransfer(event.target.checked)
                         }
                       />
-                      I checked the payment records and found no completed or
-                      pending transfer for this payout.
+                      I looked in our payment provider’s own records and found
+                      no completed or pending transfer for this payout.
+                    </label>
+                  ) : null}
+                  {needsProviderFailure ? (
+                    <label className="flex items-start gap-2 text-sm text-foreground">
+                      <input
+                        type="checkbox"
+                        checked={confirmedProviderFailed}
+                        onChange={(event) =>
+                          setConfirmedProviderFailed(event.target.checked)
+                        }
+                      />
+                      Our payment provider told us that this transfer failed and
+                      will not be sent.
                     </label>
                   ) : null}
                   {actionDialog.kind === 'resolve' ? (
@@ -3650,7 +3688,8 @@ export function DriverDisbursementOperations({
                   (boundedActionReason &&
                     (reasonBelowMinimum || actionReasonLength > 500)) ||
                   (actionDialog.kind === 'release-hold' &&
-                    !confirmedNoTransfer) ||
+                    (!confirmedNoTransfer ||
+                      (needsProviderFailure && !confirmedProviderFailed))) ||
                   (manualReconciliation &&
                     (!usingManualReconciliation ||
                       !validManualEvidence ||
