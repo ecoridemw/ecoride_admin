@@ -3567,7 +3567,7 @@ export function DriverDisbursementOperations({
                     className="input-corporate"
                     value={paymentMethod}
                     onChange={(event) => setPaymentMethod(event.target.value)}
-                    placeholder="e.g. mobile money through our payment provider, or bank transfer"
+                    placeholder="e.g. mobile money or bank transfer"
                     maxLength={100}
                     disabled={manualEvidenceLocked}
                     required
