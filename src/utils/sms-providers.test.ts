@@ -217,10 +217,41 @@ describe('the question before we save', () => {
     const question = routeQuestion(zambia, none);
     expect(question?.title).toBe('Send no codes to Zambia?');
     expect(question?.text).toContain('cannot sign up or sign in by SMS');
-    expect(question?.text).toContain('Other SMS');
+    expect(question?.text).toContain('Other SMS, such as ride and safety');
     expect(describeRoute('Zambia', none)).toContain(
       'cannot sign up or sign in',
     );
+  });
+});
+
+describe('other SMS while a country gets no codes', () => {
+  const text = (otherSmsProvider: unknown, otherSmsFallback: unknown) => {
+    const [read] = normalizeSmsProviders(
+      answer({
+        countries: [
+          country('ZM', 'Zambia', { otherSmsProvider, otherSmsFallback }),
+        ],
+      }),
+    ).countries;
+    // The open panel shows another route; only what we read counts.
+    return routeQuestion(read, { ...routeOf(malawi), firstProvider: 'none' })
+      ?.text;
+  };
+
+  it('names the provider and its fallback', () => {
+    expect(text('africas_talking', 'twilio')).toMatch(
+      /Other SMS go through Africa.s Talking\. If it refuses, Twilio sends them\.$/,
+    );
+  });
+
+  it('names only the provider without a fallback', () => {
+    expect(text('twilio', null)).toMatch(/Other SMS go through Twilio\.$/);
+    expect(text('twilio', 'twilio')).toMatch(/Other SMS go through Twilio\.$/);
+  });
+
+  it('names nobody when the API does not say', () => {
+    expect(text(undefined, undefined)).toMatch(/keep going as before\.$/);
+    expect(text('none', null)).toMatch(/keep going as before\.$/);
   });
 });
 

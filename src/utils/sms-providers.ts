@@ -31,6 +31,9 @@ export interface SmsCountry extends SmsCountryRoute {
   prefix: string;
   codesNow: SmsCodesNow;
   isDefault: boolean;
+  /** Who sends all SMS except codes; `null` when the API does not say. */
+  otherSmsProvider: SmsProviderId | null;
+  otherSmsFallback: SmsProviderId | null;
   updatedAt: string | null;
 }
 
@@ -127,6 +130,12 @@ export function normalizeSmsProviders(raw: unknown): SmsProviders {
           ? (codesNow as SmsCodesNow)
           : 'unknown',
         isDefault: entry.isDefault === true,
+        otherSmsProvider: isProvider(entry.otherSmsProvider)
+          ? entry.otherSmsProvider
+          : null,
+        otherSmsFallback: isProvider(entry.otherSmsFallback)
+          ? entry.otherSmsFallback
+          : null,
         revision: text(entry.revision),
         updatedAt: text(entry.updatedAt),
       };
@@ -245,6 +254,19 @@ export function describeRoute(name: string, route: SmsCountryRoute): string {
     : `If ${first} fails, people in ${name} get no code and cannot sign up.`;
 }
 
+/** What "None: send no codes" leaves as it is. */
+function describeOtherSms({
+  otherSmsProvider,
+  otherSmsFallback,
+}: SmsCountry): string {
+  if (!otherSmsProvider)
+    return 'Other SMS, such as ride and safety messages, keep going as before.';
+  const through = `Other SMS go through ${SMS_PROVIDER_NAMES[otherSmsProvider]}.`;
+  return otherSmsFallback && otherSmsFallback !== otherSmsProvider
+    ? `${through} If it refuses, ${SMS_PROVIDER_NAMES[otherSmsFallback]} sends them.`
+    : through;
+}
+
 /** The question before the first provider changes, or `null`. */
 export function routeQuestion(
   country: SmsCountry,
@@ -255,7 +277,7 @@ export function routeQuestion(
     return {
       title: `Send no codes to ${country.name}?`,
       confirmLabel: 'Send no codes',
-      text: `People with a number from ${country.name} cannot sign up or sign in by SMS until we choose a provider again. Other SMS, such as ride and safety messages, keep going as before.`,
+      text: `People with a number from ${country.name} cannot sign up or sign in by SMS until we choose a provider again. ${describeOtherSms(country)}`,
     };
   const name = SMS_PROVIDER_NAMES[route.firstProvider];
   const start = `New codes to numbers that start with ${country.prefix} go through ${name}.`;
