@@ -114,7 +114,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
             Deposit Into Wallet
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Fund Ecoride’s platform PayChangu account.
+            Add money to our account at our payment provider.
           </p>
         </div>
         <button
@@ -205,7 +205,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
               (options.data.bankDepositEnabled && options.data.bankDetails ? (
                 <section className="space-y-3">
                   <h3 className="font-medium">
-                    Ecoride’s static PayChangu account
+                    Our account at our payment provider
                   </h3>
                   <dl className="space-y-2 rounded-md border border-border p-4 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:p-0">
                     <div>
@@ -269,9 +269,9 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                   className="text-xs"
                   role="status"
                 >
-                  Static merchant bank details have not been configured. Add the
-                  verified details from PayChangu’s Balances → Bank Details
-                  before enabling bank deposits.
+                  Our bank details for deposits are missing. Before you enable
+                  bank deposits, add the verified ones from our payment provider
+                  (Balances → Bank Details).
                 </p>
               ))}
             {tab === 'momo' &&
@@ -303,8 +303,9 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                     .
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Confirming sends a mobile-money authorization prompt to that
-                    number. This funds Ecoride’s PayChangu collection account.
+                    When you confirm, we send a mobile-money prompt to this
+                    number. The money goes to our collection account at our
+                    payment provider.
                   </p>
                 </section>
               ) : (
@@ -461,7 +462,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                     >
                       {verify.isPending
                         ? 'Checking provider…'
-                        : 'Check with PayChangu'}
+                        : 'Check with our payment provider'}
                     </button>
                   )}
                   {paymentId && paymentTerminal && (

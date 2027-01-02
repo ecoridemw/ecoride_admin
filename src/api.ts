@@ -1648,10 +1648,15 @@ export async function releaseHeldDriverDisbursement(
   id: string,
   reason: string,
   confirmedNoTransfer: boolean,
+  confirmedProviderFailed?: boolean,
 ): Promise<{ id: string; status: string }> {
   const response = await api.post<{ id: string; status: string }>(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/release-hold`,
-    { reason, confirmedNoTransfer },
+    {
+      reason,
+      confirmedNoTransfer,
+      ...(confirmedProviderFailed ? { confirmedProviderFailed } : {}),
+    },
   );
   return response.data;
 }
