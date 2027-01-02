@@ -8,6 +8,7 @@ export function OpenWithdrawal({
   isRecorded,
   isLoaded,
   canRepeat,
+  hasOtherPhone,
 }: {
   request: MoneyRecord;
   /** Our server has a withdrawal for this case. */
@@ -15,6 +16,8 @@ export function OpenWithdrawal({
   /** We know what our server has for this case since the last try. */
   isLoaded: boolean;
   canRepeat: boolean;
+  /** The rider's phone number is not the one of this withdrawal any more. */
+  hasOtherPhone: boolean;
 }) {
   const withdrawal = `the withdrawal of ${formatMoney(request.amount)} to ${request.instruction.provider} from ${formatDate(new Date(request.startedAt).toISOString())}`;
   return (
@@ -33,7 +36,10 @@ export function OpenWithdrawal({
           ? 'We are checking the withdrawals of this case. We can go on after that.'
           : canRepeat
             ? 'The case does not show it yet. We can only send exactly the same one again: our server does not make a second one of it.'
-            : 'The phone number of the rider has changed since then, so we cannot send the same one again. Check the wallet first.'}
+            : hasOtherPhone
+              ? 'The phone number of the rider has changed since then, so we cannot send the same one again. Check the wallet first.'
+              : // A refund holds it back, and that has its own notice.
+                'The case does not show it yet.'}
     </InlineNotice>
   );
 }

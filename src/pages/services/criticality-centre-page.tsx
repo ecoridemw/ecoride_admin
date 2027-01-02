@@ -362,9 +362,14 @@ export default function CriticalityCentrePage() {
           openMoneyRequest(sourceRefundScope),
       ),
     });
-    const hasNewRefund =
-      !expectedKey &&
-      (item.refundId ?? null) !== (detail.data?.refundId ?? null);
+    const repeated = [walletRefundScope, sourceRefundScope]
+      .map(openMoneyRequest)
+      .find((record) => record && record.key === expectedKey);
+    // A repeat of a refund continues it only while the case shows no other one.
+    const hasNewRefund = repeated
+      ? showsRefundOf(repeated, item.refundId)
+      : !expectedKey &&
+        (item.refundId ?? null) !== (detail.data?.refundId ?? null);
     if (hasNewRefund || rules.hasUnclearRefund)
       throw new UserFacingError(
         `We did not send this. The case now has a refund (${formatStatus(item.refundStatus ?? 'unknown')}). Check it first.`,
@@ -757,7 +762,9 @@ export default function CriticalityCentrePage() {
   // Our server refunds a payment, so a case without one has nothing to refund.
   const canRetrySourceRefund =
     (isRegistrationRefund || !!detail.data?.paymentId) &&
-    (!detail.data?.refundId || detail.data.refundStatus === 'failed');
+    (!detail.data?.refundId ||
+      detail.data.refundStatus === 'failed' ||
+      detail.data.status === 'action_pending');
   /** The same refund can go out again. A new one waits until no other payment of this case is open. */
   const canRefundNow = (own: MoneyRecord | null, other: MoneyRecord | null) =>
     canRefund &&
@@ -1546,6 +1553,10 @@ export default function CriticalityCentrePage() {
                 isRecorded={money.hasWithdrawal}
                 isLoaded={!!caseWithdrawals && !withdrawalCheck.isFetching}
                 canRepeat={money.canRepeatWithdrawal}
+                hasOtherPhone={
+                  openWithdrawal.instruction.destination !==
+                  (detail.data.maskedPhone ?? '')
+                }
               />
             ) : null}
             {moneyNotice ? (

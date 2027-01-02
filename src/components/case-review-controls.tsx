@@ -345,8 +345,10 @@ export function CaseReviewControls({
           () => false,
         );
         if (
-          (!openRefund &&
-            (fresh.refundId ?? null) !== (item.refundId ?? null)) ||
+          // A repeat continues the refund only while the case shows no other one.
+          (openRefund
+            ? showsRefundOf(openRefund, fresh.refundId)
+            : (fresh.refundId ?? null) !== (item.refundId ?? null)) ||
           (fresh.refundId && !isFinalStatus(fresh.refundStatus))
         )
           throw new UserFacingError(

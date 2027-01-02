@@ -585,6 +585,23 @@ describe('the record of a payment', () => {
     expect(reason('bare')).toBeUndefined();
   });
 
+  it('keeps no instruction after the end, only the case', async () => {
+    const instruction = { caseId: 'c1', note: 'Example reason' };
+    for (const [scope, send] of [
+      ['told', async () => 'example'],
+      ['told no', () => Promise.reject(answer(400))],
+    ] as const) {
+      await sendMoneyRequest(
+        { press: startMoneyPress([scope]), scope, amount: 1000, instruction },
+        send,
+      ).catch(() => undefined);
+      expect(moneyRecord(scope)?.instruction).toEqual({ caseId: 'c1' });
+    }
+    await press('told later', 1000, answer());
+    await closeMoneyRequest('told later', open('told later')[0]);
+    expect(moneyRecord('told later')?.instruction).toEqual({});
+  });
+
   it('never opens again after a late answer', async () => {
     let lose = () => undefined as void;
     const first = sendMoneyRequest(

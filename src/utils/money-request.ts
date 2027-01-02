@@ -46,6 +46,13 @@ export interface MoneyRecord {
   end?: 'refused' | 'done';
 }
 
+/** An ended payment keeps no instruction, because that can hold free text. Only the case stays, to show a refusal there. */
+const ended = (record: MoneyRecord, end: MoneyRecord['end']): MoneyRecord => {
+  if (!end) return record;
+  const { caseId } = record.instruction;
+  return { ...record, instruction: caseId ? { caseId } : {}, end };
+};
+
 /** Every try got a refusal, or none has left. After a conflict the case decides whether the payment has ended. */
 export const isRefused = ({ tries }: Pick<MoneyRecord, 'tries'>) =>
   tries.every(({ state }) => state === 'refused');
@@ -204,7 +211,7 @@ export const closeMoneyRequest = (
     return (
       latest?.key === seen.key &&
       lastTry(latest)?.id === lastTry(seen)?.id &&
-      write(nameOf(scope), JSON.stringify({ ...latest, end }))
+      write(nameOf(scope), JSON.stringify(ended(latest, end)))
     );
   });
 
@@ -371,13 +378,15 @@ export async function sendMoneyRequest<T>(
       );
       const isOver =
         isRefused({ tries }) && !tries.some(({ isConflict }) => isConflict);
-      const next: MoneyRecord = {
-        ...latest,
-        changedAt: Date.now(),
-        tries,
-        answerId: more.answerId ?? latest.answerId,
-        end: latest.end ?? more.end ?? (isOver ? 'refused' : undefined),
-      };
+      const next = ended(
+        {
+          ...latest,
+          changedAt: Date.now(),
+          tries,
+          answerId: more.answerId ?? latest.answerId,
+        },
+        latest.end ?? more.end ?? (isOver ? 'refused' : undefined),
+      );
       write(name, JSON.stringify(next));
     });
   try {
