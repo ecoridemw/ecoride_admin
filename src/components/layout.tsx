@@ -30,6 +30,7 @@ import {
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 import { toSidebarBadgeCount } from '../utils/admin-message-counters';
+import { pageTransitionKey } from '../utils/page-transition-key';
 import { useLiveChatUnreadTotal } from '../hooks/use-live-chat-conversations';
 import './layout.css';
 import logo from '../assets/ecoride-logo.webp';
@@ -49,6 +50,7 @@ import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import CommuteRoundedIcon from '@mui/icons-material/CommuteRounded';
 import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
+import PlaceRoundedIcon from '@mui/icons-material/PlaceRounded';
 import SettingsSuggestRoundedIcon from '@mui/icons-material/SettingsSuggestRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
@@ -143,7 +145,6 @@ export default function Layout() {
   } = useSignalR();
   const navigate = useNavigate();
   const location = useLocation();
-  const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
   const primaryAdminRole = getPrimaryAdminRole(user);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
@@ -907,6 +908,19 @@ export default function Layout() {
                       {renderNavIcon(CommuteRoundedIcon)}
                       {!isCollapsed && <span>Fleets</span>}
                     </SidebarNavLink>
+                    {isAdminTier && (
+                      <SidebarNavLink
+                        to="/places"
+                        collapsed={isCollapsed}
+                        badge={toSidebarBadgeCount(
+                          shellSummary?.placesWithoutName,
+                        )}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        {renderNavIcon(PlaceRoundedIcon)}
+                        {!isCollapsed && <span>All places</span>}
+                      </SidebarNavLink>
+                    )}
                     <SidebarNavLink
                       to="/corporate"
                       collapsed={isCollapsed}
@@ -1233,7 +1247,7 @@ export default function Layout() {
           <div className="min-w-0 max-w-full">
             <Suspense fallback={<RouteLoadingFallback />}>
               <div
-                key={pageTransitionKey}
+                key={pageTransitionKey(location)}
                 className="admin-page-transition"
               >
                 <Outlet />

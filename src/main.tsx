@@ -6,7 +6,10 @@ import App from './app';
 import './index.css';
 import 'leaflet/dist/leaflet.css';
 import { portalScope } from './config/portal-scope';
-import { shouldRetryAdminQuery } from './utils/admin-query';
+import {
+  adminMutationDefaults,
+  shouldRetryAdminQuery,
+} from './utils/admin-query';
 
 // Apply theme before first paint to avoid flash.
 (() => {
@@ -33,6 +36,7 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
       refetchOnReconnect: true,
     },
+    mutations: adminMutationDefaults,
   },
 });
 

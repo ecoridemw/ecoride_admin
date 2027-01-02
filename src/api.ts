@@ -63,6 +63,11 @@ import type {
   RidersListResponse,
   AdminStats,
   AdminShellSummary,
+  AdminPlaceDetail,
+  AdminPlaceKind,
+  AdminPlacePage,
+  AdminPlaceSaveRequest,
+  AdminPlaceState,
   AdminReferralPage,
   AdminReferralQuery,
   AdminChartsResponse,
@@ -131,6 +136,7 @@ import type {
   Fleet,
   CreateFleetRequest,
   UpdateFleetRequest,
+  FleetDriverSummary,
   FleetVehicle,
   // Vehicle request types
   DriverVehicleRequest,
@@ -2809,8 +2815,13 @@ export async function sendDriverOffline(id: string): Promise<void> {
   await api.post(`/admin/drivers/${encodeURIComponent(id)}/send-offline`);
 }
 
-export async function deactivateDriver(id: string): Promise<void> {
-  await api.delete(`/admin/drivers/${id}`);
+export async function deactivateDriver(
+  id: string,
+  reason: string,
+): Promise<void> {
+  await api.delete(`/admin/drivers/${encodeURIComponent(id)}`, {
+    data: { reason },
+  });
 }
 
 export async function activateDriver(id: string): Promise<void> {
@@ -3065,6 +3076,79 @@ export async function getVehicleActivity(
     {
       params,
     },
+  );
+  return response.data;
+}
+
+/** The filters of the page that also limit "1 of 6 without a name" and the next place. */
+export type AdminPlaceScope = {
+  /** `all`, `other` (outside our cities) or a key from `cities` of the list. */
+  city: string;
+  minRequests: number;
+};
+
+export type AdminPlacesQuery = AdminPlaceScope & {
+  page: number;
+  pageSize: number;
+  search: string;
+  state: 'all' | 'without_name' | AdminPlaceState;
+  kind: 'all' | AdminPlaceKind;
+  sortBy:
+    | 'priority'
+    | 'requests'
+    | 'lastRequestAt'
+    | 'name'
+    | 'city'
+    | 'riders'
+    | 'state';
+  sortDirection: 'asc' | 'desc';
+};
+
+export async function getAdminPlaces(
+  params: AdminPlacesQuery,
+  signal?: AbortSignal,
+): Promise<AdminPlacePage> {
+  const response = await api.get<AdminPlacePage>('/admin/places', {
+    params: { ...params, search: params.search || undefined },
+    signal,
+  });
+  return response.data;
+}
+
+export async function getAdminPlace(
+  id: string,
+  scope: AdminPlaceScope,
+  signal?: AbortSignal,
+): Promise<AdminPlaceDetail> {
+  const response = await api.get<AdminPlaceDetail>(
+    `/admin/places/${encodeURIComponent(id)}`,
+    { params: scope, signal },
+  );
+  return response.data;
+}
+
+export async function saveAdminPlace(
+  id: string,
+  scope: AdminPlaceScope,
+  data: AdminPlaceSaveRequest,
+): Promise<AdminPlaceDetail> {
+  const response = await api.put<AdminPlaceDetail>(
+    `/admin/places/${encodeURIComponent(id)}`,
+    data,
+    { params: scope },
+  );
+  return response.data;
+}
+
+export async function hideAdminPlace(
+  id: string,
+  scope: AdminPlaceScope,
+  version: number,
+): Promise<AdminPlaceDetail> {
+  const response = await api.post<AdminPlaceDetail>(
+    `/admin/places/${encodeURIComponent(id)}/hide`,
+    { version },
+    { params: scope },
   );
   return response.data;
 }
@@ -4870,8 +4954,12 @@ export async function getFleetVehicles(
   return response.data;
 }
 
-export async function getFleetDrivers(fleetId: string): Promise<Driver[]> {
-  const response = await api.get<Driver[]>(`/fleets/${fleetId}/drivers`);
+export async function getFleetDrivers(
+  fleetId: string,
+): Promise<FleetDriverSummary[]> {
+  const response = await api.get<FleetDriverSummary[]>(
+    `/fleets/${fleetId}/drivers`,
+  );
   return response.data;
 }
 
@@ -6344,7 +6432,7 @@ export interface SystemConfiguration {
   dataType: string;
   isActive: boolean;
   effectiveValue?: string;
-  effectiveSource?: 'database' | 'environment' | 'default';
+  effectiveSource?: 'database' | 'environment' | 'default' | 'unavailable';
   label?: string | null;
   category?: string | null;
   campaignManaged?: boolean;
@@ -6366,6 +6454,8 @@ export interface ConfigCatalogueEntry {
   description: string;
   dataType: string;
   defaultValue: string;
+  fallbackSource?: 'environment' | 'default';
+  deploymentValue?: string | null;
   layer: 'db' | 'appsettings';
   category: string;
   campaignManaged?: boolean;
@@ -8524,6 +8614,8 @@ export interface BatchApprovalRequest {
 export interface BatchApprovalFailure {
   driverId: string;
   error: string;
+  /** Set when one of our own rules refused the driver. Absent on an older API. */
+  code?: string | null;
 }
 
 export interface BatchApprovalResponse {

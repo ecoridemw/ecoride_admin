@@ -1,6 +1,5 @@
 import { useEffect, useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import {
   Bar,
   CartesianGrid,
@@ -109,7 +108,7 @@ export function ServerLoadSection() {
   const queryClient = useQueryClient();
   const [range, setRange] = useState<ServerLoadRange>('hour');
   const browserNow = useBrowserNow();
-  const { data, error, isError, refetch } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: adminQueryKeys.configs.serverLoad(range),
     queryFn: ({ signal }) => getServerLoad(range, signal),
     refetchInterval: adminPollingTiers.standard,
@@ -140,14 +139,6 @@ export function ServerLoadSection() {
       return (state?.errorUpdatedAt ?? 0) > (newest?.dataUpdatedAt ?? 0);
     });
 
-  if (isError && isAxiosError(error) && error.response?.status === 404)
-    return (
-      <DataState
-        kind="empty"
-        title="This tab needs a newer version of our API"
-        description="The figures show here after we have updated the API. The other tabs work as before."
-      />
-    );
   if (!load)
     return isError ? (
       <DataState

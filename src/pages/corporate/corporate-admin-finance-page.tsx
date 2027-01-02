@@ -26,6 +26,7 @@ import {
 } from '../../components';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import { getActionError } from '../../utils/answer-limit';
 import { formatDate, formatMoney } from '../../utils/formatters';
 
 export default function CorporateAdminFinancePage() {
@@ -58,7 +59,7 @@ export default function CorporateAdminFinancePage() {
       id: string;
       status: 'reviewed' | 'dismissed' | 'escalated';
     }) => reviewCorporateAnomaly(id, status),
-    onSuccess: () =>
+    onSettled: () =>
       void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.anomalies('open'),
       }),
@@ -545,6 +546,17 @@ export default function CorporateAdminFinancePage() {
             {anomalies.data?.length ?? 0} open
           </StatusPill>
         </div>
+        {review.isError ? (
+          <InlineNotice
+            tone="error"
+            className="mt-2"
+          >
+            {getActionError(
+              review.error,
+              'Your decision could not be saved. Try again.',
+            )}
+          </InlineNotice>
+        ) : null}
         <div className="divide-y divide-border">
           {anomalies.data?.map((item) => (
             <div

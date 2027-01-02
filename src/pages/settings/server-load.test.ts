@@ -451,7 +451,7 @@ describe('charts', () => {
 
 it('is a tab of System Configs that every administrator sees', () => {
   expect(PAGE_SOURCE).toContain(
-    "{ value: 'server_load', label: 'Server Load' }",
+    "...(offersServerLoad\n      ? [{ value: 'server_load' as const, label: 'Server Load' }]",
   );
   expect(PAGE_SOURCE).toContain(
     "{activeTab === 'server_load' && <ServerLoadSection />}",

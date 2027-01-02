@@ -149,6 +149,12 @@ export const adminQueryKeys = {
     resendUsage: ['resendUsage'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
+  places: {
+    lists: ['adminPlaces', 'list'] as const,
+    list: (query: unknown) => ['adminPlaces', 'list', query] as const,
+    detail: (id: string, scope: unknown) =>
+      ['adminPlaces', 'detail', id, scope] as const,
+  },
   vehicleShares: {
     all: ['vehicleShareReviews'] as const,
     list: (actorId: string | undefined, params: unknown) =>
@@ -273,3 +279,9 @@ export const adminQueryKeys = {
       ['corporateAdmin', 'anomalies', status] as const,
   },
 } as const;
+
+/**
+ * By default the library holds an action back while the browser is offline and sends it by itself when the network
+ * returns. Nobody expects a deactivation or a payout then, so an action fails at once instead.
+ */
+export const adminMutationDefaults = { networkMode: 'always' } as const;

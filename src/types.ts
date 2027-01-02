@@ -687,6 +687,16 @@ export interface Driver {
   registeredAtSast: string; // UTC+2 formatted timestamp
   totalKilometres: number;
   totalHours: number;
+  /** Absent until our live API sends them (ecoridemw/ecoride#837): show "Not known", never guess. */
+  phoneVerifiedAt?: string | null;
+  emailVerifiedAt?: string | null;
+  /** Why our server refuses this number for approval; null when it accepts the number. */
+  phoneApprovalIssue?: string | null;
+  approvedByName?: string | null;
+  approvalNotes?: string | null;
+  isEligible?: boolean;
+  /** Also carries the reason a super admin gave when deactivating the driver. */
+  ineligibilityReason?: string | null;
   // Corporate driver specific fields
   registrationFeeAmountMwk?: number;
   registrationFeePaidAt?: string;
@@ -869,6 +879,11 @@ export interface DriverSummary {
   registeredAtSast: string;
   totalKilometres: number;
   totalHours: number;
+  /** Absent until our live API sends them (ecoridemw/ecoride#837): show "Not known", never guess. */
+  phoneVerifiedAt?: string | null;
+  emailVerifiedAt?: string | null;
+  /** Why our server refuses this number for approval; null when it accepts the number. */
+  phoneApprovalIssue?: string | null;
   isCorporateDriver: boolean;
   registrationFeeStatus?: 'paid' | 'unpaid';
   registrationFeeAmountMwk?: number;
@@ -1301,10 +1316,13 @@ export interface AdminStats {
   pendingApprovalCount: number; // Drivers awaiting approval
   pendingVehicleRequestCount: number; // Vehicle requests awaiting review
   flaggedDriversCount?: number; // Distinct drivers with pending KYC or expiring license
+  deactivatedDriversCount?: number; // Drivers whose account is not active
   recentActivity: RecentActivity[];
 }
 
 export interface AdminShellSummary {
+  /** What this API offers beyond the older ones; missing from those. */
+  features?: string[];
   pendingApprovals: number;
   pendingDocuments: number;
   pendingCorporateRequests: number;
@@ -1346,7 +1364,98 @@ export interface AdminShellSummary {
   adminActionsLast24Hours?: number;
   /** Every marketing message campaign; the Marketing Messages "Sent" total. Older APIs omit it. */
   marketingCampaignsSent?: number;
+  /** Places with 3 or more requests that riders see without a name. Older APIs omit it. */
+  placesWithoutName?: number;
   updatedAt: string;
+}
+
+// All places: the contract of `/admin/places` (ecoride#719).
+export type AdminPlaceState =
+  'no_name' | 'suggested' | 'internal' | 'published' | 'hidden';
+
+export type AdminPlaceKind =
+  | 'shop'
+  | 'fuel'
+  | 'school'
+  | 'health'
+  | 'worship'
+  | 'transport'
+  | 'office'
+  | 'other';
+
+export type AdminPlaceNameSource = 'own' | 'openstreetmap' | 'overture';
+
+export interface AdminPlaceListItem {
+  id: string;
+  name: string | null;
+  /** Address text of the latest request: what riders see without a name of ours. */
+  currentText: string | null;
+  kind: AdminPlaceKind | null;
+  /** Null outside our cities. */
+  city: string | null;
+  requests: number;
+  riders: number;
+  /** At most one rider has used the place, so it can be a home. */
+  possiblyPrivate: boolean;
+  lastRequestAt: string;
+  state: AdminPlaceState;
+  /** Set when `name`, `kind` and `state` come from a published place nearby. */
+  namedBy: { id: string; distanceMeters: number } | null;
+}
+
+export interface AdminPlaceSuggestion {
+  name: string;
+  kind: AdminPlaceKind;
+  source: Exclude<AdminPlaceNameSource, 'own'>;
+  distanceMeters: number;
+  latitude: number;
+  longitude: number;
+}
+
+export interface AdminPlaceDetail extends AdminPlaceListItem {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  nameSource: AdminPlaceNameSource | null;
+  /** 0 while nobody has saved or hidden the place. Every change sends it back. */
+  version: number;
+  updatedAt: string | null;
+  suggestions: AdminPlaceSuggestion[];
+  /** Null when the place is not in the filtered list of places without a name. */
+  position: number | null;
+  withoutNameCount: number;
+  /** The next place without a name; null when there is no other. */
+  nextId: string | null;
+}
+
+export interface AdminPlaceSummary {
+  withoutName: number;
+  withSuggestion: number;
+  requestsWithoutName: number;
+  requestsTotal: number;
+  internal: number;
+  published: number;
+  hidden: number;
+}
+
+export interface AdminPlacePage {
+  items: AdminPlaceListItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  summary: AdminPlaceSummary;
+  cities: { key: string; name: string }[];
+}
+
+export interface AdminPlaceSaveRequest {
+  name: string;
+  kind: AdminPlaceKind;
+  radiusMeters: number;
+  nameSource: AdminPlaceNameSource;
+  publish: boolean;
+  confirmPossiblyPrivate: boolean;
+  version: number;
 }
 
 export interface DailyMetricPoint {
@@ -1725,6 +1834,16 @@ export interface UpdateFleetRequest {
   isActive?: boolean;
 }
 
+// Fields used by the fleet detail panel. The manager directory uses FleetDriverInfo.
+export type FleetDriverSummary = Pick<
+  Driver,
+  'id' | 'status' | 'createdAt' | 'profilePictureUrl'
+> & {
+  name: string;
+  email: string | null;
+  phone: string | null;
+};
+
 export interface FleetVehicle {
   id: string;
   vehicleCode: string;
@@ -1734,10 +1853,8 @@ export interface FleetVehicle {
   color: string;
   licensePlate: string;
   vehicleType: string;
-  capacity: number;
   isActive: boolean;
-  driverName?: string;
-  createdAt: string;
+  currentDriverName: string | null;
 }
 
 // =====================================================

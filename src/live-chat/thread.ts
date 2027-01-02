@@ -5,6 +5,7 @@ import type {
   ListMessagesResponse,
   MessageDto,
 } from './contract';
+import { readErrorStatus } from './session-token';
 
 /**
  * Pure helpers for the Live Chat thread pane: paging, merging realtime and
@@ -223,6 +224,15 @@ export function shouldMarkRead({
     newestMessageId !== lastMarkedMessageId
   );
 }
+
+/**
+ * Without an answer that we can read, or after an error of the Worker, the same request can go out again. That holds
+ * for a yes too when we could not read the rest of it. A refusal stays one.
+ */
+export const canRepeat = (error: unknown): boolean => {
+  const status = readErrorStatus(error) ?? 500;
+  return status >= 500 || status < 400;
+};
 
 export interface PendingSend {
   body: string;

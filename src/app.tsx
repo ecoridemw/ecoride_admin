@@ -65,6 +65,7 @@ const DriverPromotionsPage = lazy(
 );
 const RewardsPage = lazy(() => import('./pages/services/rewards-page'));
 const ReferralsPage = lazy(() => import('./pages/services/referrals-page'));
+const PlacesPage = lazy(() => import('./pages/services/places-page'));
 const MarketingShowcasesPage = lazy(
   () => import('./pages/services/marketing-showcases-page'),
 );
@@ -245,7 +246,7 @@ function MessagesRedirect() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -264,8 +265,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Another tab can change who is signed in. Nothing that was open may stay for the next person.
   return (
-    <SignalRProvider>
+    <SignalRProvider key={user?.id}>
       <LiveChatProvider>{children}</LiveChatProvider>
     </SignalRProvider>
   );
@@ -464,6 +466,14 @@ function AppRoutes() {
           element={
             <AdminTierRoute>
               <MarketingShowcasesPage />
+            </AdminTierRoute>
+          }
+        />
+        <Route
+          path="places"
+          element={
+            <AdminTierRoute>
+              <PlacesPage />
             </AdminTierRoute>
           }
         />
