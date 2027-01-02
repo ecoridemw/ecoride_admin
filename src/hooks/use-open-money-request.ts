@@ -6,13 +6,14 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
-  closeMoneyRequest,
-  isRefused,
+  endOf,
+  isNamedBy,
   moneyRecordText,
-  showsRefundOf,
+  settleMoneyRequest,
   subscribeMoneyRequests,
   type MoneyRecord,
 } from '../utils/money-request';
+import { refundProof, type CaseRefund } from '../utils/wallet-withdrawal';
 
 /** The last payment of this scope, open or ended, also from another tab or before a reload. */
 export function useMoneyRecord(scope: string): MoneyRecord | null {
@@ -23,25 +24,17 @@ export function useMoneyRecord(scope: string): MoneyRecord | null {
   return useMemo(() => JSON.parse(text) as MoneyRecord | null, [text]);
 }
 
-/**
- * Ends an open refund when the case, loaded after the last press or answer, tells the result: it shows another refund
- * than before the first try, or nothing new after every try was refused. Before that the payment stays open, so an old
- * view of the case cannot offer another one.
- */
+/** Ends an open refund with what the case shows now, and says so once for each status of it. */
 export function useRefundSettlement({
   scope,
   request,
-  refundId,
-  loadedAt,
+  item,
   isSending,
   onRecorded,
 }: {
   scope: string;
-  /** The open refund. */
   request: MoneyRecord | null;
-  /** The refund that the case shows now. */
-  refundId?: string | null;
-  loadedAt: number;
+  item?: CaseRefund;
   isSending: boolean;
   onRecorded: () => void;
 }) {
@@ -49,16 +42,15 @@ export function useRefundSettlement({
   useEffect(() => {
     report.current = onRecorded;
   });
+  const proof = useMemo(() => (item ? refundProof(item) : undefined), [item]);
+  const open = isSending || request?.end ? null : request;
+  const named =
+    open && isNamedBy(open, proof) ? `${open.key} ${item?.refundStatus}` : '';
   useEffect(() => {
-    if (isSending || !request || loadedAt <= request.changedAt) return;
-    const isRecorded = showsRefundOf(request, refundId);
-    if (!isRecorded && !isRefused(request)) return;
-    void closeMoneyRequest(
-      scope,
-      request,
-      isRecorded ? 'done' : 'refused',
-    ).then((isClosed) => {
-      if (isClosed && isRecorded) report.current();
-    });
-  }, [isSending, loadedAt, refundId, request, scope]);
+    if (named) report.current();
+  }, [named]);
+  useEffect(() => {
+    if (open && proof && endOf(open, proof))
+      void settleMoneyRequest(scope, open, proof);
+  }, [open, proof, scope]);
 }

@@ -17,6 +17,8 @@ export type MoneyInstruction = Record<string, string>;
 export interface MoneyTry {
   /** The `id` of its press. */
   id: string;
+  /** When it was pressed. */
+  at: number;
   /** `open` has no answer yet. `unknown` got one that says nothing clear, or lost it. */
   state: 'open' | 'accepted' | 'refused' | 'unknown';
   /** Our server refused it because of what it already has, so the case must show that there is nothing new. */
@@ -40,28 +42,94 @@ export interface MoneyRecord {
   tries: MoneyTry[];
   /** The refund or withdrawal that our server named in its answer. */
   answerId?: string;
-  /** The refund that the case had before the first try. */
+  /** The result in that answer was final. */
+  isAnswerFinal?: boolean;
+  /** The refund or withdrawal that the case had before the first try. */
   before?: string;
   /** Missing while the payment is open. An ended record blocks nothing and stays until the next payment goes out. */
   end?: 'refused' | 'done';
+  /** The ended payment that this one replaced, until the first try of this one has an answer. */
+  previous?: MoneyRecord;
+}
+
+/** What our server has for the case of a payment. */
+export interface MoneyProof {
+  /** When the request for it started. */
+  readAt: number;
+  /** The refund or withdrawal that the case names, or for a withdrawal the one that our server named in its answer. */
+  id?: string | null;
+  isFinal: boolean;
 }
 
 /** An ended payment keeps no instruction, because that can hold free text. Only the case stays, to show a refusal there. */
 const ended = (record: MoneyRecord, end: MoneyRecord['end']): MoneyRecord => {
   if (!end) return record;
   const { caseId } = record.instruction;
-  return { ...record, instruction: caseId ? { caseId } : {}, end };
+  return {
+    ...record,
+    instruction: caseId ? { caseId } : {},
+    end,
+    previous: undefined,
+  };
 };
 
-/** Every try got a refusal, or none has left. After a conflict the case decides whether the payment has ended. */
+/** Every try got a refusal. */
 export const isRefused = ({ tries }: Pick<MoneyRecord, 'tries'>) =>
-  tries.every(({ state }) => state === 'refused');
+  tries.length > 0 && tries.every(({ state }) => state === 'refused');
 
 /** True when the case shows the refund of this payment, or one that came after it. */
 export const showsRefundOf = (
   { answerId, before }: Pick<MoneyRecord, 'answerId' | 'before'>,
   refundId?: string | null,
 ) => Boolean(refundId) && (refundId === answerId || refundId !== before);
+
+/**
+ * nginx ends a request to our server after this time (`proxy_read_timeout`). So a try that is older and has no answer
+ * is not at work any more.
+ */
+const LONGEST_REQUEST_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * True when the case names this payment, and we asked for the case after the last press or answer. After a lost answer
+ * every new one counts. When we know our own, a later one says nothing about it, unless our answer was final already.
+ */
+export const isNamedBy = (
+  record: Pick<
+    MoneyRecord,
+    'changedAt' | 'answerId' | 'isAnswerFinal' | 'before'
+  >,
+  proof?: MoneyProof,
+) =>
+  !!proof &&
+  proof.readAt >= record.changedAt &&
+  showsRefundOf(record, proof.id) &&
+  (!record.answerId || proof.id === record.answerId || !!record.isAnswerFinal);
+
+/**
+ * The only place that decides whether a payment has ended.
+ * - `done`: this payment has a final result.
+ * - `refused`: nothing was saved. Either every try has a clear refusal, or the case names nothing new and no try can
+ *   still be at work. Our server can send a conflict after it has saved the payment, so a conflict needs the case too.
+ * Anything else keeps the payment open.
+ */
+export function endOf(
+  record: MoneyRecord,
+  proof?: MoneyProof,
+): MoneyRecord['end'] {
+  const { tries } = record;
+  if (isRefused(record) && !tries.some(({ isConflict }) => isConflict))
+    return 'refused';
+  if (!proof || proof.readAt < record.changedAt) return undefined;
+  if (showsRefundOf(record, proof.id))
+    return isNamedBy(record, proof) && proof.isFinal ? 'done' : undefined;
+  return tries.every(
+    ({ state, at }) =>
+      state === 'refused' ||
+      (state !== 'accepted' && proof.readAt - at > LONGEST_REQUEST_MS),
+  )
+    ? 'refused'
+    : undefined;
+}
 
 export const ANSWERED_MEANWHILE =
   'We did not send this. The earlier try got its answer in the meantime. Check the result before you send another one.';
@@ -198,21 +266,22 @@ const locked = async <T>(change: () => T, limit?: AbortSignal): Promise<T> => {
 };
 
 /**
- * Ends a payment after the case or the list has shown its result. Not when somebody has pressed again since: then an
- * answer is missing. Says whether it has ended now.
+ * Ends a payment when `endOf` says so for what the case or the list shows. Not when somebody has pressed again since:
+ * then an answer is missing. Says how it has ended now.
  */
-export const closeMoneyRequest = (
+export const settleMoneyRequest = (
   scope: string,
   seen: MoneyRecord,
-  end: 'refused' | 'done' = 'done',
+  proof: MoneyProof,
 ) =>
   locked(() => {
     const latest = openMoneyRequest(scope);
-    return (
-      latest?.key === seen.key &&
-      lastTry(latest)?.id === lastTry(seen)?.id &&
-      write(nameOf(scope), JSON.stringify(ended(latest, end)))
-    );
+    if (latest?.key !== seen.key || lastTry(latest)?.id !== lastTry(seen)?.id)
+      return undefined;
+    const end = endOf(latest, proof);
+    return end && write(nameOf(scope), JSON.stringify(ended(latest, end)))
+      ? end
+      : undefined;
   });
 
 export interface MoneyPress {
@@ -296,7 +365,7 @@ function stateAfter(
 /**
  * Sends a payment and keeps its record. The scope names the action and the person or case it is for. While a payment is
  * open, only exactly the same one goes out again, with the same key, and nothing new goes out while one is open in
- * `blockedBy`. Nothing goes out at all when this browser cannot save the record. `expectedKey` is the open payment that
+ * `blockedBy`. A withdrawal there counts only when it is for `caseId`, if that is given. Nothing goes out at all when this browser cannot save the record. `expectedKey` is the open payment that
  * we saw when we pressed: if it has ended since then, we send nothing, because this press was meant to continue it. The
  * same holds after a later `press`.
  */
@@ -309,8 +378,10 @@ export async function sendMoneyRequest<T>(
     before,
     expectedKey,
     blockedBy = [],
+    caseId,
     idOf,
     isFinal = () => true,
+    mustBeNamed = false,
   }: {
     press: MoneyPress;
     scope: string;
@@ -320,9 +391,12 @@ export async function sendMoneyRequest<T>(
     expectedKey?: string;
     /** Other scopes in which a payment can be open. */
     blockedBy?: string[];
+    caseId?: string;
     /** The refund or withdrawal in the answer. */
     idOf?: (result: T) => string;
     isFinal?: (result: T) => boolean;
+    /** Also after a final answer the payment stays open until the case names it. */
+    mustBeNamed?: boolean;
   },
   send: (key: string, login: string | null) => Promise<T>,
 ): Promise<{ result: T; key: string; isRepeat: boolean }> {
@@ -342,7 +416,10 @@ export async function sendMoneyRequest<T>(
     if (
       earlier
         ? !isSame(earlier, amount, instruction)
-        : blockedBy.some((other) => openMoneyRequest(other))
+        : blockedBy.map(openMoneyRequest).some((other) => {
+            const otherCase = other?.instruction.caseId;
+            return other && !(caseId && otherCase && otherCase !== caseId);
+          })
     )
       throw new UserFacingError(ANOTHER_IS_OPEN);
     const now = Date.now();
@@ -355,9 +432,13 @@ export async function sendMoneyRequest<T>(
         instruction,
         startedAt: now,
         before,
+        previous: moneyRecord(scope) ?? undefined,
       }),
       changedAt: now,
-      tries: [...(earlier?.tries ?? []), { id: press.id, state: 'open' }],
+      tries: [
+        ...(earlier?.tries ?? []),
+        { id: press.id, at: now, state: 'open' },
+      ],
     };
     if (!write(name, JSON.stringify(record))) {
       write(name, replaced);
@@ -365,10 +446,14 @@ export async function sendMoneyRequest<T>(
     }
     return { earlier, key: record.key };
   }, AbortSignal.timeout(LOCK_WAIT_MS));
-  /** Each answer changes only its own try. Without a state the try never left, so it is taken out again. */
+  /**
+   * Each answer changes only its own try. Without a state the try never left, so it is taken out again. If it was the
+   * only one, nothing of this payment has happened, and the record that it replaced stands again.
+   */
   const answerTry = (
     answer: Pick<MoneyTry, 'state' | 'isConflict'> | null,
-    more: Pick<MoneyRecord, 'answerId' | 'end'> = {},
+    answerId?: string,
+    isFinal = false,
   ) =>
     locked(() => {
       const latest = moneyRecord(scope);
@@ -376,25 +461,32 @@ export async function sendMoneyRequest<T>(
       const tries = latest.tries.flatMap((one) =>
         one.id !== press.id ? [one] : answer ? [{ ...one, ...answer }] : [],
       );
-      const isOver =
-        isRefused({ tries }) && !tries.some(({ isConflict }) => isConflict);
-      const next = ended(
-        {
-          ...latest,
-          changedAt: Date.now(),
-          tries,
-          answerId: more.answerId ?? latest.answerId,
-        },
-        latest.end ?? more.end ?? (isOver ? 'refused' : undefined),
-      );
-      write(name, JSON.stringify(next));
+      if (!tries.length) {
+        write(name, latest.previous ? JSON.stringify(latest.previous) : null);
+        return;
+      }
+      const now = Date.now();
+      const next: MoneyRecord = {
+        ...latest,
+        changedAt: now,
+        tries,
+        answerId: answerId ?? latest.answerId,
+        isAnswerFinal: isFinal || latest.isAnswerFinal,
+        previous: undefined,
+      };
+      const end =
+        latest.end ??
+        endOf(
+          next,
+          isFinal && !mustBeNamed
+            ? { readAt: now, id: next.answerId ?? key, isFinal: true }
+            : undefined,
+        );
+      write(name, JSON.stringify(ended(next, end)));
     });
   try {
     const result = await send(key, press.login);
-    await answerTry(
-      { state: 'accepted' },
-      { answerId: idOf?.(result), end: isFinal(result) ? 'done' : undefined },
-    );
+    await answerTry({ state: 'accepted' }, idOf?.(result), isFinal(result));
     return { result, key, isRepeat: Boolean(earlier) };
   } catch (error) {
     const answer = stateAfter(error);

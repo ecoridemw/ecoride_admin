@@ -4,12 +4,12 @@ import type {
   CriticalityCase,
   WalletWithdrawal,
 } from '../types';
-import type { MoneyRecord } from './money-request';
+import { endOf, type MoneyRecord } from './money-request';
 import {
   caseMoneyRules,
   caseWithdrawalText,
-  hasFinalAnswer,
   withdrawalInstruction,
+  withdrawalProof,
   withdrawalOutcome,
   withdrawalsOfCase,
 } from './wallet-withdrawal';
@@ -37,7 +37,7 @@ const open = (change: Partial<CriticalityCase> = {}): MoneyRecord => ({
   v: 2,
   startedAt: 1,
   changedAt: 1,
-  tries: [{ id: 't1', state: 'unknown' }],
+  tries: [{ id: 't1', at: 1, state: 'unknown' }],
 });
 const rules = (change: Partial<Parameters<typeof caseMoneyRules>[0]> = {}) =>
   caseMoneyRules({
@@ -155,23 +155,40 @@ it('keeps only the withdrawals of this case', () => {
   ).toEqual([own]);
 });
 
-it('gives an open withdrawal free only for an answer about that very one', () => {
+it('ends an open withdrawal only for an answer about that very one', () => {
   const lost = open();
   const named = { ...lost, answerId: 'w1' };
   const refused: MoneyRecord = {
     ...lost,
-    tries: [{ id: 't1', state: 'refused', isConflict: true }],
+    tries: [{ id: 't1', at: 1, state: 'refused', isConflict: true }],
   };
-  expect(hasFinalAnswer(lost, [])).toBe(false);
-  expect(hasFinalAnswer(lost, [recorded('processing')])).toBe(false);
-  expect(hasFinalAnswer(lost, [recorded('succeeded')])).toBe(true);
-  expect(hasFinalAnswer(named, [])).toBe(false);
-  expect(
-    hasFinalAnswer(named, [recorded('succeeded', { id: 'withdrawal:w2' })]),
-  ).toBe(false);
-  expect(hasFinalAnswer(named, [recorded('failed')])).toBe(true);
-  expect(hasFinalAnswer(refused, [])).toBe(true);
-  expect(hasFinalAnswer(refused, [recorded('processing')])).toBe(false);
+  const end = (
+    request: MoneyRecord,
+    withdrawals: AdminTransaction[],
+    withdrawalId?: string,
+    readAt = 2,
+  ) =>
+    endOf(
+      request,
+      withdrawalProof(request, { withdrawalId, readAt }, withdrawals),
+    );
+  const other = recorded('succeeded', { id: 'withdrawal:w2' });
+  expect(end(lost, [])).toBeUndefined();
+  expect(end(lost, [recorded('processing')], 'w1')).toBeUndefined();
+  expect(end(lost, [recorded('succeeded')], 'w1')).toBe('done');
+  expect(end(lost, [recorded('succeeded')], 'w1', 0)).toBeUndefined();
+  // The list is newer than the case, so we wait until the case names it.
+  expect(end(lost, [recorded('succeeded')])).toBeUndefined();
+  expect(end(named, [])).toBeUndefined();
+  expect(end(named, [other], 'w2')).toBeUndefined();
+  expect(end(named, [recorded('failed')], 'w1')).toBe('done');
+  expect(end(refused, [])).toBe('refused');
+  // The case names one that the list does not show yet.
+  expect(end(refused, [], 'w1')).toBeUndefined();
+  expect(end(refused, [recorded('processing')], 'w1')).toBeUndefined();
+  // An earlier one of the same case says nothing about this one.
+  expect(end({ ...refused, before: 'w2' }, [other], 'w2')).toBe('refused');
+  expect(end({ ...lost, before: 'w2' }, [other], 'w2')).toBeUndefined();
 });
 
 describe('what we say about a withdrawal', () => {

@@ -3295,6 +3295,8 @@ export interface CriticalityEvent {
 
 export interface CriticalityCase {
   id: string;
+  /** When `getCriticalityCase` sent its request, by our own clock. Lists do not have it. */
+  readAt?: number;
   caseNumber: number;
   category: string;
   severity: string;

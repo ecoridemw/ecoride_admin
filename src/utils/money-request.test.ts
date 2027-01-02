@@ -8,19 +8,29 @@ import {
   ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
   CANNOT_KEEP,
-  closeMoneyRequest,
+  endOf,
   isRefused,
   moneyRecord,
   NOT_CHECKED,
   openMoneyRequest,
   refusalOf,
   sendMoneyRequest,
+  settleMoneyRequest,
   showsRefundOf,
   startMoneyPress,
   type MoneyPress,
+  type MoneyProof,
   type MoneyRecord,
 } from './money-request';
 import { UserFacingError } from './user-facing-error';
+
+/** The case names a final result of this payment now. */
+const settle = (scope: string, seen: MoneyRecord) =>
+  settleMoneyRequest(scope, seen, {
+    readAt: Date.now(),
+    id: 'result',
+    isFinal: true,
+  });
 
 const stored = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -276,9 +286,9 @@ describe('the key of a money action', () => {
   it('does not close a newer request', async () => {
     await press('newer', 1000, answer());
     const [old] = open('newer');
-    await closeMoneyRequest('newer', old);
+    await settle('newer', old);
     await press('newer', 1000, answer());
-    await closeMoneyRequest('newer', old);
+    await settle('newer', old);
     expect(open('newer')).toHaveLength(1);
   });
 
@@ -336,10 +346,10 @@ it('does not close a request that another tab has sent again since', async () =>
   await press('sent again', 1000, answer());
   const [seen] = open('sent again');
   await press('sent again', 1000, answer());
-  expect(await closeMoneyRequest('sent again', seen)).toBe(false);
+  expect(await settle('sent again', seen)).toBeUndefined();
   expect(open('sent again')).toHaveLength(1);
   const [latest] = open('sent again');
-  expect(await closeMoneyRequest('sent again', latest)).toBe(true);
+  expect(await settle('sent again', latest)).toBe('done');
   expect(open('sent again')).toEqual([]);
 });
 
@@ -534,8 +544,7 @@ describe('the record of a payment', () => {
         () => Promise.reject(notSent),
       ),
     ).rejects.toThrow(expected);
-    expect(moneyRecord(name)).toMatchObject({ tries: [], end: 'refused' });
-    expect(reason(name)).toBeUndefined();
+    expect(moneyRecord(name)).toBeNull();
   });
 
   it('keeps what happened to the other tries when one did not leave', async () => {
@@ -581,7 +590,7 @@ describe('the record of a payment', () => {
     const bare = answer(409);
     await press('bare', 1000, bare);
     expect(reason('bare')).toBe(bare);
-    await closeMoneyRequest('bare', open('bare')[0]);
+    await settle('bare', open('bare')[0]);
     expect(reason('bare')).toBeUndefined();
   });
 
@@ -598,8 +607,47 @@ describe('the record of a payment', () => {
       expect(moneyRecord(scope)?.instruction).toEqual({ caseId: 'c1' });
     }
     await press('told later', 1000, answer());
-    await closeMoneyRequest('told later', open('told later')[0]);
+    await settle('told later', open('told later')[0]);
     expect(moneyRecord('told later')?.instruction).toEqual({});
+  });
+
+  it('brings the refused payment back when the next one did not leave', async () => {
+    const refusal = answer(400);
+    await press('came back', 1000, refusal);
+    const before = moneyRecord('came back');
+    await press('came back', 2000, cancelledRequest(NEVER_SENT));
+    expect(moneyRecord('came back')).toEqual(before);
+    expect(reason('came back')).toBe(refusal);
+    await press('came back', 2000);
+    expect(moneyRecord('came back')).not.toHaveProperty('previous');
+    expect(reason('came back')).toBeUndefined();
+  });
+
+  it('is held back by a withdrawal for its own case, not for another one', async () => {
+    await sendMoneyRequest(
+      {
+        press: startMoneyPress(['g']),
+        scope: 'rider',
+        amount: 1000,
+        instruction: { caseId: 'c1' },
+      },
+      () => Promise.reject(answer()),
+    ).catch(() => undefined);
+    const refund = (caseId: string) =>
+      sendMoneyRequest(
+        {
+          press: startMoneyPress([caseId]),
+          scope: `refund of ${caseId}`,
+          amount: null,
+          blockedBy: ['rider'],
+          caseId,
+        },
+        async () => 'example',
+      );
+    await expect(refund('c1')).rejects.toThrow(ANOTHER_IS_OPEN);
+    await expect(refund('c2')).resolves.toMatchObject({ result: 'example' });
+    stored.set(`${storagePrefix}:money-request:rider`, 'not readable');
+    await expect(refund('c3')).rejects.toThrow(CANNOT_KEEP);
   });
 
   it('never opens again after a late answer', async () => {
@@ -612,7 +660,7 @@ describe('the record of a payment', () => {
         }),
     ).catch(() => undefined);
     await vi.waitFor(() => expect(open('late end')).toHaveLength(1));
-    await closeMoneyRequest('late end', open('late end')[0]);
+    await settle('late end', open('late end')[0]);
     lose();
     await first;
     expect(moneyRecord('late end')?.end).toBe('done');
@@ -635,5 +683,89 @@ describe('the record of a payment', () => {
         ),
       ).rejects.toThrow(CANNOT_KEEP);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('the end of a payment', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const refused = { id: 'a', at: 10, state: 'refused' } as const;
+  const conflict = { ...refused, isConflict: true };
+  const lost = { id: 'b', at: 10, state: 'unknown' } as const;
+  const waiting = { id: 'c', at: 10, state: 'open' } as const;
+  const taken = { id: 'd', at: 10, state: 'accepted' } as const;
+  const record = (change: Partial<MoneyRecord>): MoneyRecord => ({
+    v: 2,
+    key: 'k1',
+    amount: 1000,
+    instruction: {},
+    startedAt: 10,
+    changedAt: 20,
+    before: 'old',
+    tries: [lost],
+    ...change,
+  });
+  const proof = (change: Partial<MoneyProof> = {}): MoneyProof => ({
+    readAt: 20,
+    id: 'own',
+    isFinal: true,
+    ...change,
+  });
+  const nothing = proof({ id: 'old' });
+  const old = proof({ id: 'old', readAt: 11 + DAY });
+
+  it.each<[string, Partial<MoneyRecord>, MoneyProof | undefined, unknown]>([
+    ['every try refused', { tries: [refused, refused] }, undefined, 'refused'],
+    ['no answer yet', { tries: [waiting] }, nothing, undefined],
+    [
+      'refused after a lost one',
+      { tries: [lost, refused] },
+      nothing,
+      undefined,
+    ],
+    ['the same a day later', { tries: [lost, refused] }, old, 'refused'],
+    ['an accepted one a day later', { tries: [taken] }, old, undefined],
+    ['a conflict alone', { tries: [conflict] }, undefined, undefined],
+    ['a conflict, nothing new', { tries: [conflict] }, nothing, 'refused'],
+    [
+      'a conflict, the case read before it',
+      { tries: [conflict] },
+      proof({ id: 'old', readAt: 19 }),
+      undefined,
+    ],
+    [
+      'a conflict while the first try has no answer',
+      { tries: [waiting, conflict] },
+      nothing,
+      undefined,
+    ],
+    [
+      'a conflict, a new one without a final result',
+      { tries: [conflict] },
+      proof({ isFinal: false }),
+      undefined,
+    ],
+    ['a lost answer, a final new one', {}, proof(), 'done'],
+    ['the same, read earlier', {}, proof({ readAt: 19 }), undefined],
+    [
+      'our own, not final',
+      { answerId: 'own' },
+      proof({ isFinal: false }),
+      undefined,
+    ],
+    ['our own, final', { answerId: 'own' }, proof(), 'done'],
+    [
+      'a later one than ours',
+      { answerId: 'own' },
+      proof({ id: 'later' }),
+      undefined,
+    ],
+    [
+      'a later one, ours was final',
+      { answerId: 'own', isAnswerFinal: true },
+      proof({ id: 'later' }),
+      'done',
+    ],
+  ])('%s', (_name, change, shown, expected) => {
+    expect(endOf(record(change), shown)).toBe(expected);
   });
 });

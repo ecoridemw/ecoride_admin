@@ -1302,10 +1302,11 @@ export async function getCriticalityCases(
 }
 
 export async function getCriticalityCase(id: string): Promise<CriticalityCase> {
+  const readAt = Date.now();
   const response = await api.get<CriticalityCase>(
     `/admin/criticality/cases/${encodeURIComponent(id)}`,
   );
-  return response.data;
+  return { ...response.data, readAt };
 }
 
 export async function claimCriticalityCase(

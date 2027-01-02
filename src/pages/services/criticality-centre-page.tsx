@@ -73,13 +73,15 @@ import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import {
   ANOTHER_IS_OPEN,
   ANSWERED_MEANWHILE,
-  closeMoneyRequest,
+  endOf,
+  isNamedBy,
   getMoneyActionError,
   isNotSent,
   moneyRecord,
   openMoneyRequest,
   refusalOf,
   sendMoneyRequest,
+  settleMoneyRequest,
   showsRefundOf,
   startMoneyPress,
   type MoneyPress,
@@ -89,9 +91,11 @@ import { UserFacingError } from '../../utils/user-facing-error';
 import {
   caseMoneyRules,
   caseWithdrawalText,
-  hasFinalAnswer,
+  isFinalStatus,
   isPayoutOpen,
+  refundProof,
   withdrawalInstruction,
+  withdrawalProof,
   withdrawalOutcome,
 } from '../../utils/wallet-withdrawal';
 import type {
@@ -327,10 +331,6 @@ export default function CriticalityCentrePage() {
   const withdrawalScope = `withdrawal:${detail.data?.userId ?? ''}`;
   const walletRefundScope = `refund-wallet:${selectedId ?? ''}`;
   const sourceRefundScope = `refund-source:${selectedId ?? ''}`;
-  const ownWithdrawalScope = (caseId: string) =>
-    openMoneyRequest(withdrawalScope)?.instruction.caseId === caseId
-      ? [withdrawalScope]
-      : [];
   const canHaveWithdrawal = (item: CriticalityCase) =>
     isSuperAdmin &&
     !!item.userId &&
@@ -367,7 +367,7 @@ export default function CriticalityCentrePage() {
       .find((record) => record && record.key === expectedKey);
     // A repeat of a refund continues it only while the case shows no other one.
     const hasNewRefund = repeated
-      ? showsRefundOf(repeated, item.refundId)
+      ? isNamedBy(repeated, refundProof(item))
       : !expectedKey &&
         (item.refundId ?? null) !== (detail.data?.refundId ?? null);
     if (hasNewRefund || rules.hasUnclearRefund)
@@ -453,10 +453,11 @@ export default function CriticalityCentrePage() {
               instruction: { method },
               before: item.refundId ?? undefined,
               expectedKey,
-              blockedBy: [sourceRefundScope, ...ownWithdrawalScope(id)],
-              // The case decides, once we have loaded it again.
+              blockedBy: [sourceRefundScope, withdrawalScope],
+              caseId: id,
               idOf: ({ refundId }: RefundToWalletResult) => refundId,
-              isFinal: () => false,
+              isFinal: ({ status }) => isFinalStatus(status),
+              mustBeNamed: true,
             },
             (key, login) =>
               refundCriticalityCaseToWallet(
@@ -500,10 +501,11 @@ export default function CriticalityCentrePage() {
               instruction: { method },
               before: item.refundId ?? undefined,
               expectedKey,
-              blockedBy: [walletRefundScope, ...ownWithdrawalScope(id)],
-              // The case decides, once we have loaded it again.
+              blockedBy: [walletRefundScope, withdrawalScope],
+              caseId: id,
               idOf: ({ refundId }: RefundToWalletResult) => refundId,
-              isFinal: () => false,
+              isFinal: ({ status }) => isFinalStatus(status),
+              mustBeNamed: true,
             },
             (key, login) =>
               refundCriticalityCaseToSource(
@@ -561,6 +563,7 @@ export default function CriticalityCentrePage() {
               scope: withdrawalScope,
               amount,
               instruction,
+              before: item.withdrawalId ?? undefined,
               expectedKey,
               blockedBy: [walletRefundScope, sourceRefundScope],
               idOf: ({ id }: WalletWithdrawal) => id,
@@ -615,7 +618,10 @@ export default function CriticalityCentrePage() {
     staleTime: 0,
     refetchOnMount: 'always',
     refetchInterval: ({ state }) =>
-      state.data?.some(isPayoutOpen) ? adminPollingTiers.realtime : false,
+      // Also while a withdrawal of this browser has no result: the list can be empty until then.
+      openWithdrawal || state.data?.some(isPayoutOpen)
+        ? adminPollingTiers.realtime
+        : false,
   });
   // After a failed check, an earlier empty answer proves nothing.
   const caseWithdrawals =
@@ -624,8 +630,15 @@ export default function CriticalityCentrePage() {
       : null;
   const walletRefundRecord = useMoneyRecord(walletRefundScope);
   const sourceRefundRecord = useMoneyRecord(sourceRefundScope);
-  const openWalletRefund = openOf(walletRefundRecord);
-  const openSourceRefund = openOf(sourceRefundRecord);
+  // Once the case names our refund, the case itself shows it and blocks the next one. The record waits for its result.
+  const notNamed = (record: MoneyRecord | null) =>
+    record &&
+    detail.data?.id === selectedId &&
+    isNamedBy(record, refundProof(detail.data))
+      ? null
+      : record;
+  const openWalletRefund = notNamed(openOf(walletRefundRecord));
+  const openSourceRefund = notNamed(openOf(sourceRefundRecord));
   const money =
     detail.data &&
     caseMoneyRules({
@@ -635,22 +648,25 @@ export default function CriticalityCentrePage() {
       openWithdrawal,
       hasOpenRefund: Boolean(openWalletRefund || openSourceRefund),
     });
+  const openProof =
+    openWithdrawal && money?.isOpenHere && detail.data && caseWithdrawals
+      ? withdrawalProof(openWithdrawal, detail.data, caseWithdrawals)
+      : null;
   useEffect(() => {
-    if (!openWithdrawal || !money?.isOpenHere || !caseWithdrawals) return;
-    if (hasFinalAnswer(openWithdrawal, caseWithdrawals))
-      void closeMoneyRequest(
-        withdrawalScope,
-        openWithdrawal,
-        caseWithdrawals.length ? 'done' : 'refused',
-      ).then((isClosed) => (isClosed ? refresh() : undefined));
-  }, [caseWithdrawals, money?.isOpenHere, openWithdrawal, withdrawalScope]);
+    if (!openWithdrawal || !openProof || !endOf(openWithdrawal, openProof))
+      return;
+    void settleMoneyRequest(withdrawalScope, openWithdrawal, openProof).then(
+      (end) => (end ? refresh() : undefined),
+    );
+  });
+
   const isRefunding = refund.isPending || sourceRefund.isPending;
-  /** The case was loaded after the last press or answer, and it shows the refund that has ended the payment. */
+  /** We asked for the case after the last press or answer, and it shows the refund that has ended the payment. */
   const isCaseNewerThan = (record: MoneyRecord | null) =>
     !record ||
     record.end === 'refused' ||
     (detail.data?.id === selectedId &&
-      detail.dataUpdatedAt > record.changedAt &&
+      (detail.data.readAt ?? 0) >= record.changedAt &&
       (!record.end || showsRefundOf(record, detail.data.refundId)));
   const isCaseChecked =
     isCaseNewerThan(walletRefundRecord) && isCaseNewerThan(sourceRefundRecord);
@@ -660,8 +676,7 @@ export default function CriticalityCentrePage() {
     if (!isRefunding && !isCaseChecked) void reloadCase();
   }, [isCaseChecked, isRefunding, reloadCase]);
   const settlement = {
-    refundId: detail.data?.refundId,
-    loadedAt: detail.data?.id === selectedId ? detail.dataUpdatedAt : 0,
+    item: detail.data?.id === selectedId ? detail.data : undefined,
     isSending: isRefunding,
     onRecorded: () => {
       // The answer itself said more already.
@@ -680,12 +695,12 @@ export default function CriticalityCentrePage() {
   useRefundSettlement({
     ...settlement,
     scope: walletRefundScope,
-    request: openWalletRefund,
+    request: walletRefundRecord,
   });
   useRefundSettlement({
     ...settlement,
     scope: sourceRefundScope,
-    request: openSourceRefund,
+    request: sourceRefundRecord,
   });
 
   // Closing the case would hide the answer of an action under way.
@@ -1599,7 +1614,6 @@ export default function CriticalityCentrePage() {
               <CaseReviewControls
                 key={detail.data.id}
                 item={detail.data}
-                loadedAt={detail.dataUpdatedAt}
                 isSuperAdmin={isSuperAdmin}
                 actorId={user?.id}
                 onGuardChange={updateReviewGuard}

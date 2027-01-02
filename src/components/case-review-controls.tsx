@@ -27,14 +27,14 @@ import { checkCaseBeforePayment } from '../utils/case-payment-check';
 import {
   getMoneyActionError,
   isNotSent,
-  isRefused,
+  isNamedBy,
   moneyRecord,
   refusalOf,
   sendMoneyRequest,
   showsRefundOf,
   startMoneyPress,
 } from '../utils/money-request';
-import { isFinalStatus } from '../utils/wallet-withdrawal';
+import { isFinalStatus, refundProof } from '../utils/wallet-withdrawal';
 import { createRequestId } from '../utils/request-id';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
@@ -153,14 +153,11 @@ const resolutions = [
 
 export function CaseReviewControls({
   item,
-  loadedAt,
   isSuperAdmin,
   actorId,
   onGuardChange,
 }: {
   item: CriticalityCase;
-  /** When we loaded the case. */
-  loadedAt: number;
   isSuperAdmin: boolean;
   actorId?: string;
   onGuardChange: (guard: CaseReviewGuard) => void;
@@ -183,7 +180,13 @@ export function CaseReviewControls({
   // The refund that we do not know the result of, also after a reload. Only exactly the same one can go out again.
   const refundScope = `refund-fare:${item.id}`;
   const refundRecord = useMoneyRecord(refundScope);
-  const openRefund = refundRecord?.end ? null : refundRecord;
+  // Once the case names our refund, the case itself shows it and blocks the next one. The record waits for its result.
+  const openRefund =
+    refundRecord &&
+    !refundRecord.end &&
+    !isNamedBy(refundRecord, refundProof(item))
+      ? refundRecord
+      : null;
   const refundAttempt = openRefund && {
     amount: openRefund.amount ?? 0,
     note: openRefund.instruction.note,
@@ -347,7 +350,7 @@ export function CaseReviewControls({
         if (
           // A repeat continues the refund only while the case shows no other one.
           (openRefund
-            ? showsRefundOf(openRefund, fresh.refundId)
+            ? isNamedBy(openRefund, refundProof(fresh))
             : (fresh.refundId ?? null) !== (item.refundId ?? null)) ||
           (fresh.refundId && !isFinalStatus(fresh.refundStatus))
         )
@@ -371,9 +374,9 @@ export function CaseReviewControls({
               },
               before: fresh.refundId ?? undefined,
               expectedKey: openRefund?.key,
-              // The case decides, once we have loaded it again.
               idOf: ({ refundId }: RefundToWalletResult) => refundId,
-              isFinal: () => false,
+              isFinal: ({ status }) => isFinalStatus(status),
+              mustBeNamed: true,
             },
             (key, login) =>
               operation(
@@ -492,14 +495,14 @@ export function CaseReviewControls({
   // After a refusal the fields must hold what we sent, also when the page was opened again in between.
   const openRefundKey = openRefund?.key;
   /** The payment that the fields belong to. Without one, somebody is writing a new refund. */
-  const [draftKey, setDraftKey] = useState<string>();
+  const [draft, setDraft] = useState<{ key: string; startedAt: number }>();
   /** This payment is done, maybe seen by another tab. We say it once the case here shows the refund. */
   const [doneKey, setDoneKey] = useState<string>();
   useEffect(() => {
-    if (!refundAttempt) return;
+    if (!openRefund || !refundAttempt) return;
     setAmount(refundAttempt.amount);
     setRefundNote(refundAttempt.note);
-    setDraftKey(openRefundKey);
+    setDraft(openRefund);
     setDestination(refundAttempt.destination);
     setMethod(refundAttempt.method);
     // Only once for each request: `refundAttempt` is a new object on every render.
@@ -519,16 +522,18 @@ export function CaseReviewControls({
   useEffect(() => {
     if (
       mutation.isPending ||
-      !draftKey ||
+      !draft ||
       openRefund ||
-      (refundRecord?.key === draftKey && refundRecord.end === 'refused')
+      // It never left, so nothing has happened to it.
+      !refundRecord ||
+      refundRecord.startedAt < draft.startedAt ||
+      (refundRecord.key === draft.key && refundRecord.end === 'refused')
     )
       return;
-    setDraftKey(undefined);
+    setDraft(undefined);
     clearRefund();
-    setDoneKey(draftKey);
-    if (!refundRecord || !showsRefundOf(refundRecord, item.refundId))
-      void refresh();
+    setDoneKey(draft.key);
+    if (!showsRefundOf(refundRecord, item.refundId)) void refresh();
   });
   useEffect(() => {
     if (
@@ -542,9 +547,8 @@ export function CaseReviewControls({
   });
   useRefundSettlement({
     scope: refundScope,
-    request: openRefund,
-    refundId: item.refundId,
-    loadedAt,
+    request: refundRecord,
+    item,
     isSending: mutation.isPending,
     onRecorded: showRecorded,
   });
@@ -577,7 +581,7 @@ export function CaseReviewControls({
     refusalOf(refundRecord),
     !isRefundError ||
     isNotSent(ownError) ||
-    (openRefund && !isRefused(openRefund))
+    (openRefund && !openRefund.answerId && mayHaveWorked(ownError))
       ? ownError
       : null,
   ].filter((error, index, all) => error && all.indexOf(error) === index);
@@ -1100,7 +1104,7 @@ export function CaseReviewControls({
                                   item.currency,
                                 )}{' '}
                                 to{' '}
-                                {refundAttempt.destination.replace(/_/g, ' ')}.
+                                {refundAttempt.destination.replace(/_/g, ' ')}.{' '}
                                 {openRefund.answerId
                                   ? 'Our server has recorded it, but the case does not show it yet.'
                                   : "We don't know its result yet."}{' '}

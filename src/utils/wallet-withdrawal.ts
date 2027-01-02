@@ -4,7 +4,11 @@ import type {
   WalletWithdrawal,
 } from '../types';
 import { formatMoney, formatStatus } from './formatters';
-import { isRefused, type MoneyRecord } from './money-request';
+import {
+  showsRefundOf,
+  type MoneyProof,
+  type MoneyRecord,
+} from './money-request';
 
 /** Nothing more can happen to this payment. Every other status, also one that we do not know, can still change. */
 export const isFinalStatus = (status?: string | null) =>
@@ -25,15 +29,41 @@ export const withdrawalsOfCase = (
       transaction.criticalityCaseId === caseId,
   );
 
-/** True when our server's list answers for this open withdrawal: the one it named, or a new one after a lost answer. */
-export const hasFinalAnswer = (
+export type CaseRefund = Pick<
+  CriticalityCase,
+  'refundId' | 'refundStatus' | 'readAt'
+>;
+
+/** What the case says about its refund. */
+export const refundProof = (item: CaseRefund): MoneyProof => ({
+  readAt: item.readAt ?? 0,
+  id: item.refundId,
+  isFinal: isFinalStatus(item.refundStatus),
+});
+
+/**
+ * What our server has for an open withdrawal: the one that it named in its answer, or that the case names. Only the
+ * list knows its status. We ask for the list after every press and answer.
+ */
+export const withdrawalProof = (
   request: MoneyRecord,
+  item: Pick<CriticalityCase, 'withdrawalId' | 'readAt'>,
   withdrawals: AdminTransaction[],
-) => {
-  const own = withdrawals.filter(
-    ({ id }) => !request.answerId || id === `withdrawal:${request.answerId}`,
-  );
-  return own.length ? !own.some(isPayoutOpen) : isRefused(request);
+): MoneyProof => {
+  const idOf = ({ id }: AdminTransaction) => id.replace('withdrawal:', '');
+  const named = request.answerId ?? item.withdrawalId;
+  // The list can be newer than the case. Then we wait until the case names it.
+  const isNew = showsRefundOf(request, named);
+  const id = isNew
+    ? named
+    : withdrawals.map(idOf).find((one) => one !== request.before);
+  return {
+    readAt: item.readAt ?? 0,
+    id,
+    isFinal:
+      isNew &&
+      withdrawals.some((one) => idOf(one) === id && !isPayoutOpen(one)),
+  };
 };
 
 /** What decides a withdrawal. Another value means another withdrawal. */
