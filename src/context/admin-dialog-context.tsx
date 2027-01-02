@@ -10,6 +10,8 @@ import {
 } from 'react';
 import { AdminSidePanel } from '../components/admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from '../components/shared-classes-2';
+import { getStoredAdminLoginSessionId, getStoredAdminToken } from '../api';
+import { useAuth } from './auth-context';
 
 type DialogResult = string | boolean | null;
 type DialogOptions = {
@@ -60,11 +62,16 @@ export function AdminDialogProvider({ children }: { children: ReactNode }) {
     setActive(queue.current[0] ?? null);
     removed.forEach((item) => item.resolve(null));
   }, []);
+  // What is open belongs to the person who is signed in now.
+  const { user, isAuthenticated } = useAuth();
+  const signedInId = isAuthenticated ? user?.id : undefined;
   useEffect(
     () => () => {
-      queue.current.splice(0).forEach((item) => item.resolve(null));
+      const removed = queue.current.splice(0);
+      setActive(null);
+      removed.forEach((item) => item.resolve(null));
     },
-    [],
+    [signedInId],
   );
   return (
     <DialogContext.Provider value={{ request, cancelOwner }}>
@@ -171,8 +178,24 @@ function DialogPanel({
 export function useAdminDialog() {
   const context = useContext(DialogContext);
   if (!context) throw new Error('useAdminDialog requires AdminDialogProvider');
-  const { request, cancelOwner } = context;
+  const { cancelOwner } = context;
   const owner = useId();
+  const [login] = useState(getStoredAdminLoginSessionId);
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+  // An answer can come after our view and the sign-in that started the action have ended. Then it is not for the
+  // sign-in page or for the next person.
+  const request = (input: DialogInput) =>
+    isOpen.current ||
+    (getStoredAdminToken() !== null && getStoredAdminLoginSessionId() === login)
+      ? context.request(input)
+      : Promise.resolve(null);
+  const notices = useRef(0);
   useEffect(() => () => cancelOwner(owner), [cancelOwner, owner]);
   return {
     confirm: (message: string, options: DialogOptions = {}) =>
@@ -193,5 +216,11 @@ export function useAdminDialog() {
       }).then((value) => (typeof value === 'string' ? value : null)),
     alert: (message: string) =>
       request({ owner, kind: 'alert', message }).then(() => undefined),
+    /** A message that stays when this view closes. The function it returns takes the message away again. */
+    notify: (message: string) => {
+      const id = `${owner}:${++notices.current}`;
+      void request({ owner: id, kind: 'alert', message });
+      return () => cancelOwner(id);
+    },
   };
 }

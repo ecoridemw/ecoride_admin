@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,6 +15,11 @@ import { readOpenConversationPath } from '../live-chat/browser-push';
 import type { LiveChatClient } from '../live-chat/client';
 import type { ServerEvent } from '../live-chat/contract';
 import type { LiveChatSocketStatus } from '../live-chat/socket';
+import {
+  createUnsentMessages,
+  unsentMessagesKey,
+  type UnsentMessages,
+} from '../live-chat/unsent-messages';
 import { useLiveChatSocket } from '../live-chat/use-live-chat-socket';
 import { isCorporatePortal } from '../config/portal-scope';
 import { hasAnyAdminTier } from '../utils/admin-access';
@@ -33,6 +39,12 @@ interface LiveChatContextType {
   client: LiveChatClient;
   status: LiveChatSocketStatus;
   isConnected: boolean;
+  /** The text of every message box, by conversation. Kept until we send it, delete it, log out or reload. */
+  unsent: UnsentMessages;
+  /** Null when nobody who can use Live Chat is signed in. */
+  adminId: string | null;
+  /** False when that admin has signed out since. Also works after the page that asks is gone. */
+  isSignedIn: (adminId: string) => boolean;
   /**
    * Registers a listener for realtime events and returns its unsubscribe
    * function. An event can arrive twice, so listeners must be idempotent.
@@ -56,6 +68,10 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const listeners = useRef(new Set<LiveChatEventListener>());
+  const [unsent] = useState(() =>
+    createUnsentMessages(() => window.sessionStorage),
+  );
+  const signedIn = useRef<string | null>(null);
   // Live Chat is for operations admins only; other roles never open a socket.
   const isEligible =
     isAuthenticated &&
@@ -66,9 +82,18 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
 
   // The token is per admin. Explicit logout fires no event, so drop it here too.
   useEffect(() => {
+    unsent.belongTo(adminId && unsentMessagesKey(adminId));
     if (adminId === null) return;
-    return () => liveChatSessionTokens.clear();
-  }, [adminId]);
+    signedIn.current = adminId;
+    return () => {
+      signedIn.current = null;
+      liveChatSessionTokens.clear();
+      // A sign-out takes this provider away. React can also mount it again at once, and then the messages stay.
+      queueMicrotask(() => {
+        if (signedIn.current === null) unsent.belongTo(null);
+      });
+    };
+  }, [adminId, unsent]);
 
   const status = useLiveChatSocket({
     url: liveChatClient.socketUrl,
@@ -111,6 +136,8 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
     };
   }, []);
 
+  const isSignedIn = useCallback((id: string) => signedIn.current === id, []);
+
   const value = useMemo<LiveChatContextType>(
     () => ({
       isConfigured: liveChatClient.isConfigured,
@@ -118,9 +145,12 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
       client: liveChatClient,
       status,
       isConnected: status === 'open',
+      unsent,
+      adminId,
+      isSignedIn,
       subscribe,
     }),
-    [isEnabled, status, subscribe],
+    [adminId, isEnabled, isSignedIn, status, subscribe, unsent],
   );
 
   return (

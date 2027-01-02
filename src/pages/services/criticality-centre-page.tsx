@@ -53,6 +53,7 @@ import {
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { hasAdminTier } from '../../utils/admin-access';
+import { getActionError } from '../../utils/answer-limit';
 import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import type {
@@ -254,11 +255,11 @@ export default function CriticalityCentrePage() {
   const refresh = () => client.invalidateQueries({ queryKey: ['criticality'] });
   const detect = useMutation({
     mutationFn: detectCriticalityCases,
-    onSuccess: refresh,
+    onSettled: refresh,
   });
   const claim = useMutation({
-    mutationFn: (id: string) => claimCriticalityCase(id),
-    onSuccess: refresh,
+    mutationFn: ({ id }: { id: string }) => claimCriticalityCase(id),
+    onSettled: refresh,
   });
 
   const showRefundOutcome = (result: RefundToWalletResult) => {
@@ -323,27 +324,57 @@ export default function CriticalityCentrePage() {
       amount: number;
       provider: string;
     }) => withdrawCriticalityWallet(id, amount, provider),
-    onSuccess: refresh,
+    onSettled: refresh,
   });
 
   const resolve = useMutation({
-    mutationFn: (id: string) =>
+    mutationFn: ({ id }: { id: string }) =>
       transitionCriticalityCase(
         id,
         'resolved',
         'Financial remedy verified.',
         'remedied',
       ),
-    onSuccess: refresh,
+    onSettled: refresh,
   });
 
-  const actionError = refund.error ?? sourceRefund.error;
-  const actionErrorMessage = actionError
-    ? getUserFacingError(
-        actionError,
-        'The refund could not be submitted. Try again.',
-      )
-    : undefined;
+  // Closing the case would hide the answer of an action under way.
+  const isCaseBusy =
+    (reviewGuard?.caseId === selectedId && !!reviewGuard?.busy) ||
+    [refund, sourceRefund, withdrawal, claim, resolve].some(
+      ({ isPending, variables }) => isPending && variables?.id === selectedId,
+    );
+
+  // Every action on the open case keeps its own error, so a slow refusal does not hide behind a later action.
+  const actionErrors = [
+    {
+      ...refund,
+      name: 'Refund to wallet',
+      text: 'The refund could not be submitted. Try again.',
+    },
+    {
+      ...sourceRefund,
+      name: 'Refund to source',
+      text: 'The refund could not be submitted. Try again.',
+    },
+    {
+      ...withdrawal,
+      name: 'Manual wallet withdrawal',
+      text: 'The withdrawal was not accepted. Try again.',
+    },
+    {
+      ...claim,
+      name: 'Claim',
+      text: 'The case could not be claimed. Try again.',
+    },
+    {
+      ...resolve,
+      name: 'Resolve',
+      text: 'The case could not be resolved. Try again.',
+    },
+  ].filter(
+    ({ isError, variables }) => isError && variables?.id === detail.data?.id,
+  );
 
   const notificationMethodAvailable =
     !detail.data ||
@@ -552,6 +583,16 @@ export default function CriticalityCentrePage() {
         />
       </MetricsGrid>
 
+      {detect.isError ? (
+        <InlineNotice
+          tone="error"
+          >
+          {getActionError(
+            detect.error,
+            'The detectors could not run. Try again.',
+          )}
+        </InlineNotice>
+      ) : null}
       {/* Search and Filter Controls */}
       {allCasesQuery.isError && (
         <InlineNotice
@@ -793,7 +834,7 @@ export default function CriticalityCentrePage() {
         <AdminSidePanel
           labelledBy="criticality-case-title"
           onClose={() => void closeCase()}
-          closeDisabled={reviewGuard?.caseId === selectedId && reviewGuard.busy}
+          closeDisabled={isCaseBusy}
           size="md"
         >
           <section
@@ -817,9 +858,7 @@ export default function CriticalityCentrePage() {
                     className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
                     aria-label="Close case portal"
                     onClick={() => void closeCase()}
-                    disabled={
-                      reviewGuard?.caseId === selectedId && reviewGuard.busy
-                    }
+                    disabled={isCaseBusy}
                   >
                     <EcorideCloseIcon sx={{ fontSize: 20 }} />
                   </button>
@@ -1048,14 +1087,18 @@ export default function CriticalityCentrePage() {
                 {actionMessage}
               </InlineNotice>
             ) : null}
-            {!isSafetyPing && actionError ? (
-              <InlineNotice
-                tone="error"
-                className="mt-3"
-              >
-                {actionErrorMessage}
-              </InlineNotice>
-            ) : null}
+            {!isSafetyPing
+              ? actionErrors.map(({ name, error, text }) => (
+                  <InlineNotice
+                    key={name}
+                    tone="error"
+                    className="mt-3"
+                    title={name}
+                  >
+                    {getActionError(error, text)}
+                  </InlineNotice>
+                ))
+              : null}
             {!isSafetyPing && !isFareDispute && !canRefundToSource ? (
               <InlineNotice
                 tone="info"
@@ -1181,7 +1224,8 @@ export default function CriticalityCentrePage() {
                 <>
                   <button
                     className="btn-secondary"
-                    onClick={() => claim.mutate(detail.data.id)}
+                    onClick={() => claim.mutate({ id: detail.data.id })}
+                    disabled={claim.isPending}
                   >
                     Claim
                   </button>
@@ -1249,13 +1293,14 @@ export default function CriticalityCentrePage() {
                             provider,
                           });
                       }}
+                      disabled={withdrawal.isPending}
                     >
                       Manual wallet withdrawal
                     </button>
                   ) : null}
                   <button
                     className="btn-secondary"
-                    onClick={() => resolve.mutate(detail.data.id)}
+                    onClick={() => resolve.mutate({ id: detail.data.id })}
                     disabled={!canResolveCase || resolve.isPending}
                   >
                     Resolve

@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { getSmsProviders, saveSmsCountryRoute } from '../../api';
 import {
   BorderedPageSection,
@@ -55,21 +54,13 @@ export function SmsProvidersSection({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const { data, error, isError, isFetching, refetch } = useQuery({
+  const { data, isError, isFetching, refetch } = useQuery({
     queryKey: adminQueryKeys.configs.smsProviders,
     queryFn: ({ signal }) => getSmsProviders(signal),
     refetchOnMount: 'always',
   });
 
   if (!data) {
-    if (isError && isAxiosError(error) && error.response?.status === 404)
-      return (
-        <DataState
-          kind="empty"
-          title="This tab needs a newer version of our API"
-          description="Until then our sign-up codes go the same way as before. The other tabs work as usual."
-        />
-      );
     return isError ? (
       <DataState
         kind="error"

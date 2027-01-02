@@ -265,7 +265,7 @@ Lets a rider switch between Fast, Luxury and Corporate while still waiting for a
 Sets how drivers go online and how long they stay online in the background.
 
 - **Persist**: the driver goes online automatically when the app opens or resumes.
-- **Normal**: the driver goes online manually and is set offline after 4 hours idle in the background.
+- **Normal**: the driver goes online manually and is set offline when the app has been in the background for the hours in `DriverPresence:OnlineDurationHours`.
 - **Strict**: the driver goes online manually, is set offline after 2 hours idle in the background, and only online drivers receive offers. Strict also turns off secondary dispatch.
 
 Drivers on an active ride are never taken offline. Normal and Strict need driver app 1.0.42+94 or later.
@@ -274,7 +274,7 @@ Drivers on an active ride are never taken offline. Normal and Strict need driver
 
 ### 4.2 `DriverPresence:OnlineDurationHours`
 
-How long a driver stays available without any activity, in the foreground or the background. The driver app receives it as an inactivity timeout in seconds. Changes apply at the next presence check and the next configuration refresh.
+How long a driver stays available without any activity. In Persist, this counts in the foreground and the background. In Normal, it counts in the background, or when the app no longer reports; while the app is open and connected, the driver stays online. It does not apply to Strict, which keeps its own limit of 2 hours. The driver app receives it as an inactivity timeout in seconds. Changes apply at the next presence check and the next configuration refresh.
 
 **Type** `int` · **Default** `12` · **Range** 1–168 hours · **Applies to** Driver app
 
@@ -866,7 +866,7 @@ Provider used to send verification codes to +265 numbers: Africa's Talking or Tw
 
 **Type** `string` · **Default** `Africa's Talking` · **Range** Africa's Talking, Twilio Verify · **Applies to** Rider and driver apps (sign-in and phone verification)
 
-The **SMS Providers** tab replaces this setting. It sets the first provider and the fallback for sign-up codes per country, and it shows whether each provider works. All administrators see the tab; only super administrators change it. Africa's Talking can be chosen for a country only after both boxes are ticked: it has confirmed the country for our account, and a real code has arrived there. **None: send no codes** stops codes to a country, so people with such a number cannot sign up or sign in by SMS; it is not offered for Malawi. While the tab works, this setting is not in the General Settings list. With an older API version the tab says that it needs a newer one, and this setting stays in the list.
+The **SMS Providers** tab replaces this setting. It sets the first provider and the fallback for sign-up codes per country, and it shows whether each provider works. All administrators see the tab; only super administrators change it. Africa's Talking can be chosen for a country only after both boxes are ticked: it has confirmed the country for our account, and a real code has arrived there. **None: send no codes** stops codes to a country, so people with such a number cannot sign up or sign in by SMS; it is not offered for Malawi. With the tab, this setting is not in the General Settings list. An API version without this feature has no tab, and this setting stays in the list.
 
 ### 16.2 `DriverRegistration:GeoLookupUrlTemplate`
 

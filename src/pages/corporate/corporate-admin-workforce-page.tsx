@@ -31,6 +31,7 @@ import {
 } from '../../components/shared-classes-2';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { adminPollingTiers } from '../../utils/admin-query';
+import { getActionError } from '../../utils/answer-limit';
 
 type Tab = 'guests' | 'shifts' | 'safety';
 const tomorrow = () =>
@@ -116,7 +117,7 @@ export default function CorporateAdminWorkforcePage() {
           },
         ],
       }),
-    onSuccess: () =>
+    onSettled: () =>
       void client.invalidateQueries({
         queryKey: ['corporate', 'manifests'],
       }),
@@ -129,7 +130,7 @@ export default function CorporateAdminWorkforcePage() {
         incidentType: 'dispatcher_escalation',
         summary: 'Company dispatcher requested a duty-of-care follow-up.',
       }),
-    onSuccess: () =>
+    onSettled: () =>
       void client.invalidateQueries({
         queryKey: ['corporate', 'duty-of-care'],
       }),
@@ -416,6 +417,17 @@ export default function CorporateAdminWorkforcePage() {
                   ? 'Publishing...'
                   : 'Publish shift manifest'}
               </button>
+              {manifestMutation.isError ? (
+                <InlineNotice
+                  tone="error"
+                  className="mt-1"
+                >
+                  {getActionError(
+                    manifestMutation.error,
+                    'The shift manifest could not be published. Try again.',
+                  )}
+                </InlineNotice>
+              ) : null}
             </form>
           </DataCard>
 
@@ -466,6 +478,17 @@ export default function CorporateAdminWorkforcePage() {
               />
             </div>
 
+            {incidentMutation.isError ? (
+              <InlineNotice
+                tone="error"
+                className="mt-2"
+              >
+                {getActionError(
+                  incidentMutation.error,
+                  'The incident could not be opened. Try again.',
+                )}
+              </InlineNotice>
+            ) : null}
             <div className="mt-3 divide-y divide-border">
               {active.map((x) => (
                 <div

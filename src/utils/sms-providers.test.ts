@@ -1,5 +1,6 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
+import PAGE_SOURCE from '../pages/settings/system-configs-page.tsx?raw';
 import {
   changeRoute,
   describeRoute,
@@ -254,4 +255,16 @@ it('knows the settings that do not belong in the general list', () => {
   expect(isSmsRouteConfig('Sms:CountryRoute:ZM')).toBe(true);
   expect(isSmsRouteConfig('Sms:ProviderState:twilio')).toBe(true);
   expect(isSmsRouteConfig('Sms:MalawiPhoneNumberSmsRouter')).toBe(false);
+});
+
+it('shows the tab and replaces the setting for Malawi only when our server offers it', () => {
+  expect(PAGE_SOURCE).toContain("useOfferedFeature('sms_providers')");
+  expect(PAGE_SOURCE).toContain(
+    "...(offersSmsProviders\n      ? [{ value: 'sms_providers' as const, label: 'SMS Providers' }]",
+  );
+  expect(PAGE_SOURCE).toContain(
+    '(offersSmsProviders && key === MALAWI_SMS_ROUTER_KEY)',
+  );
+  // The section itself asks for the routes, so without the tab nobody asks.
+  expect(PAGE_SOURCE).not.toContain('getSmsProviders');
 });

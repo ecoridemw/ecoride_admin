@@ -24,6 +24,7 @@ import {
   DataCard,
   DataCardHeader,
   DataState,
+  InlineNotice,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
@@ -46,7 +47,13 @@ import type {
   CreateFleetRequest,
   UpdateFleetRequest,
 } from '../../types';
+import { getActionError } from '../../utils/answer-limit';
 import { formatDate, formatMK } from '../../utils/formatters';
+import {
+  fleetDriverInitials,
+  fleetDriverName,
+  fleetVehicleDriverName,
+} from '../../utils/fleet-names';
 import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
 import { EcorideCloseIcon, EcorideAddIcon } from '@/icons-barrel';
 
@@ -102,6 +109,10 @@ export default function FleetsPage() {
       });
       closeModal();
     },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: ['fleets'],
+      }),
   });
 
   // Update mutation
@@ -114,19 +125,27 @@ export default function FleetsPage() {
       });
       closeModal();
     },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: ['fleets'],
+      }),
   });
 
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteFleet(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
+    onSettled: () =>
+      void queryClient.invalidateQueries({
         queryKey: ['fleets'],
-      });
-    },
+      }),
+    onError: (error) =>
+      void dialog.alert(
+        getActionError(error, 'The fleet could not be deleted. Try again.'),
+      ),
   });
 
   const openCreateModal = () => {
+    createMutation.reset();
     setFormData({
       fleetName: '',
       ownerName: '',
@@ -139,6 +158,7 @@ export default function FleetsPage() {
   };
 
   const openEditModal = (fleet: Fleet) => {
+    updateMutation.reset();
     setFormData({
       fleetName: fleet.fleetName,
       ownerName: fleet.ownerName || '',
@@ -166,6 +186,9 @@ export default function FleetsPage() {
       address: '',
     });
   };
+
+  const saveError =
+    modalMode === 'create' ? createMutation.error : updateMutation.error;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -559,6 +582,7 @@ export default function FleetsPage() {
       {(modalMode === 'create' || modalMode === 'edit') && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={createMutation.isPending || updateMutation.isPending}
           onClose={closeModal}
           size="sm"
         >
@@ -664,9 +688,21 @@ export default function FleetsPage() {
                 />
               </div>
 
+              {saveError ? (
+                <InlineNotice tone="error">
+                  {getActionError(
+                    saveError,
+                    'The fleet could not be saved. Try again.',
+                  )}
+                </InlineNotice>
+              ) : null}
+
               <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
                 <button
                   type="button"
+                  disabled={
+                    createMutation.isPending || updateMutation.isPending
+                  }
                   onClick={closeModal}
                   className="w-full btn-secondary inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >
@@ -856,9 +892,9 @@ function FleetDetailModal({
                         <StatusPill
                           status={vehicle.isActive ? 'active' : 'inactive'}
                         />
-                        {vehicle.driverName && (
+                        {fleetVehicleDriverName(vehicle) && (
                           <p className="text-xs text-foreground mt-1">
-                            {vehicle.driverName}
+                            {fleetVehicleDriverName(vehicle)}
                           </p>
                         )}
                       </div>
@@ -902,13 +938,12 @@ function FleetDetailModal({
                           />
                         ) : (
                           <div className="w-10 h-10 rounded-full bg-accent-100 flex items-center justify-center text-accent-700 font-medium">
-                            {driver.firstName?.[0]}
-                            {driver.lastName?.[0]}
+                            {fleetDriverInitials(driver)}
                           </div>
                         )}
                         <div>
                           <p className="font-medium text-foreground">
-                            {driver.firstName} {driver.lastName}
+                            {fleetDriverName(driver)}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {driver.phone ? (
