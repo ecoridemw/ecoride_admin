@@ -24,6 +24,9 @@ export interface RelatedCase {
   category: string;
   severity: string;
   status: string;
+  /** Shown only when the case belongs to another person than the open one. */
+  userName?: string | null;
+  samePerson?: boolean;
   amountAtRisk?: number | null;
   currency: string;
   /** What both cases are about. Null when our team linked them by hand. */

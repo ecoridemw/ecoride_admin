@@ -112,6 +112,9 @@ function CaseName({
       <div className="text-xs text-muted-foreground first-letter:uppercase">
         {categoryText(item.category)}
       </div>
+      {item.samePerson === false && item.userName && (
+        <div className="text-xs text-muted-foreground">{item.userName}</div>
+      )}
       {hasAmount && item.amountAtRisk != null && (
         <div className="text-xs text-muted-foreground">
           {caseAmountText(item)}
