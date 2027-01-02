@@ -13,6 +13,7 @@ import {
   readExtraFare,
 } from './extra-fare-setting';
 import { ExtraFareSection } from './extra-fare-section';
+import SECTION_SOURCE from './extra-fare-section.tsx?raw';
 import PAGE_SOURCE from './system-configs-page.tsx?raw';
 
 const AT = '2026-12-24T18:02:11.123456Z';
@@ -144,6 +145,13 @@ it('is not in the general list, where it could be deleted', () => {
   expect(PAGE_SOURCE).toContain(
     'key === EXTRA_FARE_KEY || campaignConfig(key)',
   );
+});
+
+it('does not promise that nobody owes us money', () => {
+  expect(SECTION_SOURCE).toContain(
+    "'The ride stays open until the extra fare is paid or our team completes it.'",
+  );
+  expect(SECTION_SOURCE).not.toContain('nobody owes');
 });
 
 describe('the card', () => {

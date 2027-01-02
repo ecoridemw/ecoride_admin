@@ -56,7 +56,7 @@ const EFFECTS: { who: string; persistent: string; loose: string }[] = [
   {
     who: 'Ecoride\u2019s money',
     persistent:
-      'The extra fare is paid before the ride ends, so nobody owes us money.',
+      'The ride stays open until the extra fare is paid or our team completes it.',
     loose: `We credit the driver before the rider has paid us. If the rider never returns, we do not get the ${PAID}.`,
   },
   {
