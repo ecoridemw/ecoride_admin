@@ -24,6 +24,7 @@ export { default as EcorideCheckIcon } from '@mui/icons-material/CheckOutlined';
 export { default as EcorideExpandMoreIcon } from '@mui/icons-material/ExpandMoreOutlined';
 export { default as EcorideExpandLessIcon } from '@mui/icons-material/ExpandLessOutlined';
 export { default as EcorideLogoutIcon } from '@mui/icons-material/LogoutOutlined';
+export { default as EcorideLinkIcon } from '@mui/icons-material/LinkOutlined';
 export { default as EcorideMoreVertIcon } from '@mui/icons-material/MoreVertOutlined';
 export { default as EcorideVisibilityIcon } from '@mui/icons-material/VisibilityOutlined';
 export { default as EcorideVisibilityOffIcon } from '@mui/icons-material/VisibilityOffOutlined';

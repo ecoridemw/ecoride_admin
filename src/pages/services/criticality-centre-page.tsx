@@ -16,6 +16,24 @@ import {
   CaseReviewControls,
   type CaseReviewGuard,
 } from '../../components/case-review-controls';
+import {
+  CaseActionPanel,
+  CaseClosingNotice,
+  LinkedCasesSection,
+  LinkedCount,
+  ReopenCasePanel,
+} from '../../components/linked-cases';
+import { RowActionsMenu } from '../../components/row-actions-menu';
+import { useOfferedFeature } from '../../hooks/use-offered-feature';
+import { creditTopUp, resolveWithLinkedCases } from '../../linked-cases-api';
+import {
+  CASE_TEXTS,
+  isCaseClosed,
+  sentStep,
+  stepInstruction,
+  type CaseAction,
+  type CaseStep,
+} from '../../utils/linked-cases';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,6 +45,7 @@ import {
   getDriver,
   detectCriticalityCases,
   getCriticalityCase,
+  getStoredAdminLoginSessionId,
   getCriticalityCases,
   refundCriticalityCaseToSource,
   refundCriticalityCaseToWallet,
@@ -62,6 +81,7 @@ import {
 } from '../../hooks/use-open-money-request';
 import { useLateRefusal } from '../../hooks/use-late-refusal';
 import { hasAdminTier } from '../../utils/admin-access';
+import { createRequestId } from '../../utils/request-id';
 import { getActionError, withAnswerLimit } from '../../utils/answer-limit';
 import { adminPollingTiers } from '../../utils/admin-query';
 import {
@@ -235,7 +255,7 @@ export default function CriticalityCentrePage() {
     reviewGuardRef.current = guard;
     setReviewGuard(guard);
   }, []);
-  const closeCase = async () => {
+  const leaveCase = async (next: Record<string, string> = {}) => {
     const guard = reviewGuardRef.current;
     if (guard?.caseId === selectedId) {
       if (guard.busy) return;
@@ -247,7 +267,21 @@ export default function CriticalityCentrePage() {
       )
         return;
     }
-    setParams({});
+    setParams(next);
+  };
+  const closeCase = () => leaveCase();
+  /** Our server offers linked cases. Without them this page stays as it was. */
+  const hasLinkedCases = useOfferedFeature('linked_cases');
+  /** The last step before an action. It belongs to one case. */
+  const [openStep, setOpenStep] = useState<{
+    caseId: string;
+    action: CaseAction | 'reopen';
+  } | null>(null);
+  const closeStepOf = (id: string) =>
+    setOpenStep((now) => (now?.caseId === id ? null : now));
+  const openCase = (id: string) => {
+    setOpenStep(null);
+    void leaveCase({ case: id });
   };
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -434,10 +468,12 @@ export default function CriticalityCentrePage() {
       id,
       method,
       expectedKey,
+      step,
     }: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
+      step?: CaseStep;
     }) => {
       return payAfterCheck(
         walletRefundScope,
@@ -450,7 +486,7 @@ export default function CriticalityCentrePage() {
               press,
               scope: walletRefundScope,
               amount: null,
-              instruction: { method },
+              instruction: { method, ...stepInstruction(step) },
               before: item.refundId ?? undefined,
               expectedKey,
               blockedBy: [sourceRefundScope, withdrawalScope],
@@ -468,12 +504,17 @@ export default function CriticalityCentrePage() {
                 undefined,
                 key,
                 login,
+                step,
               ),
           ),
       );
     },
     onMutate: () => setActionMessage(null),
-    onSuccess: showRefundOutcome,
+    onSuccess: (answer, { id }) => {
+      showRefundOutcome(answer);
+      // Without an answer for each case there is nothing to show in the last step.
+      if (!answer.result.cases) closeStepOf(id);
+    },
     onSettled: refreshAfterMoney,
   });
 
@@ -482,10 +523,12 @@ export default function CriticalityCentrePage() {
       id,
       method,
       expectedKey,
+      step,
     }: {
       id: string;
       method: RefundNotificationMethod;
       expectedKey?: string;
+      step?: CaseStep;
     }) => {
       return payAfterCheck(
         sourceRefundScope,
@@ -498,7 +541,7 @@ export default function CriticalityCentrePage() {
               press,
               scope: sourceRefundScope,
               amount: null,
-              instruction: { method },
+              instruction: { method, ...stepInstruction(step) },
               before: item.refundId ?? undefined,
               expectedKey,
               blockedBy: [walletRefundScope, withdrawalScope],
@@ -519,12 +562,17 @@ export default function CriticalityCentrePage() {
                 undefined,
                 key,
                 login,
+                step,
               ),
           ),
       );
     },
     onMutate: () => setActionMessage(null),
-    onSuccess: showRefundOutcome,
+    onSuccess: (answer, { id }) => {
+      showRefundOutcome(answer);
+      // Without an answer for each case there is nothing to show in the last step.
+      if (!answer.result.cases) closeStepOf(id);
+    },
     onSettled: refreshAfterMoney,
   });
 
@@ -599,6 +647,40 @@ export default function CriticalityCentrePage() {
         'remedied',
       ),
     onSettled: refresh,
+  });
+
+  /** The same press again says the same to our server. A new last step gets a new key. */
+  const stepKey = useRef<{ name: string; key: string } | null>(null);
+  const sendStep = <T,>(
+    id: string,
+    action: CaseAction,
+    step: CaseStep,
+    send: (key: string, login: string | null) => Promise<T>,
+  ) => {
+    const name = JSON.stringify([id, action, step]);
+    if (stepKey.current?.name !== name)
+      stepKey.current = { name, key: createRequestId() };
+    return withAnswerLimit(
+      send(stepKey.current.key, getStoredAdminLoginSessionId()),
+      () => void refresh(),
+    );
+  };
+  const credit = useMutation({
+    mutationFn: ({ id, step }: { id: string; step: CaseStep }) =>
+      sendStep(id, 'credit_topup', step, (key, login) =>
+        creditTopUp(id, step, key, login),
+      ),
+    onSettled: () => void refresh(),
+  });
+  const resolveTogether = useMutation({
+    mutationFn: ({ id, step }: { id: string; step: CaseStep }) =>
+      sendStep(id, 'resolve', step, (key, login) =>
+        resolveWithLinkedCases(id, step, key, login),
+      ),
+    onSuccess: ({ cases }, { id }) => {
+      if (!cases) closeStepOf(id);
+    },
+    onSettled: () => void refresh(),
   });
 
   const openOf = (record: MoneyRecord | null) => (record?.end ? null : record);
@@ -748,6 +830,16 @@ export default function CriticalityCentrePage() {
       name: 'Resolve',
       text: 'The case could not be resolved. Try again.',
     },
+    {
+      ...credit,
+      name: 'Credit top-up',
+      text: CASE_TEXTS.topUpNotCredited,
+    },
+    {
+      ...resolveTogether,
+      name: 'Resolve',
+      text: 'The case could not be resolved. Try again.',
+    },
   ].flatMap(({ name, text, error, variables, ...action }) => {
     const own = error && variables?.id === detail.data?.id ? error : null;
     if (!('record' in action))
@@ -781,12 +873,47 @@ export default function CriticalityCentrePage() {
       detail.data.refundStatus === 'failed' ||
       detail.data.status === 'action_pending');
   /** The same refund can go out again. A new one waits until no other payment of this case is open. */
-  const canRefundNow = (own: MoneyRecord | null, other: MoneyRecord | null) =>
+  const canStartRefund = (own: MoneyRecord | null, other: MoneyRecord | null) =>
     canRefund &&
-    (own !== null || notificationMethodAvailable) &&
     !withdrawal.isPending &&
     !!money?.canRefund &&
     (own !== null || other === null);
+  const canRefundNow = (own: MoneyRecord | null, other: MoneyRecord | null) =>
+    canStartRefund(own, other) && (own !== null || notificationMethodAvailable);
+  /** The last step has the field for the notification, so the button that opens it does not wait for that. */
+  const canPressRefund = hasLinkedCases ? canStartRefund : canRefundNow;
+  const caseId = detail.data?.id;
+  const activeStep =
+    hasLinkedCases && openStep && openStep.caseId === caseId
+      ? openStep.action
+      : null;
+  const startStep = (action: CaseAction | 'reopen') => {
+    stepKey.current = null;
+    [refund, sourceRefund, credit, resolveTogether].forEach(
+      (mutation) => !mutation.isPending && mutation.reset(),
+    );
+    if (caseId) setOpenStep({ caseId, action });
+  };
+  const sendRefund = (
+    mutation: typeof refund | typeof sourceRefund,
+    open: MoneyRecord | null,
+    step?: CaseStep,
+  ) =>
+    caseId &&
+    mutation.mutate({
+      id: caseId,
+      method: sentMethod ?? notificationMethod,
+      expectedKey: open?.key,
+      step,
+    });
+  const pressRefund = (
+    action: 'refund_to_source' | 'refund_to_wallet',
+    open: MoneyRecord | null,
+  ) =>
+    // A refund that went out without this step is repeated exactly as it was.
+    hasLinkedCases && (!open || sentStep(open))
+      ? startStep(action)
+      : sendRefund(action === 'refund_to_source' ? sourceRefund : refund, open);
   const startWithdrawal = async (item: CriticalityCase) => {
     const raw = await dialog.prompt(
       'Gross wallet amount to withdraw (5% fee applies). Only one of us handles the withdrawal of a case.',
@@ -965,6 +1092,190 @@ export default function CriticalityCentrePage() {
     return sorted;
   }, [allCases, status, searchQuery, severityFilter, sortBy]);
 
+  const isMissingTopUp =
+    hasLinkedCases && detail.data?.category === 'wallet_topup_not_accredited';
+  const hasOpenPayment = Boolean(
+    openSourceRefund ||
+    openWalletRefund ||
+    (openWithdrawal && money?.isOpenHere),
+  );
+  /** A guided review reopens its case itself, and so does the page of a fare dispute. */
+  const canReopen =
+    hasLinkedCases &&
+    !!detail.data &&
+    isCaseClosed(detail.data.status) &&
+    !isFareDispute &&
+    !hasOpenPayment &&
+    !(reviewGuard?.caseId === selectedId && reviewGuard.active);
+  const canCredit =
+    canRefund && !hasOpenPayment && !withdrawal.isPending && !!money?.canRefund;
+  const refundActions =
+    canRefundToSource && canRetrySourceRefund
+      ? [
+          {
+            label: sourceRefund.isPending
+              ? 'Submitting…'
+              : detail.data?.refundStatus === 'failed'
+                ? 'Retry registration fee refund'
+                : isRegistrationRefund
+                  ? 'Refund to mobile money'
+                  : 'Refund to source',
+            onSelect: () => pressRefund('refund_to_source', openSourceRefund),
+            disabled: !canPressRefund(openSourceRefund, openWalletRefund),
+            isMain: true,
+          },
+          ...(isRegistrationRefund
+            ? []
+            : [
+                {
+                  label: refund.isPending ? 'Refunding…' : 'Refund to wallet',
+                  onSelect: () =>
+                    pressRefund('refund_to_wallet', openWalletRefund),
+                  disabled: !canPressRefund(openWalletRefund, openSourceRefund),
+                  isMain: false,
+                },
+              ]),
+        ]
+      : [];
+  const paymentActions = [
+    ...refundActions,
+    ...(hasWithdrawalAction &&
+    (withdrawal.isPending || money?.canWithdraw || money?.canRepeatWithdrawal)
+      ? [
+          {
+            label: withdrawal.isPending
+              ? 'Withdrawing…'
+              : openWithdrawal
+                ? 'Send the same withdrawal again'
+                : 'Manual wallet withdrawal',
+            onSelect: () =>
+              void (openWithdrawal
+                ? repeatWithdrawal(detail.data!, openWithdrawal)
+                : startWithdrawal(detail.data!)),
+            disabled: withdrawal.isPending || withdrawalCheck.isFetching,
+            isMain: false,
+          },
+        ]
+      : []),
+  ];
+  const notifyField = detail.data ? (
+    <div className="mt-4 border-t border-border pt-3">
+      <div className="block text-xs font-medium">
+        Notify {isRegistrationRefund ? 'driver' : 'rider'} by
+      </div>
+      <DataSelector
+        ariaLabel={`Notify ${isRegistrationRefund ? 'driver' : 'rider'} by`}
+        className="mt-1 w-full"
+        value={sentMethod ?? notificationMethod}
+        disabled={!!sentMethod}
+        onChange={(value) =>
+          setNotificationMethod(value as RefundNotificationMethod)
+        }
+        options={[
+          {
+            value: 'sms',
+            label: detail.data.phoneVerified
+              ? 'SMS'
+              : 'SMS (no verified phone)',
+            disabled: !detail.data.phoneVerified,
+          },
+          {
+            value: 'push',
+            label: 'Push notification',
+            disabled: !detail.data.userId,
+          },
+          {
+            value: 'email',
+            label: detail.data.userEmail ? 'Email' : 'Email (no email address)',
+            disabled: !detail.data.userEmail,
+          },
+        ]}
+      />
+      <p className="mt-2 text-xs text-muted-foreground">
+        {isRegistrationRefund
+          ? 'The driver receives the refund status and opens the correction flow selected during rejection.'
+          : 'The rider receives a refund confirmation with the amount and a link to their activity.'}
+      </p>
+    </div>
+  ) : null;
+  /** Another case can be open by the time the answer comes. */
+  const isForThisCase = ({ variables }: { variables?: { id: string } }) =>
+    variables?.id === caseId;
+  const refundStep = (
+    mutation: typeof refund | typeof sourceRefund,
+    open: MoneyRecord | null,
+    other: MoneyRecord | null,
+  ) => {
+    const answer =
+      mutation.isSuccess && isForThisCase(mutation)
+        ? mutation.data.result
+        : undefined;
+    return {
+      sent: sentStep(open),
+      isSending: mutation.isPending && isForThisCase(mutation),
+      isBlocked: !canRefundNow(open, other),
+      result: answer?.cases ? { ...answer, cases: answer.cases } : undefined,
+      notify: open ? null : notifyField,
+      onSend: (step: CaseStep) => void sendRefund(mutation, open, step),
+    };
+  };
+  const stepOf = {
+    refund_to_source: refundStep(
+      sourceRefund,
+      openSourceRefund,
+      openWalletRefund,
+    ),
+    refund_to_wallet: refundStep(refund, openWalletRefund, openSourceRefund),
+    credit_topup: {
+      isSending: credit.isPending && isForThisCase(credit),
+      isBlocked: !canCredit,
+      result: isForThisCase(credit) ? credit.data : undefined,
+      onSend: (step: CaseStep) =>
+        void (caseId && credit.mutate({ id: caseId, step })),
+    },
+    resolve: {
+      isSending: resolveTogether.isPending && isForThisCase(resolveTogether),
+      isBlocked: !canResolveCase,
+      result:
+        isForThisCase(resolveTogether) && resolveTogether.data?.cases
+          ? { cases: resolveTogether.data.cases }
+          : undefined,
+      onSend: (step: CaseStep) =>
+        void (caseId && resolveTogether.mutate({ id: caseId, step })),
+    },
+  };
+  const paymentNotices = detail.data ? (
+    <>
+      {!isSafetyPing
+        ? actionErrors.map(({ name, messages }) => (
+            <InlineNotice
+              key={name}
+              tone="error"
+              className="mt-3"
+              title={name}
+            >
+              {messages.map((message) => (
+                <p key={message}>{message}</p>
+              ))}
+            </InlineNotice>
+          ))
+        : null}
+      {openSourceRefund && !isRefunding ? (
+        <OpenRefund
+          request={openSourceRefund}
+          destination={isRegistrationRefund ? 'mobile money' : 'the source'}
+          isCaseLoaded={isCaseChecked}
+        />
+      ) : null}
+      {openWalletRefund && !isRefunding ? (
+        <OpenRefund
+          request={openWalletRefund}
+          destination="the wallet"
+          isCaseLoaded={isCaseChecked}
+        />
+      ) : null}
+    </>
+  ) : null;
   return (
     <div className="space-y-4">
       {paymentInvestigation && (
@@ -1136,6 +1447,9 @@ export default function CriticalityCentrePage() {
                       <span className="ml-2 uppercase text-red-600">
                         {item.severity}
                       </span>
+                      {hasLinkedCases && (
+                        <LinkedCount count={item.linkedCaseCount} />
+                      )}
                     </p>
                     <p className="admin-text-caption truncate capitalize">
                       {item.category.split('_').join(' ')}
@@ -1229,8 +1543,13 @@ export default function CriticalityCentrePage() {
                       >
                         {formatDate(item.updatedAt)}
                       </td>
-                      <td className="px-4 py-2 font-medium">
+                      <td
+                        className={`px-4 py-2 font-medium ${hasLinkedCases ? 'whitespace-nowrap' : ''}`}
+                      >
                         CR-{item.caseNumber}
+                        {hasLinkedCases && (
+                          <LinkedCount count={item.linkedCaseCount} />
+                        )}
                       </td>
                       <td className="px-4 py-2 uppercase font-medium text-red-600">
                         {item.severity}
@@ -1411,6 +1730,22 @@ export default function CriticalityCentrePage() {
               ) : null}
             </div>
 
+            {hasLinkedCases && !isSafetyPing ? (
+              <>
+                <CaseClosingNotice
+                  item={detail.data}
+                  onOpen={openCase}
+                />
+                <div className="border-t border-border pt-4">
+                  <LinkedCasesSection
+                    key={detail.data.id}
+                    item={detail.data}
+                    onOpen={openCase}
+                  />
+                </div>
+              </>
+            ) : null}
+
             {isRegistrationRefund ? (
               <div className="border-t border-border pt-3 text-xs">
                 <p className="font-medium text-foreground">
@@ -1481,48 +1816,9 @@ export default function CriticalityCentrePage() {
               </div>
             ) : null}
 
-            {canRefundToSource && canRetrySourceRefund ? (
-              <div className="mt-4 border-t border-border pt-3">
-                <div className="block text-xs font-medium">
-                  Notify {isRegistrationRefund ? 'driver' : 'rider'} by
-                </div>
-                <DataSelector
-                  ariaLabel={`Notify ${isRegistrationRefund ? 'driver' : 'rider'} by`}
-                  className="mt-1 w-full"
-                  value={sentMethod ?? notificationMethod}
-                  disabled={!!sentMethod}
-                  onChange={(value) =>
-                    setNotificationMethod(value as RefundNotificationMethod)
-                  }
-                  options={[
-                    {
-                      value: 'sms',
-                      label: detail.data.phoneVerified
-                        ? 'SMS'
-                        : 'SMS (no verified phone)',
-                      disabled: !detail.data.phoneVerified,
-                    },
-                    {
-                      value: 'push',
-                      label: 'Push notification',
-                      disabled: !detail.data.userId,
-                    },
-                    {
-                      value: 'email',
-                      label: detail.data.userEmail
-                        ? 'Email'
-                        : 'Email (no email address)',
-                      disabled: !detail.data.userEmail,
-                    },
-                  ]}
-                />
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {isRegistrationRefund
-                    ? 'The driver receives the refund status and opens the correction flow selected during rejection.'
-                    : 'The rider receives a refund confirmation with the amount and a link to their activity.'}
-                </p>
-              </div>
-            ) : null}
+            {canRefundToSource && canRetrySourceRefund && !hasLinkedCases
+              ? notifyField
+              : null}
 
             {!isSafetyPing && isShownMessage ? (
               <InlineNotice
@@ -1532,36 +1828,7 @@ export default function CriticalityCentrePage() {
                 {actionMessage.text}
               </InlineNotice>
             ) : null}
-            {!isSafetyPing
-              ? actionErrors.map(({ name, messages }) => (
-                  <InlineNotice
-                    key={name}
-                    tone="error"
-                    className="mt-3"
-                    title={name}
-                  >
-                    {messages.map((message) => (
-                      <p key={message}>{message}</p>
-                    ))}
-                  </InlineNotice>
-                ))
-              : null}
-            {openSourceRefund && !isRefunding ? (
-              <OpenRefund
-                request={openSourceRefund}
-                destination={
-                  isRegistrationRefund ? 'mobile money' : 'the source'
-                }
-                isCaseLoaded={isCaseChecked}
-              />
-            ) : null}
-            {openWalletRefund && !isRefunding ? (
-              <OpenRefund
-                request={openWalletRefund}
-                destination="the wallet"
-                isCaseLoaded={isCaseChecked}
-              />
-            ) : null}
+            {activeStep ? null : paymentNotices}
             {openWithdrawal && money?.isOpenHere ? (
               <OpenWithdrawal
                 request={openWithdrawal}
@@ -1716,8 +1983,18 @@ export default function CriticalityCentrePage() {
                     </InlineNotice>
                   ) : null}
                 </>
+              ) : canReopen ? (
+                <button
+                  className="btn-secondary"
+                  onClick={() => startStep('reopen')}
+                >
+                  Reopen case
+                </button>
               ) : (
                 <>
+                  {isMissingTopUp && paymentActions.length > 0 ? (
+                    <RowActionsMenu items={paymentActions} />
+                  ) : null}
                   <button
                     className="btn-secondary"
                     onClick={() => claim.mutate({ id: detail.data.id })}
@@ -1725,82 +2002,72 @@ export default function CriticalityCentrePage() {
                   >
                     Claim
                   </button>
-                  {canRefundToSource && canRetrySourceRefund ? (
-                    <>
-                      <button
-                        className="btn-primary"
-                        onClick={() =>
-                          sourceRefund.mutate({
-                            id: detail.data.id,
-                            method: sentMethod ?? notificationMethod,
-                            expectedKey: openSourceRefund?.key,
-                          })
-                        }
-                        disabled={
-                          !canRefundNow(openSourceRefund, openWalletRefund)
-                        }
-                      >
-                        {sourceRefund.isPending
-                          ? 'Submitting…'
-                          : detail.data.refundStatus === 'failed'
-                            ? 'Retry registration fee refund'
-                            : isRegistrationRefund
-                              ? 'Refund to mobile money'
-                              : 'Refund to source'}
-                      </button>
-                      {!isRegistrationRefund ? (
-                        <button
-                          className="btn-secondary"
-                          onClick={() =>
-                            refund.mutate({
-                              id: detail.data.id,
-                              method: sentMethod ?? notificationMethod,
-                              expectedKey: openWalletRefund?.key,
-                            })
-                          }
-                          disabled={
-                            !canRefundNow(openWalletRefund, openSourceRefund)
-                          }
-                        >
-                          {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
-                        </button>
-                      ) : null}
-                    </>
-                  ) : null}
-                  {hasWithdrawalAction &&
-                  (withdrawal.isPending ||
-                    money?.canWithdraw ||
-                    money?.canRepeatWithdrawal) ? (
-                    <button
-                      className="btn-secondary"
-                      onClick={() =>
-                        void (openWithdrawal
-                          ? repeatWithdrawal(detail.data, openWithdrawal)
-                          : startWithdrawal(detail.data))
-                      }
-                      disabled={
-                        withdrawal.isPending || withdrawalCheck.isFetching
-                      }
-                    >
-                      {withdrawal.isPending
-                        ? 'Withdrawing…'
-                        : openWithdrawal
-                          ? 'Send the same withdrawal again'
-                          : 'Manual wallet withdrawal'}
-                    </button>
-                  ) : null}
+                  {isMissingTopUp
+                    ? null
+                    : paymentActions.map(
+                        ({ label, onSelect, disabled, isMain }) => (
+                          <button
+                            key={label}
+                            className={isMain ? 'btn-primary' : 'btn-secondary'}
+                            onClick={onSelect}
+                            disabled={disabled}
+                          >
+                            {label}
+                          </button>
+                        ),
+                      )}
                   <button
                     className="btn-secondary"
-                    onClick={() => resolve.mutate({ id: detail.data.id })}
+                    onClick={() =>
+                      hasLinkedCases
+                        ? startStep('resolve')
+                        : resolve.mutate({ id: detail.data.id })
+                    }
                     disabled={!canResolveCase || resolve.isPending}
                   >
                     Resolve
                   </button>
+                  {isMissingTopUp &&
+                  isSuperAdmin &&
+                  detail.data.canCreditTopup ? (
+                    <button
+                      className="btn-primary"
+                      onClick={() => startStep('credit_topup')}
+                      disabled={!canCredit}
+                    >
+                      Credit top-up
+                    </button>
+                  ) : null}
                 </>
               )}
             </div>
           </section>
         </AdminSidePanel>
+      ) : null}
+      {detail.data && activeStep === 'reopen' ? (
+        <ReopenCasePanel
+          item={detail.data}
+          onClose={() => setOpenStep(null)}
+        />
+      ) : detail.data && activeStep && activeStep !== 'reopen' ? (
+        <CaseActionPanel
+          key={activeStep}
+          item={detail.data}
+          action={activeStep}
+          title={
+            isRegistrationRefund && activeStep === 'refund_to_source'
+              ? 'Refund to mobile money'
+              : undefined
+          }
+          name={
+            detail.data.userName ||
+            (isRegistrationRefund ? 'the driver' : 'the rider')
+          }
+          notices={paymentNotices}
+          onClose={() => setOpenStep(null)}
+          onOpen={openCase}
+          {...stepOf[activeStep]}
+        />
       ) : null}
       {selectedRiderId && (
         <RiderDetailsDialog

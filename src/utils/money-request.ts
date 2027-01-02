@@ -336,7 +336,7 @@ const isSame = (
     ([field, value]) => request.instruction[field] === value,
   );
 
-const isConflict = (error: unknown) =>
+export const isConflict = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 409;
 
 /** What an answer says about its try. `null` when the try never left. */

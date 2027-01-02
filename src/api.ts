@@ -10,6 +10,7 @@ import type {
   DriverPerformanceMetric,
   DriverPerformanceRides,
 } from './types';
+import type { CaseStep } from './utils/linked-cases';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
 import {
   isMissingRestorePreviewEndpoint,
@@ -1374,7 +1375,7 @@ export async function transitionCriticalityCase(
 }
 
 /** A payment goes out with its key, and only under the sign-in that started it. */
-const paymentConfig = (
+export const paymentConfig = (
   requestId: string,
   adminLoginSessionId?: string | null,
 ) => ({ headers: { 'Idempotency-Key': requestId }, adminLoginSessionId });
@@ -1387,6 +1388,7 @@ export async function refundCriticalityCaseToWallet(
   reasonCode = 'service_not_honoured',
   requestId = createRequestId(),
   adminLoginSessionId?: string | null,
+  step?: CaseStep,
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-wallet`,
@@ -1395,6 +1397,7 @@ export async function refundCriticalityCaseToWallet(
       reasonCode,
       note,
       notificationMethod,
+      ...step,
     },
     paymentConfig(requestId, adminLoginSessionId),
   );
@@ -1409,6 +1412,7 @@ export async function refundCriticalityCaseToSource(
   reasonCode = 'service_not_honoured',
   requestId = createRequestId(),
   adminLoginSessionId?: string | null,
+  step?: CaseStep,
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-source`,
@@ -1417,6 +1421,7 @@ export async function refundCriticalityCaseToSource(
       reasonCode,
       note,
       notificationMethod,
+      ...step,
     },
     paymentConfig(requestId, adminLoginSessionId),
   );
