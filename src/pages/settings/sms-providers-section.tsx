@@ -31,6 +31,7 @@ import {
   describeSaveProblem,
   describeSmsState,
   isConfirmed,
+  outcomeOfSave,
   routeOf,
   routeQuestion,
   SMS_CODES_TEXT,
@@ -317,32 +318,46 @@ function CountryPanel({
     },
     onError: async (error) => {
       const why = describeSaveProblem(error);
-      if (why.kind !== 'changed') {
+      if (why.kind !== 'changed' && why.kind !== 'lost') {
         setProblem(why);
         return;
       }
-      const changed = `Someone else changed ${start.name} in the meantime, so we did not save your route.`;
-      try {
-        const next = await queryClient.fetchQuery({
+      const lost = why.kind === 'lost';
+      const fresh = await queryClient
+        .fetchQuery({
           queryKey,
           queryFn: ({ signal }) => getSmsProviders(signal),
           staleTime: 0,
           retry: false,
-        });
-        const fresh = next.countries.find(({ code }) => code === start.code);
-        if (!fresh) throw new Error('The country is missing.');
-        setStart(fresh);
-        setForm(routeOf(fresh));
+        })
+        .then(({ countries }) =>
+          countries.find(({ code }) => code === start.code),
+        )
+        .catch(() => undefined);
+      if (!fresh) {
         setProblem({
-          kind: 'changed',
-          text: `${changed} You see the new route now. Please check it before you change it.`,
+          kind: 'other',
+          text: lost
+            ? 'We do not know if the route is saved. Your choices are still here, so you can try again.'
+            : `${start.name} has changed since you opened it, and we could not load the new route. Close this and try again.`,
         });
-      } catch {
-        setProblem({
-          kind: 'changed',
-          text: `${changed} We could not load the new route. Close this and try again.`,
-        });
+        return;
       }
+      const outcome = outcomeOfSave(form, start, fresh);
+      if (outcome === 'saved') {
+        onSaved();
+        return;
+      }
+      if (lost && outcome === 'not_saved') {
+        setProblem({ ...why, kind: 'other' });
+        return;
+      }
+      setStart(fresh);
+      setForm(routeOf(fresh));
+      setProblem({
+        kind: 'changed',
+        text: `Someone else changed ${start.name} in the meantime${lost ? '' : ', so we did not save your route'}. You see the new route now. Please check it before you change it.`,
+      });
     },
   });
   const locked = save.isPending;

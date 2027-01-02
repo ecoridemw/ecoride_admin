@@ -97,6 +97,16 @@ const answer = (
 const recently = (...recent: object[]) => answer({ recent, points: recent });
 
 const known = { state: 'known', ageMinutes: 1 } as const;
+/** The figures that "Yes" speaks about. */
+const NEEDED = [
+  'memory',
+  'processor',
+  'disk',
+  'connections',
+  'opening',
+  'errors',
+  'slow',
+];
 const now = (load: ServerLoad) => describeServerNow(load, known);
 
 afterEach(() => vi.restoreAllMocks());
@@ -240,11 +250,11 @@ describe('the line at the top', () => {
       point('09:06', { memory: 60, processor: 95, slow: 9, disk: 1000 }),
     );
     expect(now(load).text).toBe(
-      'It answers, but memory is almost full: 60 MB of 841 MB is available, and the processor has too much work: 95%. 2 more figures are critical.',
+      'It answers, but memory is almost full: 60 MB of 841 MB is available, and the processor is almost fully busy: 95%. 2 more figures are critical.',
     );
   });
 
-  it.each(['memory', 'processor', 'disk', 'connections', 'opening', 'errors'])(
+  it.each(NEEDED)(
     'does not say fine when we could not measure %s',
     (metric) => {
       const result = now(recently(point('09:06', { [metric]: null })));
@@ -252,6 +262,47 @@ describe('the line at the top', () => {
       expect(result.text).toMatch(/^We cannot say/);
     },
   );
+
+  it.each(NEEDED)(
+    'does not say fine when we do not know the limit for %s',
+    (metric) => {
+      const result = now(
+        answer({ limits: { ...ANSWER.limits, [metric]: null } }),
+      );
+      expect(result.level).toBe('unknown');
+      expect(result.text).toMatch(
+        /^We cannot say\. We do not know the limit for: [^:]+\.$/,
+      );
+    },
+  );
+
+  it('names a missing figure and a missing limit apart', () => {
+    const load = answer({
+      limits: { ...ANSWER.limits, disk: null },
+      recent: [point('09:06', { memory: null })],
+    });
+    expect(now(load).text).toMatch(
+      /^We cannot say\. We could not measure: [^:.]*memory[^:.]*\. We do not know the limit for: [^:.]*disk[^:.]*\.$/,
+    );
+  });
+
+  it('still says what is wrong when another limit is missing', () => {
+    const load = answer({
+      limits: { ...ANSWER.limits, disk: null },
+      recent: [point('09:06', { memory: 60 })],
+    });
+    expect(now(load).level).toBe('critical');
+  });
+
+  it('needs no limit for swap, requests and phones', () => {
+    const limits = {
+      ...ANSWER.limits,
+      swap: null,
+      requests: null,
+      phones: null,
+    };
+    expect(now(answer({ limits })).level).toBe('fine');
+  });
 
   it('does not say fine without any figure of the last 5 minutes', () => {
     expect(now(answer({ recent: [] })).level).toBe('unknown');

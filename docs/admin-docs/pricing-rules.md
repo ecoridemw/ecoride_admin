@@ -231,12 +231,12 @@ The waiting fee applies to all ride types, so each ride type's card shows the sa
 
 ### 7.3 Extra fare after a longer trip
 
-Decides how we collect the extra fare when a trip becomes longer than booked (`Overdrive:CollectionMode`). It applies to all ride types except corporate rides, so each ride type's card shows the same value. All administrators see it; only super administrators see **Edit Extra Fare**.
+Decides how we collect an extra fare after a longer trip, a changed route or a waiting fee (`Overdrive:CollectionMode`). It applies to all ride types except corporate rides, so each ride type's card shows the same value. All administrators see it; only super administrators see **Edit Extra Fare**.
 
 - **Persistent** (default): the ride stays open until the extra fare is settled or our team completes it.
 - **Loose**: the ride ends at once. We take the extra fare from the rider's wallet, which can go below zero, and the next ride collects the debt.
 
-Cash rides work the same with both settings. A change counts for extra fares that start after it. The setting is not in the General Settings list, because it always needs a value. With an API version that does not know the setting, the card does not show.
+Cash rides work the same with both settings. A change counts for extra fares that start after it. The setting is not in the General Settings list, because it always needs a value. With an API version that does not know the setting, the card does not show. When we cannot load the saved settings, the card says so and shows no value.
 
 ## 8. Known gaps
 

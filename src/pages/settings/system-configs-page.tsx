@@ -1678,9 +1678,6 @@ function SettingsConfirmationForAdmin({
     data: loadedConfigCatalogue,
     isLoading: configCatalogueLoading,
     isError: catalogueFailed,
-    isFetching: configCatalogueFetching,
-    errorUpdateCount: catalogueFailures,
-    refetch: refetchConfigCatalogue,
   } = useQuery({
     queryKey: [...adminQueryKeys.configs.catalogue, sessionKey, isSuperAdmin],
     queryFn: ({ signal }) => getConfigCatalogue(signal, rowRequestScope),
@@ -2719,9 +2716,7 @@ function SettingsConfirmationForAdmin({
     setIsWaitingFeeOpen(false);
   };
 
-  const extraFare = loadedConfigCatalogue
-    ? readExtraFare(loadedConfigCatalogue, configs, visibleConfigDrafts)
-    : undefined;
+  const extraFare = readExtraFare(loadedConfigCatalogue, configsQuery.data, visibleConfigDrafts);
 
   const openExtraFarePanel = () => {
     if (!canChangeDraft() || !isSuperAdmin || !extraFare) return;
@@ -4364,9 +4359,8 @@ function SettingsConfirmationForAdmin({
                           </MetricsGridFive>
                           <ExtraFareSection
                             setting={extraFare}
-                            failed={catalogueFailures > 0}
-                            loading={configCatalogueFetching}
-                            onRetry={() => void refetchConfigCatalogue()}
+                            loading={configsQuery.isFetching}
+                            onRetry={() => void configsQuery.refetch()}
                             canEdit={isSuperAdmin}
                           />
                         </>

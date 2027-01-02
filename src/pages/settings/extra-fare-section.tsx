@@ -61,38 +61,32 @@ const EFFECTS: { who: string; persistent: string; loose: string }[] = [
   },
   {
     who: 'If the rider leaves',
-    persistent:
-      'The ride stays open until the extra fare is settled or our team completes it.',
+    persistent: 'The ride stays open.',
     loose:
       'The ride is already closed. The debt stays in the wallet until the next ride.',
   },
 ];
 
-/**
- * `setting`: `null` when our API does not offer it, `undefined` while we do not
- * know. We show nothing then, unless the question failed.
- */
+/** `setting` as `readExtraFare` gives it. */
 export function ExtraFareSection({
   setting,
-  failed,
   loading,
   onRetry,
   canEdit,
 }: {
   setting: ExtraFareSetting | null | undefined;
-  failed: boolean;
   loading: boolean;
   onRetry: () => void;
   canEdit: boolean;
 }) {
-  if (setting === null || (!setting && !failed)) return null;
+  if (setting === null) return null;
   const mode = setting?.staged ?? setting?.saved;
   return (
     <>
       <BorderedPageSection title="Extra Fare After a Longer Trip">
         <p className="mt-0 text-xs text-muted-foreground">
-          How we collect the extra fare when a trip becomes longer than booked.
-          Applies to all ride types except corporate rides.
+          How we collect an extra fare after a longer trip, a changed route or a
+          waiting fee. Applies to all ride types except corporate rides.
           {canEdit ? null : ' Super admin only: read-only for your account.'}
           {setting?.staged
             ? ' You chose a new setting. It applies when you confirm your changes.'
